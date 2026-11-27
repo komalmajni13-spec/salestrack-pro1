@@ -2008,40 +2008,43 @@ async function generateQuotationPrint(){
   const style=document.createElement('style');
   style.id='quot-print-style';
   style.textContent=`
-    #quot-preview-overlay .qpage{background:#fff;max-width:210mm;width:100%;margin:0 auto;padding:8mm 10mm;box-shadow:0 4px 24px rgba(0,0,0,0.12);border-radius:4px;font-family:Arial,sans-serif;font-size:12px;color:#000;}
-    #quot-preview-overlay .qhdr{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:8px;border-bottom:2px solid #333;margin-bottom:6px;}
-    #quot-preview-overlay .qcn{font-size:22px;font-weight:900;color:#000;letter-spacing:0.3px;line-height:1.2;}
-    #quot-preview-overlay .qci{font-size:10.5px;color:#333;margin-top:5px;line-height:1.7;}
-    #quot-preview-overlay .qci-row{display:flex;gap:14px;flex-wrap:wrap;font-size:10.5px;color:#333;margin-top:4px;}
-    #quot-preview-overlay .qtitle-block{text-align:center;margin:6px 0 4px;font-size:16px;font-weight:900;letter-spacing:2px;text-decoration:underline;}
-    #quot-preview-overlay .qmeta{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;font-size:11px;}
-    #quot-preview-overlay .qmeta-right{text-align:right;}
-    #quot-preview-overlay .qno{font-size:15px;font-weight:900;}
-    #quot-preview-overlay .ab{display:grid;grid-template-columns:1fr 1fr;margin:6px 0;border:1px solid #999;overflow:hidden;}
-    #quot-preview-overlay .ac{padding:8px 10px;font-size:11px;line-height:1.7;background:#fff;}
-    #quot-preview-overlay .ac:first-child{border-right:1px solid #999;}
-    #quot-preview-overlay .al{font-weight:800;font-size:11px;color:#000;border-bottom:1px solid #ccc;margin-bottom:5px;padding-bottom:3px;}
-    #quot-preview-overlay table.itbl{width:100%;border-collapse:collapse;font-size:10.5px;border:1px solid #999;}
-    #quot-preview-overlay table.itbl th{background:#d9d9d9;color:#000;padding:6px 6px;text-align:center;font-size:10px;font-weight:700;border:1px solid #999;white-space:nowrap;}
+    *{box-sizing:border-box;}
+    #quot-preview-overlay .qpage{background:#fff;max-width:210mm;width:100%;margin:0 auto;padding:10mm 12mm;box-shadow:0 4px 24px rgba(0,0,0,0.13);border-radius:4px;font-family:Arial,sans-serif;font-size:11px;color:#111;}
+    #quot-preview-overlay .qhdr{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:10px;border-bottom:3px solid #1a56db;margin-bottom:0;}
+    #quot-preview-overlay .qcn{font-size:20px;font-weight:900;color:#1a56db;letter-spacing:0.3px;line-height:1.2;}
+    #quot-preview-overlay .qci{font-size:10px;color:#444;margin-top:4px;line-height:1.8;}
+    #quot-preview-overlay .qci-row{display:flex;gap:16px;flex-wrap:wrap;font-size:10px;color:#444;margin-top:3px;}
+    #quot-preview-overlay .qtitle-wrap{background:#1a56db;color:#fff;text-align:center;padding:5px 0;font-size:14px;font-weight:900;letter-spacing:3px;margin:0;}
+    #quot-preview-overlay .qmeta-bar{display:flex;justify-content:space-between;align-items:stretch;border:1px solid #ccc;border-top:none;margin-bottom:8px;font-size:10.5px;}
+    #quot-preview-overlay .qmeta-gstin{padding:7px 12px;border-right:1px solid #ccc;display:flex;align-items:center;font-weight:600;}
+    #quot-preview-overlay .qmeta-right{padding:7px 12px;text-align:right;line-height:1.9;}
+    #quot-preview-overlay .qno{font-weight:900;font-size:13px;color:#1a56db;}
+    #quot-preview-overlay .ab{display:grid;grid-template-columns:1fr 1fr;border:1px solid #ccc;margin-bottom:8px;overflow:hidden;}
+    #quot-preview-overlay .ac{padding:8px 10px;font-size:10.5px;line-height:1.75;background:#fff;}
+    #quot-preview-overlay .ac:first-child{border-right:1px solid #ccc;}
+    #quot-preview-overlay .al{font-weight:800;font-size:10px;color:#1a56db;border-bottom:1px solid #ddd;margin-bottom:5px;padding-bottom:3px;text-transform:uppercase;letter-spacing:0.5px;}
+    #quot-preview-overlay table.itbl{width:100%;border-collapse:collapse;font-size:10px;border:1px solid #bbb;}
+    #quot-preview-overlay table.itbl th{background:#1a56db;color:#fff;padding:6px 6px;text-align:center;font-size:9.5px;font-weight:700;border:1px solid #1565c0;white-space:nowrap;}
     #quot-preview-overlay table.itbl th.tl{text-align:left;}
-    #quot-preview-overlay table.itbl td{padding:5px 6px;border:1px solid #ccc;vertical-align:middle;}
-    #quot-preview-overlay table.itbl tbody tr:nth-child(even) td{background:#f9f9f9;}
+    #quot-preview-overlay table.itbl td{padding:5px 6px;border:1px solid #ddd;vertical-align:middle;}
+    #quot-preview-overlay table.itbl tbody tr:nth-child(even) td{background:#f4f7ff;}
     #quot-preview-overlay .num{text-align:right;}
     #quot-preview-overlay .cen{text-align:center;}
-    #quot-preview-overlay .fg{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid #999;margin-top:0;font-size:11px;}
-    #quot-preview-overlay .bb{padding:8px 10px;border-right:1px solid #999;background:#fff;}
-    #quot-preview-overlay .wb{padding:8px 10px;border-right:1px solid #999;background:#fff;}
-    #quot-preview-overlay .tb{padding:6px 10px;background:#fff;}
-    #quot-preview-overlay .trow{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #eee;font-size:11px;}
+    #quot-preview-overlay .fg{display:grid;grid-template-columns:1.2fr 1.3fr 1fr;border:1px solid #ccc;margin-top:0;font-size:10.5px;}
+    #quot-preview-overlay .bb{padding:9px 12px;border-right:1px solid #ccc;background:#fafafa;}
+    #quot-preview-overlay .wb{padding:9px 12px;border-right:1px solid #ccc;background:#fafafa;font-style:italic;line-height:1.75;}
+    #quot-preview-overlay .tb{padding:7px 12px;background:#fafafa;}
+    #quot-preview-overlay .trow{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #eee;font-size:10.5px;}
     #quot-preview-overlay .trow:last-child{border-bottom:none;}
-    #quot-preview-overlay .tg{font-weight:900;font-size:12px;background:#d9d9d9;margin:0 -10px -6px;padding:5px 10px;}
-    #quot-preview-overlay .tc-section{border:1px solid #999;margin-top:6px;padding:8px 10px;font-size:10.5px;}
-    #quot-preview-overlay .sa{margin-top:20px;display:flex;justify-content:space-between;font-size:11px;}
-    @page{size:A4 portrait;margin:8mm;}
+    #quot-preview-overlay .tg{font-weight:900;font-size:12px;background:#1a56db;color:#fff;margin:4px -12px -7px;padding:5px 12px;display:flex;justify-content:space-between;}
+    #quot-preview-overlay .tc-section{border:1px solid #ccc;margin-top:8px;padding:8px 12px;font-size:10px;line-height:1.75;background:#fafafa;}
+    #quot-preview-overlay .sa{margin-top:24px;display:flex;justify-content:space-between;font-size:10.5px;}
+    #quot-preview-overlay .sig-line{border-top:1.5px solid #333;width:170px;margin-top:36px;padding-top:5px;text-align:center;}
+    @page{size:A4 portrait;margin:6mm;}
     @media print{
       #quot-preview-overlay .no-print{display:none!important;}
       #quot-preview-overlay{background:#fff!important;padding:0!important;position:static!important;overflow:visible!important;}
-      #quot-preview-overlay .qpage{box-shadow:none!important;padding:0!important;max-width:100%!important;margin:0;}
+      #quot-preview-overlay .qpage{box-shadow:none!important;padding:6mm 8mm!important;max-width:100%!important;margin:0;}
       #quot-preview-overlay img{max-width:100%!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
       body > *:not(#quot-preview-overlay){display:none!important;}
     }
@@ -2056,99 +2059,97 @@ async function generateQuotationPrint(){
     <button onclick="document.getElementById('quot-preview-overlay').remove();document.getElementById('quot-print-style').remove();" style="padding:9px 18px;background:#dc2626;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;">✕ Close</button>
   </div>
   <div class="qpage">
-    ${c.quot_header?`<img src="${c.quot_header}" style="width:100%;height:auto;display:block;margin-bottom:6px;" />`:`
+    ${c.quot_header?`<img src="${c.quot_header}" style="width:100%;height:auto;display:block;margin-bottom:0;" />`:`
     <div class="qhdr">
       <div style="flex:1;">
         <div class="qcn">${esc(c.company_name||'Company Name')}</div>
-        <div class="qci">${c.addr1?esc(c.addr1):''}${c.addr2?', '+esc(c.addr2):''}</div>
-        <div class="qci-row">
-          ${c.phone?`<span>&#128222; ${esc(c.phone)}</span>`:''}
+        <div class="qci">${c.addr1?esc(c.addr1):''}${c.addr2?'<br>'+esc(c.addr2):''}</div>
+        <div class="qci-row" style="margin-top:4px;">
+          ${c.phone?`<span>&#128222; <strong>${esc(c.phone)}</strong></span>`:''}
           ${c.email?`<span>&#9993; ${esc(c.email)}</span>`:''}
           ${c.website?`<span>&#127760; ${esc(c.website)}</span>`:''}
+          ${c.gstin?`<span>GSTIN: <strong>${esc(c.gstin)}</strong></span>`:''}
         </div>
       </div>
-      ${c.quot_logo?`<img src="${c.quot_logo}" style="height:60px;object-fit:contain;margin-left:16px;" />`:''}
+      ${c.quot_logo?`<img src="${c.quot_logo}" style="height:65px;object-fit:contain;margin-left:16px;" />`:''}
     </div>`}
-    <div class="qtitle-block">QUOTATION</div>
-    <div class="qmeta">
-      <div style="font-size:11px;">
-        ${c.gstin?`<div><strong>GSTIN : ${esc(c.gstin)}</strong></div>`:''}
-      </div>
+    <div class="qtitle-wrap">QUOTATION</div>
+    <div class="qmeta-bar">
+      <div class="qmeta-gstin" style="flex:1;">${c.gstin&&!c.quot_header?'':''}&#160;</div>
       <div class="qmeta-right">
         <div>Quotation No. : <span class="qno">${qNo}</span></div>
         <div>Date : <strong>${qDate}</strong></div>
-        <div>Valid till : <strong>${qValid}</strong></div>
+        <div>Valid Till : <strong>${qValid}</strong></div>
         <div>Ref. : <strong>${execName}</strong></div>
       </div>
     </div>
     <div class="ab">
-      <div class="ac"><div class="al">Billing Address</div>${esc(custName)}${addrBlock}</div>
-      <div class="ac"><div class="al">Shipping Address</div>${esc(shipName||custName)}${shipAddrBlock||addrBlock}</div>
+      <div class="ac"><div class="al">Billing Address</div><strong>${esc(custName)}</strong>${addrBlock}</div>
+      <div class="ac"><div class="al">Shipping Address</div><strong>${esc(shipName||custName)}</strong>${shipAddrBlock||addrBlock}</div>
     </div>
     <table class="itbl">
       <thead><tr>
-        <th style="width:26px;">No.</th>
-        <th style="width:70px;">Image</th>
-        <th class="tl">Item &amp; Description</th>
-        <th>HSN / SAC</th>
-        <th>Qty</th>
-        <th>Unit</th>
-        <th class="num">Rate (&#8377;)</th>
-        <th class="num">Less:<br>Discount (&#8377;)</th>
-        <th class="num">Discount</th>
-        <th class="num">Taxable (&#8377;)</th>
-        <th class="num">IGST</th>
-        <th class="num">Amount (&#8377;)</th>
+        <th style="width:24px;">No.</th>
+        ${quotItems.some(it=>it.photo)?'<th style="width:64px;">Image</th>':''}
+        <th class="tl" style="min-width:140px;">Item &amp; Description</th>
+        <th style="width:72px;">HSN/SAC</th>
+        <th style="width:36px;">Qty</th>
+        <th style="width:36px;">Unit</th>
+        <th class="num" style="width:60px;">Rate (&#8377;)</th>
+        <th class="num" style="width:52px;">Disc%</th>
+        <th class="num" style="width:70px;">Taxable (&#8377;)</th>
+        <th class="num" style="width:46px;">IGST%</th>
+        <th class="num" style="width:46px;">IGST (&#8377;)</th>
+        <th class="num" style="width:72px;">Amt (&#8377;)</th>
       </tr></thead>
       <tbody>${quotItems.map((it,i)=>{
         const tax=calcRowTaxable(it);
-        const gst=tax*it.gst/100;
-        const gross=it.qty*it.rate;
-        const discAmt=gross-tax;
+        const gstAmt2=tax*it.gst/100;
         return`<tr>
           <td class="cen" style="font-weight:700;">${i+1}</td>
-          <td class="cen">${it.photo?`<img src="${it.photo}" style="width:60px;height:60px;object-fit:contain;" />`:'&nbsp;'}</td>
+          ${quotItems.some(x=>x.photo)?`<td class="cen">${it.photo?`<img src="${it.photo}" style="width:56px;height:56px;object-fit:contain;" />`:'&nbsp;'}</td>`:''}
           <td style="font-weight:600;">${esc(it.desc)}</td>
-          <td class="cen">${esc(it.hsn)}</td>
+          <td class="cen">${esc(it.hsn||'')}</td>
           <td class="cen">${it.qty}</td>
           <td class="cen">${esc(it.unit)}</td>
           <td class="num">${it.rate.toFixed(2)}</td>
-          <td class="num">${discAmt>0?discAmt.toFixed(2):'—'}</td>
-          <td class="num">${it.disc>0?it.disc.toFixed(2)+'%':'—'}</td>
+          <td class="num">${it.disc>0?it.disc+'%':'—'}</td>
           <td class="num">${tax.toFixed(2)}</td>
-          <td class="cen">${it.gst}.00%</td>
-          <td class="num" style="font-weight:700;">${(tax+gst).toFixed(2)}</td>
+          <td class="cen">${it.gst}%</td>
+          <td class="num">${gstAmt2.toFixed(2)}</td>
+          <td class="num" style="font-weight:700;">${(tax+gstAmt2).toFixed(2)}</td>
         </tr>`;}).join('')}
       </tbody>
     </table>
-    <div class="fg">
+    <div class="fg" style="margin-top:0;border-top:none;">
       <div class="bb">
-        <div style="font-weight:700;margin-bottom:6px;">Bank Details :</div>
-        <div>Bank Name : ${esc(c.bank_name||'')}</div>
-        <div>Branch : ${esc(c.bank_branch||'')}</div>
-        <div>Account No. : <strong>${esc(c.bank_acc||'')}</strong></div>
-        <div>IFSC : <strong>${esc(c.bank_ifsc||'')}</strong></div>
+        <div style="font-weight:700;margin-bottom:6px;color:#1a56db;font-size:10px;text-transform:uppercase;letter-spacing:0.4px;">Bank Details</div>
+        ${c.bank_name?`<div><strong>Bank :</strong> ${esc(c.bank_name)}</div>`:''}
+        ${c.bank_branch?`<div><strong>Branch :</strong> ${esc(c.bank_branch)}</div>`:''}
+        ${c.bank_acc?`<div><strong>A/C No. :</strong> ${esc(c.bank_acc)}</div>`:''}
+        ${c.bank_ifsc?`<div><strong>IFSC :</strong> ${esc(c.bank_ifsc)}</div>`:''}
       </div>
       <div class="wb">
-        <div style="font-weight:700;margin-bottom:6px;">Total Quotation Amount in Words :</div>
-        <div style="font-style:italic;line-height:1.7;">Rupees <strong>${numToWords(rounded)}</strong> only</div>
+        <div style="font-weight:700;margin-bottom:6px;color:#1a56db;font-size:10px;text-transform:uppercase;letter-spacing:0.4px;">Amount in Words</div>
+        Rupees <strong>${numToWords(rounded)}</strong> Only
       </div>
       <div class="tb">
-        <div class="trow"><span>Total Amount before Tax (&#8377;)</span><span>${taxable.toFixed(2)}</span></div>
-        <div class="trow"><span>Add IGST (&#8377;)</span><span>${gstAmt.toFixed(2)}</span></div>
-        <div class="trow"><span>Total (&#8377;)</span><span>${(taxable+gstAmt).toFixed(2)}</span></div>
-        <div class="trow tg"><span>Grand Total (&#8377;)</span><span>${rounded}</span></div>
+        <div class="trow"><span>Taxable Amount</span><span>&#8377; ${taxable.toFixed(2)}</span></div>
+        <div class="trow"><span>Add IGST</span><span>&#8377; ${gstAmt.toFixed(2)}</span></div>
+        <div class="trow"><span>Round Off</span><span>&#8377; ${(rounded-taxable-gstAmt).toFixed(2)}</span></div>
+        <div class="tg"><span>Grand Total</span><span>&#8377; ${rounded}</span></div>
       </div>
     </div>
     <div class="tc-section">
-      <div style="margin-bottom:6px;"><strong>Terms &amp; Conditions :</strong><br>${termsText.split('\n').map((l,i)=>l.trim()?`<span style="display:block;">(${i+1}) ${esc(l.trim())}</span>`:'').join('')}</div>
-      ${(notes||c.quot_notes)?`<div style="margin-top:6px;"><strong>Notes :</strong> ${esc(notes||c.quot_notes)}</div>`:''}
+      ${(notes||c.quot_notes)?`<div style="margin-bottom:6px;"><strong>Notes :</strong> ${esc(notes||c.quot_notes||'')}</div>`:''}
+      <div><strong>Terms &amp; Conditions :</strong></div>
+      ${termsText.split('\n').filter(l=>l.trim()).map((l,i)=>`<div style="padding-left:4px;">(${i+1}) ${esc(l.trim())}</div>`).join('')}
     </div>
     <div class="sa">
-      <div style="text-align:center;"><div style="border-top:1px solid #333;width:160px;margin-top:40px;padding-top:5px;font-size:11px;">Customer Signature</div></div>
-      <div style="text-align:center;"><div style="border-top:1px solid #333;width:160px;margin-top:40px;padding-top:5px;font-size:11px;">For ${esc(c.company_name||'')}</div></div>
+      <div><div class="sig-line">Customer Signature</div></div>
+      <div style="text-align:right;"><div class="sig-line" style="margin-left:auto;">For ${esc(c.company_name||'')}</div></div>
     </div>
-    ${c.quot_footer?`<div style="width:100%;margin-top:12px;"><img src="${c.quot_footer}" style="width:100%;height:auto;display:block;" /></div>`:''}
+    ${c.quot_footer?`<div style="width:100%;margin-top:14px;"><img src="${c.quot_footer}" style="width:100%;height:auto;display:block;" /></div>`:''}
   </div>`;
   qDiv.innerHTML+=quotHTML;
   closeModal('quot-builder-modal');
