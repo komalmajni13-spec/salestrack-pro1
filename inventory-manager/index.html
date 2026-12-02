@@ -438,6 +438,32 @@ tbody tr:hover{background:var(--surface2);}
                 <input type="text" class="form-control" id="company-contact" placeholder="Phone / Email">
               </div>
             </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>PAN Number</label>
+                <input type="text" class="form-control" id="company-pan" placeholder="PAN Number">
+              </div>
+              <div class="form-group">
+                <label>UPI ID (for payment)</label>
+                <input type="text" class="form-control" id="company-upi" placeholder="e.g. name@okaxis">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Bank Name</label>
+                <input type="text" class="form-control" id="company-bank-name" placeholder="Bank name & branch">
+              </div>
+              <div class="form-group">
+                <label>Account No.</label>
+                <input type="text" class="form-control" id="company-account-no" placeholder="Account number">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>IFSC Code</label>
+                <input type="text" class="form-control" id="company-ifsc" placeholder="IFSC code">
+              </div>
+            </div>
             <button type="button" class="btn btn-primary btn-sm" id="company-save-btn">Save Company Details</button>
           </div>
 
@@ -641,7 +667,12 @@ function loadDB(){
       {gstin:'27ABCDE1234F1Z5', name:'Sharma Traders', address:'MG Road, Pune', phone:'9876543210'},
       {gstin:'29PQRSX5678G1Z2', name:'Gupta Enterprises', address:'Sector 18, Noida', phone:'9988776655'}
     ];
-    if(!parsed.company) parsed.company = {name:'Your Company Name', gstin:'', address:'', contact:''};
+    if(!parsed.company) parsed.company = {name:'Your Company Name', gstin:'', address:'', contact:'', pan:'', upi:'', bankName:'', accountNo:'', ifsc:''};
+    if(parsed.company && parsed.company.pan===undefined) parsed.company.pan='';
+    if(parsed.company && parsed.company.upi===undefined) parsed.company.upi='';
+    if(parsed.company && parsed.company.bankName===undefined) parsed.company.bankName='';
+    if(parsed.company && parsed.company.accountNo===undefined) parsed.company.accountNo='';
+    if(parsed.company && parsed.company.ifsc===undefined) parsed.company.ifsc='';
     parsed.quotations = (parsed.quotations||[]).map((q,i)=>({
       id: q.id!=null ? q.id : i+1,
       number: q.number || ('QT-' + String(i+1).padStart(5,'0')),
@@ -687,7 +718,7 @@ function loadDB(){
       {gstin:'27ABCDE1234F1Z5', name:'Sharma Traders', address:'MG Road, Pune', phone:'9876543210'},
       {gstin:'29PQRSX5678G1Z2', name:'Gupta Enterprises', address:'Sector 18, Noida', phone:'9988776655'}
     ],
-    company: {name:'Your Company Name', gstin:'', address:'', contact:''},
+    company: {name:'Your Company Name', gstin:'', address:'', contact:'', pan:'', upi:'', bankName:'', accountNo:'', ifsc:''},
     users: [
       {id:1, username:'admin', password:'admin123', name:'Admin', role:'Administrator'},
       {id:2, username:'ravi', password:'ravi123', name:'Ravi Sharma', role:'Sales Executive'},
@@ -927,13 +958,23 @@ function loadCompanyForm(){
   document.getElementById('company-gstin').value = db.company.gstin||'';
   document.getElementById('company-address').value = db.company.address||'';
   document.getElementById('company-contact').value = db.company.contact||'';
+  document.getElementById('company-pan').value = db.company.pan||'';
+  document.getElementById('company-upi').value = db.company.upi||'';
+  document.getElementById('company-bank-name').value = db.company.bankName||'';
+  document.getElementById('company-account-no').value = db.company.accountNo||'';
+  document.getElementById('company-ifsc').value = db.company.ifsc||'';
 }
 document.getElementById('company-save-btn').addEventListener('click', ()=>{
   db.company = {
     name: document.getElementById('company-name').value.trim() || 'Your Company Name',
     gstin: document.getElementById('company-gstin').value.trim(),
     address: document.getElementById('company-address').value.trim(),
-    contact: document.getElementById('company-contact').value.trim()
+    contact: document.getElementById('company-contact').value.trim(),
+    pan: document.getElementById('company-pan').value.trim(),
+    upi: document.getElementById('company-upi').value.trim(),
+    bankName: document.getElementById('company-bank-name').value.trim(),
+    accountNo: document.getElementById('company-account-no').value.trim(),
+    ifsc: document.getElementById('company-ifsc').value.trim()
   };
   saveDB(db);
   toast('Company details saved');
@@ -1045,56 +1086,118 @@ function convertToOrder(id){
   renderAll();
   toast('Converted to order, stock updated');
 }
+function numberToWordsIN(num){
+  num = Math.round(Number(num)||0);
+  if(num===0) return 'Zero Rupees';
+  const ones=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+  const tens=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  function twoDigit(n){
+    if(n<20) return ones[n];
+    return tens[Math.floor(n/10)] + (n%10 ? ' '+ones[n%10] : '');
+  }
+  function threeDigit(n){
+    if(n<100) return twoDigit(n);
+    return ones[Math.floor(n/100)] + ' Hundred' + (n%100 ? ' ' + twoDigit(n%100) : '');
+  }
+  let parts = [];
+  const crore = Math.floor(num/10000000); num %= 10000000;
+  const lakh = Math.floor(num/100000); num %= 100000;
+  const thousand = Math.floor(num/1000); num %= 1000;
+  const rest = num;
+  if(crore) parts.push(threeDigit(crore)+' Crore');
+  if(lakh) parts.push(threeDigit(lakh)+' Lakh');
+  if(thousand) parts.push(threeDigit(thousand)+' Thousand');
+  if(rest) parts.push(threeDigit(rest));
+  return parts.join(' ') + ' Rupees';
+}
 function printQuote(id){
   const q = db.quotations.find(x=>x.id===id);
   if(!q) return;
+  const company = db.company || {};
   const itemsRows = (q.items||[]).map((it,i)=>
     `<tr><td>${i+1}</td><td>${esc(it.name)}</td><td>${it.qty}</td><td>₹${Number(it.price).toLocaleString('en-IN')}</td><td>${it.gst}%</td><td>₹${Number(it.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>`
   ).join('');
+  const subtotal = Number(q.subtotal || q.total);
+  const grand = Number(q.total);
+  const bankRows = [
+    company.bankName ? `<div><b>Bank:</b> ${esc(company.bankName)}</div>` : '',
+    company.accountNo ? `<div><b>Account No:</b> ${esc(company.accountNo)}</div>` : '',
+    company.ifsc ? `<div><b>IFSC Code:</b> ${esc(company.ifsc)}</div>` : '',
+    company.upi ? `<div><b>UPI ID:</b> ${esc(company.upi)}</div>` : ''
+  ].filter(Boolean).join('');
   const win = window.open('', '_blank');
   if(!win){ toast('Please allow popups to print the quotation'); return; }
-  const company = db.company || {};
   win.document.write(`
     <html><head><title>${esc(q.number||'')} - Quotation</title>
     <style>
       body{font-family:Arial,sans-serif;padding:30px;color:#0f172a;}
-      h1{font-size:20px;margin-bottom:0;}
+      .tag{font-size:12px;letter-spacing:2px;color:#64748b;font-weight:bold;}
       table{width:100%;border-collapse:collapse;margin-top:16px;}
       th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;font-size:13px;}
       th{background:#f1f5f9;}
-      .meta{display:flex;justify-content:space-between;margin-top:10px;font-size:13px;}
-      .total-row{text-align:right;font-weight:bold;margin-top:14px;font-size:15px;}
       .terms{margin-top:20px;font-size:12px;color:#475569;}
-      .doc-header{border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:4px;}
-      .doc-header h2{font-size:20px;margin:0 0 4px;}
-      .doc-header .company-meta{font-size:12px;color:#475569;}
-      .doc-title{text-align:center;font-size:16px;font-weight:bold;margin:14px 0;text-decoration:underline;}
+      .doc-header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0f172a;padding-bottom:14px;margin-top:6px;}
+      .doc-header h2{font-size:22px;margin:0 0 6px;}
+      .doc-header .company-meta{font-size:12px;color:#475569;line-height:1.6;}
+      .quote-bar{display:flex;justify-content:space-between;background:#0f172a;color:#fff;padding:8px 14px;margin-top:10px;font-size:13px;}
+      .parties{display:flex;justify-content:space-between;margin-top:16px;font-size:13px;gap:20px;}
+      .parties .label{font-weight:bold;color:#0f172a;margin-bottom:4px;display:block;}
+      .totals-wrap{display:flex;justify-content:space-between;margin-top:18px;gap:20px;}
+      .bank-box{font-size:12px;line-height:1.7;}
+      .bank-box .label{font-weight:bold;display:block;margin-bottom:4px;}
+      .totals-box{min-width:260px;font-size:13px;}
+      .totals-box div{display:flex;justify-content:space-between;padding:3px 0;}
+      .totals-box .grand{border-top:2px solid #0f172a;margin-top:6px;padding-top:8px;font-weight:bold;font-size:15px;}
+      .words{margin-top:10px;font-size:12px;text-align:right;}
       .doc-footer{margin-top:50px;display:flex;justify-content:space-between;align-items:flex-end;font-size:12px;}
-      .signature-box{text-align:center;}
-      .signature-line{margin-top:40px;border-top:1px solid #0f172a;padding-top:4px;width:180px;}
+      .signature-box{text-align:right;}
+      .signature-line{margin-top:40px;border-top:1px solid #0f172a;padding-top:4px;width:200px;text-align:center;}
       .page-footer-note{margin-top:30px;border-top:1px solid #cbd5e1;padding-top:8px;font-size:11px;color:#94a3b8;text-align:center;}
     </style></head>
     <body>
+      <div class="tag">QUOTATION</div>
       <div class="doc-header">
-        <h2>${esc(company.name||'Your Company Name')}</h2>
-        <div class="company-meta">
-          ${company.address?esc(company.address)+'<br>':''}
-          ${company.gstin?'GSTIN: '+esc(company.gstin)+' &nbsp;|&nbsp; ':''}${company.contact?esc(company.contact):''}
+        <div>
+          <h2>${esc(company.name||'Your Company Name')}</h2>
+          <div class="company-meta">
+            ${company.address?esc(company.address)+'<br>':''}
+            ${company.contact?'Contact: '+esc(company.contact)+'<br>':''}
+            ${company.gstin?'GSTIN: '+esc(company.gstin)+' &nbsp; ':''}${company.pan?'PAN Number: '+esc(company.pan):''}
+          </div>
         </div>
       </div>
-      <div class="doc-title">QUOTATION</div>
-      <div class="meta">
-        <div><b>Quote No:</b> ${esc(q.number||'')}<br><b>Date:</b> ${esc(q.date)}<br><b>Valid Until:</b> ${esc(q.validUntil||'-')}</div>
-        <div><b>Customer:</b> ${esc(q.customer)}${q.gstin?`<br><b>GSTIN:</b> ${esc(q.gstin)}`:''}${q.address?`<br><b>Address:</b> ${esc(q.address)}`:''}<br><b>Prepared By:</b> ${esc(q.employee)}</div>
+      <div class="quote-bar">
+        <div><b>Quotation No.:</b> ${esc(q.number||'')}</div>
+        <div><b>Quotation Date:</b> ${esc(q.date)}</div>
+        <div><b>Valid Until:</b> ${esc(q.validUntil||'-')}</div>
+      </div>
+      <div class="parties">
+        <div>
+          <span class="label">BILL TO</span>
+          ${esc(q.customer)}<br>
+          ${q.address?esc(q.address)+'<br>':''}
+          ${q.gstin?'GSTIN: '+esc(q.gstin):''}
+        </div>
+        <div>
+          <span class="label">SALES EXECUTIVE</span>
+          ${esc(q.employee||'-')}
+        </div>
       </div>
       <table>
-        <thead><tr><th>#</th><th>Product</th><th>Qty</th><th>Rate</th><th>GST %</th><th>Total</th></tr></thead>
+        <thead><tr><th>#</th><th>Product</th><th>Qty</th><th>Rate</th><th>GST %</th><th>Amount</th></tr></thead>
         <tbody>${itemsRows}</tbody>
       </table>
-      <div class="total-row">
-        ${q.discount ? `Subtotal: ₹${Number(q.subtotal).toLocaleString('en-IN',{maximumFractionDigits:2})}<br>Discount: ${q.discount}%<br>` : ''}
-        Grand Total: ₹${Number(q.total).toLocaleString('en-IN',{maximumFractionDigits:2})}
+      <div class="totals-wrap">
+        <div class="bank-box">
+          ${bankRows ? `<span class="label">BANK DETAILS</span>${bankRows}` : ''}
+        </div>
+        <div class="totals-box">
+          <div><span>Subtotal</span><span>₹${subtotal.toLocaleString('en-IN',{maximumFractionDigits:2})}</span></div>
+          ${q.discount ? `<div><span>Discount</span><span>${q.discount}%</span></div>` : ''}
+          <div class="grand"><span>Total Amount</span><span>₹${grand.toLocaleString('en-IN',{maximumFractionDigits:2})}</span></div>
+        </div>
       </div>
+      <div class="words"><b>Total Amount (in words):</b> ${numberToWordsIN(grand)}</div>
       <div class="terms"><b>Terms &amp; Notes:</b> ${esc(q.terms||'-')}</div>
       <div class="doc-footer">
         <div>This is a system-generated quotation.</div>
