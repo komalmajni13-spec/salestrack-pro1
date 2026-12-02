@@ -589,6 +589,27 @@ function toast(msg){
 
 /* ---------- LOGIN ---------- */
 let currentUser = null;
+const ROLE_PAGES = {
+  'Administrator': ['dashboard','products','stock','categories','reports','users'],
+  'Store Manager': ['dashboard','products','stock','categories'],
+  'Sales Executive': ['dashboard','reports'],
+  'Accountant': ['dashboard','reports']
+};
+function applyRolePermissions(role){
+  const allowed = ROLE_PAGES[role] || ['dashboard'];
+  document.querySelectorAll('.nav-item').forEach(item=>{
+    item.style.display = allowed.includes(item.dataset.page) ? 'flex' : 'none';
+  });
+  const activeItem = document.querySelector('.nav-item.active');
+  if(!activeItem || activeItem.style.display === 'none'){
+    document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+    const first = document.querySelector('.nav-item[data-page="dashboard"]');
+    first.classList.add('active');
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById('page-dashboard').classList.add('active');
+    document.getElementById('page-title').textContent = 'Dashboard';
+  }
+}
 document.getElementById('login-form').addEventListener('submit', e=>{
   e.preventDefault();
   const u = document.getElementById('login-user').value.trim();
@@ -601,6 +622,7 @@ document.getElementById('login-form').addEventListener('submit', e=>{
     document.getElementById('sidebar-name').textContent = match.name;
     document.getElementById('sidebar-role').textContent = match.role;
     document.getElementById('sidebar-avatar').textContent = match.name.charAt(0).toUpperCase();
+    applyRolePermissions(match.role);
     renderAll();
   } else {
     document.getElementById('login-error').textContent = 'Invalid username or password';
