@@ -170,6 +170,7 @@ tbody tr:hover{background:var(--surface2);}
         <div class="nav-item" data-page="stock"><span class="nav-icon">🔄</span>Stock In/Out</div>
         <div class="nav-item" data-page="categories"><span class="nav-icon">🏷️</span>Categories</div>
         <div class="nav-item" data-page="reports"><span class="nav-icon">📈</span>Reports</div>
+        <div class="nav-item" data-page="quotations"><span class="nav-icon">📝</span>Quotations</div>
         <div class="nav-item" data-page="users"><span class="nav-icon">👥</span>Users</div>
       </div>
       <div class="sidebar-footer">
@@ -412,6 +413,53 @@ tbody tr:hover{background:var(--surface2);}
           </div>
         </section>
 
+        <!-- QUOTATIONS -->
+        <section class="page" id="page-quotations">
+          <div class="card">
+            <div class="card-head"><h3>📝 New Quotation</h3></div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Customer Name</label>
+                <input type="text" class="form-control" id="quote-customer" placeholder="Customer name">
+              </div>
+              <div class="form-group">
+                <label>Date</label>
+                <input type="date" class="form-control" id="quote-date">
+              </div>
+            </div>
+            <div class="card-head" style="margin-top:6px;"><h3 style="font-size:13px;">Add Items</h3></div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Product</label>
+                <select class="form-control" id="quote-item-product"></select>
+              </div>
+              <div class="form-group">
+                <label>Quantity</label>
+                <input type="number" min="1" value="1" class="form-control" id="quote-item-qty">
+              </div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="quote-add-item-btn">+ Add Item</button>
+
+            <div class="table-wrap" style="margin-top:14px;"><table>
+              <thead><tr><th>Product</th><th>Qty</th><th>Rate</th><th>GST %</th><th>Total</th><th></th></tr></thead>
+              <tbody id="quote-draft-body"></tbody>
+            </table></div>
+            <div style="text-align:right;margin-top:10px;font-weight:700;font-family:'Poppins',sans-serif;" id="quote-draft-total">Grand Total: ₹0</div>
+
+            <div class="modal-actions" style="justify-content:flex-start;margin-top:16px;">
+              <button type="button" class="btn btn-primary" id="quote-save-btn">Save Quotation</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>📋 All Quotations</h3></div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Date</th><th>Customer</th><th>Employee</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="quotations-list-body"></tbody>
+            </table></div>
+          </div>
+        </section>
+
         <!-- USERS -->
         <section class="page" id="page-users">
           <div class="card">
@@ -528,6 +576,15 @@ function loadDB(){
     if(parsed.monthlyPurchase==null) parsed.monthlyPurchase = 45000;
     parsed.products.forEach(p=>{ if(p.gst==null) p.gst = 0; });
     if(!parsed.sales) parsed.sales = [];
+    parsed.quotations = (parsed.quotations||[]).map((q,i)=>({
+      id: q.id!=null ? q.id : i+1,
+      date: q.date || new Date().toISOString().slice(0,10),
+      customer: q.customer || '-',
+      employee: q.employee,
+      items: q.items || [],
+      total: q.total!=null ? q.total : 0,
+      status: q.status || 'pending'
+    }));
     if(!parsed.users) parsed.users = [
       {id:1, username:'admin', password:'admin123', name:'Admin', role:'Administrator'},
       {id:2, username:'ravi', password:'ravi123', name:'Ravi Sharma', role:'Sales Executive'},
@@ -566,12 +623,12 @@ function loadDB(){
       {id:10, username:'sunita', password:'sunita123', name:'Sunita Rao', role:'Sales Executive'}
     ],
     quotations: [
-      {employee:'Ravi Sharma', status:'approved'},
-      {employee:'Ravi Sharma', status:'pending'},
-      {employee:'Ravi Sharma', status:'rejected'},
-      {employee:'Priya Verma', status:'pending'},
-      {employee:'Priya Verma', status:'approved'},
-      {employee:'Amit Singh', status:'rejected'}
+      {id:1, date:'2026-11-20', customer:'Sharma Traders', employee:'Ravi Sharma', items:[], total:12500, status:'approved'},
+      {id:2, date:'2026-11-25', customer:'Gupta Enterprises', employee:'Ravi Sharma', items:[], total:8200, status:'pending'},
+      {id:3, date:'2026-11-27', customer:'City Mart', employee:'Ravi Sharma', items:[], total:4300, status:'rejected'},
+      {id:4, date:'2026-11-22', customer:'Verma & Sons', employee:'Priya Verma', items:[], total:9600, status:'pending'},
+      {id:5, date:'2026-11-18', customer:'Modern Stationers', employee:'Priya Verma', items:[], total:15200, status:'approved'},
+      {id:6, date:'2026-11-24', customer:'Singh Electronics', employee:'Amit Singh', items:[], total:6700, status:'rejected'}
     ]
   };
   saveDB(seed);
@@ -590,10 +647,10 @@ function toast(msg){
 /* ---------- LOGIN ---------- */
 let currentUser = null;
 const ROLE_PAGES = {
-  'Administrator': ['dashboard','products','stock','categories','reports','users'],
+  'Administrator': ['dashboard','products','stock','categories','reports','quotations','users'],
   'Store Manager': ['dashboard','products','stock','categories'],
-  'Sales Executive': ['dashboard','reports'],
-  'Accountant': ['dashboard','reports']
+  'Sales Executive': ['dashboard','reports','quotations'],
+  'Accountant': ['dashboard','reports','quotations']
 };
 function applyRolePermissions(role){
   const allowed = ROLE_PAGES[role] || ['dashboard'];
@@ -672,6 +729,7 @@ function renderAll(){
   renderCategories();
   renderReports();
   renderUsers();
+  renderQuotations();
 }
 
 function renderDashboard(){
@@ -730,6 +788,90 @@ function renderEmpQuoteSummary(){
     const rejected = list.filter(q=>q.status==='rejected').length;
     return `<tr><td>${esc(name)}</td><td>${list.length}</td><td>${pending}</td><td>${rejected}</td></tr>`;
   }).join('') : '<tr><td colspan="4" class="empty-row">No quotations yet</td></tr>';
+}
+
+/* ---------- QUOTATIONS ---------- */
+let quoteDraftItems = [];
+function renderQuoteProductSelect(){
+  const sel = document.getElementById('quote-item-product');
+  sel.innerHTML = db.products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+}
+function renderQuoteDraft(){
+  const body = document.getElementById('quote-draft-body');
+  body.innerHTML = quoteDraftItems.length ? quoteDraftItems.map((it,idx)=>
+    `<tr><td>${esc(it.name)}</td><td>${it.qty}</td><td>₹${it.price}</td><td>${it.gst}%</td><td>₹${it.total.toLocaleString('en-IN',{maximumFractionDigits:2})}</td>
+      <td><button type="button" class="btn btn-danger btn-sm" onclick="removeQuoteDraftItem(${idx})">✕</button></td></tr>`
+  ).join('') : '<tr><td colspan="6" class="empty-row">No items added</td></tr>';
+  const grand = quoteDraftItems.reduce((s,it)=>s+it.total,0);
+  document.getElementById('quote-draft-total').textContent = 'Grand Total: ₹' + grand.toLocaleString('en-IN',{maximumFractionDigits:2});
+}
+function removeQuoteDraftItem(idx){
+  quoteDraftItems.splice(idx,1);
+  renderQuoteDraft();
+}
+document.getElementById('quote-add-item-btn').addEventListener('click', ()=>{
+  const pid = Number(document.getElementById('quote-item-product').value);
+  const qty = Number(document.getElementById('quote-item-qty').value)||1;
+  const p = db.products.find(x=>x.id===pid);
+  if(!p){ toast('Select a product'); return; }
+  const total = Number(p.price) * (1+(Number(p.gst)||0)/100) * qty;
+  quoteDraftItems.push({productId:p.id, name:p.name, qty, price:p.price, gst:p.gst||0, total});
+  renderQuoteDraft();
+});
+document.getElementById('quote-save-btn').addEventListener('click', ()=>{
+  const customer = document.getElementById('quote-customer').value.trim();
+  const date = document.getElementById('quote-date').value || new Date().toISOString().slice(0,10);
+  if(!customer){ toast('Enter customer name'); return; }
+  if(!quoteDraftItems.length){ toast('Add at least one item'); return; }
+  const total = quoteDraftItems.reduce((s,it)=>s+it.total,0);
+  const newId = db.quotations.length ? Math.max(...db.quotations.map(q=>q.id))+1 : 1;
+  db.quotations.push({
+    id:newId, date, customer,
+    employee: currentUser ? currentUser.name : 'Unknown',
+    items: quoteDraftItems, total, status:'pending'
+  });
+  saveDB(db);
+  quoteDraftItems = [];
+  document.getElementById('quote-customer').value = '';
+  renderQuoteDraft();
+  renderQuotations();
+  renderEmpQuoteSummary();
+  toast('Quotation saved');
+});
+function renderQuotations(){
+  renderQuoteProductSelect();
+  if(!document.getElementById('quote-date').value) document.getElementById('quote-date').value = new Date().toISOString().slice(0,10);
+  renderQuoteDraft();
+  const body = document.getElementById('quotations-list-body');
+  const list = [...db.quotations].reverse();
+  const badgeCls = s=> s==='approved' ? 'ok' : s==='rejected' ? 'out' : 'low';
+  body.innerHTML = list.length ? list.map(q=>
+    `<tr><td>${esc(q.date)}</td><td>${esc(q.customer)}</td><td>${esc(q.employee)}</td><td>${(q.items||[]).length}</td><td>₹${Number(q.total).toLocaleString('en-IN')}</td>
+      <td><span class="badge ${badgeCls(q.status)}">${q.status}</span></td>
+      <td class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick="setQuoteStatus(${q.id},'approved')">Approve</button>
+        <button class="btn btn-ghost btn-sm" onclick="setQuoteStatus(${q.id},'rejected')">Reject</button>
+        <button class="btn btn-ghost btn-sm" onclick="setQuoteStatus(${q.id},'pending')">Pending</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteQuote(${q.id})">Delete</button>
+      </td></tr>`
+  ).join('') : '<tr><td colspan="7" class="empty-row">No quotations yet</td></tr>';
+}
+function setQuoteStatus(id, status){
+  const q = db.quotations.find(x=>x.id===id);
+  if(!q) return;
+  q.status = status;
+  saveDB(db);
+  renderQuotations();
+  renderEmpQuoteSummary();
+  toast('Quotation marked ' + status);
+}
+function deleteQuote(id){
+  if(!confirm('Delete this quotation?')) return;
+  db.quotations = db.quotations.filter(q=>q.id!==id);
+  saveDB(db);
+  renderQuotations();
+  renderEmpQuoteSummary();
+  toast('Quotation deleted');
 }
 
 function renderProducts(){
