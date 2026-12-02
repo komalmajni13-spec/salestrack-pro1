@@ -575,13 +575,13 @@ async function init(){
   showLoading(true);
   try{
     users=await fsGetAll(COL.users);
-    const metaSnap=await db.collection(COL.meta).doc('seed').get();
-    const seededVersion=metaSnap.exists?metaSnap.data().version:0;
-    if(!users.find(u=>u.username==='admin')||seededVersion<SEED_VERSION){
-      // First run, or a newer default seed (new admin/users) needs to overwrite old data
+    if(users.length===0){
+      // Only seed on a genuinely empty database (first-ever run). Never
+      // overwrite existing users again — admin-entered names/passwords
+      // must never be clobbered by this.
       for(const du of DEFAULT_SEED){await fsSet(COL.users,du.id,du);}
       await db.collection(COL.meta).doc('seed').set({version:SEED_VERSION});
-      users=await fsGetAll(COL.users);
+      users=[...DEFAULT_SEED];
     }
   }catch(e){
     // Firestore offline fallback
