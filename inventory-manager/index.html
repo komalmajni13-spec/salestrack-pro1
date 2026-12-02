@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventory Manager - Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root {
+  --bg:#f3f5f8;--surface:#fff;--surface2:#f8fafc;--nav-bg:#1e3a5f;--nav-text:#aac0d8;
+  --nav-active:#fff;--nav-active-bg:#2563eb;--primary:#2563eb;--primary-hover:#1d4ed8;
+  --success:#16a34a;--success-bg:#f0fdf4;--warning:#d97706;--warning-bg:#fffbeb;
+  --danger:#dc2626;--danger-bg:#fef2f2;--text:#0f172a;--text2:#475569;--text3:#94a3b8;
+  --border:#e2e8f0;--shadow:0 1px 3px rgba(0,0,0,0.08);--shadow-md:0 4px 6px rgba(0,0,0,0.07);
+  --shadow-lg:0 10px 25px rgba(0,0,0,0.1);--radius:10px;--radius-sm:6px;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#081524;--surface:#0f2338;--surface2:#132b44;--nav-bg:#061320;--nav-text:#7f9cbf;
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#5b7a9c;--border:#1e3a55;
+  --success-bg:#052e16;--warning-bg:#1c0a00;--danger-bg:#1c0505;
+}}
+:root[data-theme="dark"]{
+  --bg:#081524;--surface:#0f2338;--surface2:#132b44;--nav-bg:#061320;--nav-text:#7f9cbf;
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#5b7a9c;--border:#1e3a55;
+  --success-bg:#052e16;--warning-bg:#1c0a00;--danger-bg:#1c0505;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;}
+h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
+
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,#1e3a5f 0%,#2c4a6e 55%,#2563eb 100%);}
+.login-card{background:var(--surface);border-radius:16px;padding:40px;width:380px;box-shadow:var(--shadow-lg);}
+.login-logo{text-align:center;margin-bottom:28px;}
+.login-logo h1{font-size:22px;color:var(--primary);}
+.login-logo p{color:var(--text2);font-size:12px;margin-top:4px;}
+.login-logo .icon{font-size:40px;margin-bottom:8px;}
+
+.form-group{margin-bottom:14px;}
+.form-group label{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.5px;}
+.form-control{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;font-family:'Inter',sans-serif;background:var(--surface2);color:var(--text);outline:none;transition:border-color 0.2s,box-shadow 0.2s;}
+.form-control:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,0.12);}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;font-family:'Inter',sans-serif;border:none;cursor:pointer;transition:all 0.2s;}
+.btn-primary{background:var(--primary);color:#fff;}.btn-primary:hover{background:var(--primary-hover);}
+.btn-success{background:var(--success);color:#fff;}
+.btn-danger{background:var(--danger);color:#fff;}
+.btn-ghost{background:transparent;color:var(--text2);border:1.5px solid var(--border);}.btn-ghost:hover{background:var(--surface2);}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.btn-full{width:100%;justify-content:center;padding:12px;}
+.error-msg{color:var(--danger);font-size:12px;margin-top:6px;min-height:14px;}
+.help-text{font-size:11px;color:var(--text3);margin-top:10px;text-align:center;}
+
+#app{display:none;height:100vh;overflow:hidden;}
+.layout{display:flex;height:100%;}
+.sidebar{width:230px;background:var(--nav-bg);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;}
+.sidebar-header{padding:18px 16px 12px;border-bottom:1px solid rgba(255,255,255,0.07);}
+.sidebar-header h2{font-size:15px;color:#fff;font-weight:700;}
+.sidebar-header p{font-size:11px;color:var(--nav-text);margin-top:2px;}
+.sidebar-user{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;gap:10px;}
+.user-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0;background:var(--primary);}
+.user-info .name{font-size:12px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.user-info .role{font-size:10px;color:var(--nav-text);text-transform:uppercase;letter-spacing:0.5px;}
+.nav-section{padding:10px 10px 4px;}
+.nav-label{font-size:10px;color:var(--nav-text);text-transform:uppercase;letter-spacing:0.8px;padding:0 8px;margin-bottom:4px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--radius-sm);cursor:pointer;color:var(--nav-text);font-size:13px;font-weight:500;transition:all 0.15s;margin-bottom:2px;}
+.nav-item:hover{background:rgba(255,255,255,0.06);color:#fff;}
+.nav-item.active{background:var(--nav-active-bg);color:#fff;}
+.nav-icon{font-size:15px;width:20px;text-align:center;}
+.sidebar-footer{margin-top:auto;padding:12px 10px;border-top:1px solid rgba(255,255,255,0.07);}
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.topbar-title{font-size:16px;font-weight:700;font-family:'Poppins',sans-serif;}
+.content{padding:20px 24px;flex:1;}
+
+.page{display:none;}.page.active{display:block;}
+
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-bottom:18px;}
+.stat-card{background:var(--surface);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;transition:transform 0.18s,box-shadow 0.18s;border-left:4px solid var(--primary);}
+.stat-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);}
+.stat-card .stat-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:21px;flex-shrink:0;background:rgba(37,99,235,0.1);}
+.stat-card .stat-body{min-width:0;}
+.stat-label{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px;}
+.stat-value{font-size:23px;font-weight:700;font-family:'Poppins',sans-serif;font-variant-numeric:tabular-nums;line-height:1.15;}
+.stat-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+.stat-card.green{border-left-color:var(--success);}
+.stat-card.green .stat-value{color:var(--success);}
+.stat-card.green .stat-icon{background:var(--success-bg);}
+.stat-card.amber{border-left-color:var(--warning);}
+.stat-card.amber .stat-value{color:var(--warning);}
+.stat-card.amber .stat-icon{background:var(--warning-bg);}
+.stat-card.red{border-left-color:var(--danger);}
+.stat-card.red .stat-value{color:var(--danger);}
+.stat-card.red .stat-icon{background:var(--danger-bg);}
+
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;margin-bottom:16px;}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap;}
+.card-head h3{font-size:15px;font-weight:700;}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.toolbar .form-control{width:auto;min-width:160px;}
+
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead th{text-align:left;padding:10px 12px;color:var(--text2);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:0.4px;border-bottom:2px solid var(--border);white-space:nowrap;}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tbody tr:hover{background:var(--surface2);}
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;}
+.badge.ok{background:var(--success-bg);color:var(--success);}
+.badge.low{background:var(--warning-bg);color:var(--warning);}
+.badge.out{background:var(--danger-bg);color:var(--danger);}
+.row-actions{display:flex;gap:6px;}
+.empty-row{text-align:center;color:var(--text3);padding:30px;}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;}
+.modal-overlay.active{display:flex;}
+.modal{background:var(--surface);border-radius:var(--radius);padding:24px;width:420px;max-width:100%;box-shadow:var(--shadow-lg);max-height:90vh;overflow-y:auto;}
+.modal h3{font-size:16px;margin-bottom:16px;}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+.toast{position:fixed;bottom:20px;right:20px;background:var(--text);color:#fff;padding:12px 20px;border-radius:var(--radius-sm);box-shadow:var(--shadow-lg);font-size:13px;z-index:100;opacity:0;transform:translateY(10px);transition:all 0.25s;}
+.toast.show{opacity:1;transform:translateY(0);}
+
+@media(max-width:800px){.sidebar{position:fixed;left:-230px;top:0;height:100%;z-index:40;transition:left 0.2s;}.sidebar.open{left:0;}.grid-2{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="icon">📦</div>
+      <h1>Inventory Manager</h1>
+      <p>Admin Dashboard Login</p>
+    </div>
+    <form id="login-form">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" class="form-control" id="login-user" autocomplete="username" required>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" class="form-control" id="login-pass" autocomplete="current-password" required>
+      </div>
+      <div class="error-msg" id="login-error"></div>
+      <button type="submit" class="btn btn-primary btn-full">Login</button>
+      <p class="help-text">Default: admin / admin123</p>
+    </form>
+  </div>
+</div>
+
+<div id="app">
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>📦 Inventory</h2>
+        <p>Admin Dashboard</p>
+      </div>
+      <div class="sidebar-user">
+        <div class="user-avatar">A</div>
+        <div class="user-info">
+          <div class="name">Admin</div>
+          <div class="role">Administrator</div>
+        </div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Menu</div>
+        <div class="nav-item active" data-page="dashboard"><span class="nav-icon">📊</span>Dashboard</div>
+        <div class="nav-item" data-page="products"><span class="nav-icon">📦</span>Products</div>
+        <div class="nav-item" data-page="stock"><span class="nav-icon">🔄</span>Stock In/Out</div>
+        <div class="nav-item" data-page="categories"><span class="nav-icon">🏷️</span>Categories</div>
+      </div>
+      <div class="sidebar-footer">
+        <button class="btn btn-ghost btn-full btn-sm" id="logout-btn">🚪 Logout</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="menu-toggle" style="cursor:pointer;display:none;font-size:18px;" class="mobile-toggle">☰</span>
+          <div class="topbar-title" id="page-title">Dashboard</div>
+        </div>
+      </div>
+      <div class="content">
+
+        <!-- DASHBOARD -->
+        <section class="page active" id="page-dashboard">
+          <div class="stat-grid">
+            <div class="stat-card blue">
+              <div class="stat-icon">📦</div>
+              <div class="stat-body"><div class="stat-label">Total Products</div><div class="stat-value" id="stat-total">0</div></div>
+            </div>
+            <div class="stat-card green">
+              <div class="stat-icon">💰</div>
+              <div class="stat-body"><div class="stat-label">Stock Value</div><div class="stat-value" id="stat-value">₹0</div></div>
+            </div>
+            <div class="stat-card amber">
+              <div class="stat-icon">⚠️</div>
+              <div class="stat-body"><div class="stat-label">Low Stock</div><div class="stat-value" id="stat-low">0</div></div>
+            </div>
+            <div class="stat-card red">
+              <div class="stat-icon">🚫</div>
+              <div class="stat-body"><div class="stat-label">Out of Stock</div><div class="stat-value" id="stat-out">0</div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>🧑‍💼 Employee Quotation Summary</h3></div>
+            <table>
+              <thead><tr><th>Employee Name</th><th>Quotations</th><th>Pending Quotation</th><th>Rejected Quotation</th></tr></thead>
+              <tbody id="emp-quote-body"></tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>⚠️ Low Stock Alerts</h3></div>
+            <table>
+              <thead><tr><th>Product</th><th>Category</th><th>Qty</th><th>Min Level</th><th>Status</th></tr></thead>
+              <tbody id="low-stock-body"></tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>🕒 Recent Stock Movements</h3></div>
+            <table>
+              <thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty</th><th>Note</th></tr></thead>
+              <tbody id="recent-moves-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- PRODUCTS -->
+        <section class="page" id="page-products">
+          <div class="card">
+            <div class="card-head">
+              <h3>📦 Products</h3>
+              <div class="toolbar">
+                <input type="text" class="form-control" id="product-search" placeholder="Search product...">
+                <button class="btn btn-primary btn-sm" id="add-product-btn">+ Add Product</button>
+              </div>
+            </div>
+            <table>
+              <thead><tr><th>Name</th><th>Category</th><th>SKU</th><th>Qty</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="products-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- STOCK IN/OUT -->
+        <section class="page" id="page-stock">
+          <div class="card">
+            <div class="card-head"><h3>🔄 Stock In / Out</h3></div>
+            <form id="stock-form">
+              <div class="grid-2">
+                <div class="form-group">
+                  <label>Product</label>
+                  <select class="form-control" id="stock-product" required></select>
+                </div>
+                <div class="form-group">
+                  <label>Type</label>
+                  <select class="form-control" id="stock-type" required>
+                    <option value="in">Stock In (Add)</option>
+                    <option value="out">Stock Out (Remove)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label>Quantity</label>
+                  <input type="number" min="1" class="form-control" id="stock-qty" required>
+                </div>
+                <div class="form-group">
+                  <label>Note</label>
+                  <input type="text" class="form-control" id="stock-note" placeholder="Optional note">
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Save Movement</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>📜 Movement History</h3></div>
+            <table>
+              <thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty</th><th>Note</th></tr></thead>
+              <tbody id="stock-history-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- CATEGORIES -->
+        <section class="page" id="page-categories">
+          <div class="card">
+            <div class="card-head">
+              <h3>🏷️ Categories</h3>
+              <div class="toolbar">
+                <input type="text" class="form-control" id="category-input" placeholder="New category name">
+                <button class="btn btn-primary btn-sm" id="add-category-btn">+ Add</button>
+              </div>
+            </div>
+            <table>
+              <thead><tr><th>Category</th><th>Products</th><th>Actions</th></tr></thead>
+              <tbody id="categories-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- PRODUCT MODAL -->
+<div class="modal-overlay" id="product-modal">
+  <div class="modal">
+    <h3 id="product-modal-title">Add Product</h3>
+    <form id="product-form">
+      <input type="hidden" id="product-id">
+      <div class="form-group">
+        <label>Product Name</label>
+        <input type="text" class="form-control" id="product-name" required>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Category</label>
+          <select class="form-control" id="product-category" required></select>
+        </div>
+        <div class="form-group">
+          <label>SKU</label>
+          <input type="text" class="form-control" id="product-sku">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Opening Qty</label>
+          <input type="number" min="0" class="form-control" id="product-qty" required>
+        </div>
+        <div class="form-group">
+          <label>Min Stock Level</label>
+          <input type="number" min="0" class="form-control" id="product-min" required value="5">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Price per Unit (₹)</label>
+        <input type="number" min="0" step="0.01" class="form-control" id="product-price" required>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="product-cancel-btn">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DB_KEY = 'inv_mgr_data_v1';
+
+function loadDB(){
+  let raw = localStorage.getItem(DB_KEY);
+  if(raw){
+    const parsed = JSON.parse(raw);
+    if(!parsed.quotations) parsed.quotations = [];
+    return parsed;
+  }
+  const seed = {
+    categories: ['General','Electronics','Stationery'],
+    products: [
+      {id:1,name:'A4 Paper Ream',category:'Stationery',sku:'STN-001',qty:120,min:20,price:280},
+      {id:2,name:'USB Cable',category:'Electronics',sku:'ELE-001',qty:8,min:10,price:150},
+      {id:3,name:'Printer Ink',category:'Electronics',sku:'ELE-002',qty:0,min:5,price:650}
+    ],
+    movements: [],
+    quotations: [
+      {employee:'Ravi Sharma', status:'approved'},
+      {employee:'Ravi Sharma', status:'pending'},
+      {employee:'Ravi Sharma', status:'rejected'},
+      {employee:'Priya Verma', status:'pending'},
+      {employee:'Priya Verma', status:'approved'},
+      {employee:'Amit Singh', status:'rejected'}
+    ]
+  };
+  saveDB(seed);
+  return seed;
+}
+function saveDB(db){ localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+let db = loadDB();
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ---------- LOGIN ---------- */
+document.getElementById('login-form').addEventListener('submit', e=>{
+  e.preventDefault();
+  const u = document.getElementById('login-user').value.trim();
+  const p = document.getElementById('login-pass').value;
+  if(u === 'admin' && p === 'admin123'){
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    renderAll();
+  } else {
+    document.getElementById('login-error').textContent = 'Invalid username or password';
+  }
+});
+document.getElementById('logout-btn').addEventListener('click', ()=>{
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('login-user').value='';
+  document.getElementById('login-pass').value='';
+  document.getElementById('login-error').textContent='';
+});
+
+/* ---------- NAV ---------- */
+document.querySelectorAll('.nav-item').forEach(item=>{
+  item.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+    item.classList.add('active');
+    const page = item.dataset.page;
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById('page-'+page).classList.add('active');
+    document.getElementById('page-title').textContent = item.textContent.trim();
+    sidebar.classList.remove('open');
+  });
+});
+const sidebar = document.getElementById('sidebar');
+document.getElementById('menu-toggle').addEventListener('click', ()=> sidebar.classList.toggle('open'));
+function checkMobile(){
+  document.querySelector('.mobile-toggle').style.display = window.innerWidth <= 800 ? 'block' : 'none';
+}
+checkMobile();
+window.addEventListener('resize', checkMobile);
+
+function stockStatus(p){
+  if(p.qty <= 0) return {label:'Out of Stock', cls:'out'};
+  if(p.qty <= p.min) return {label:'Low Stock', cls:'low'};
+  return {label:'In Stock', cls:'ok'};
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------- RENDER ALL ---------- */
+function renderAll(){
+  renderCategorySelects();
+  renderDashboard();
+  renderProducts();
+  renderStockPage();
+  renderCategories();
+}
+
+function renderDashboard(){
+  const total = db.products.length;
+  const value = db.products.reduce((s,p)=> s + p.qty*p.price, 0);
+  const low = db.products.filter(p=> p.qty>0 && p.qty<=p.min).length;
+  const out = db.products.filter(p=> p.qty<=0).length;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-value').textContent = '₹' + value.toLocaleString('en-IN');
+  document.getElementById('stat-low').textContent = low;
+  document.getElementById('stat-out').textContent = out;
+
+  renderEmpQuoteSummary();
+
+  const lowBody = document.getElementById('low-stock-body');
+  const lowItems = db.products.filter(p=> p.qty<=p.min);
+  lowBody.innerHTML = lowItems.length ? lowItems.map(p=>{
+    const st = stockStatus(p);
+    return `<tr><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${p.qty}</td><td>${p.min}</td><td><span class="badge ${st.cls}">${st.label}</span></td></tr>`;
+  }).join('') : '<tr><td colspan="5" class="empty-row">No low stock items 🎉</td></tr>';
+
+  const recentBody = document.getElementById('recent-moves-body');
+  const recent = [...db.movements].reverse().slice(0,8);
+  recentBody.innerHTML = recent.length ? recent.map(m=>`<tr><td>${esc(m.date)}</td><td>${esc(m.product)}</td><td>${m.type==='in'?'Stock In':'Stock Out'}</td><td>${m.qty}</td><td>${esc(m.note||'-')}</td></tr>`).join('') : '<tr><td colspan="5" class="empty-row">No movements yet</td></tr>';
+}
+
+function renderEmpQuoteSummary(){
+  const body = document.getElementById('emp-quote-body');
+  const names = [...new Set((db.quotations||[]).map(q=>q.employee))];
+  body.innerHTML = names.length ? names.map(name=>{
+    const list = db.quotations.filter(q=>q.employee===name);
+    const pending = list.filter(q=>q.status==='pending').length;
+    const rejected = list.filter(q=>q.status==='rejected').length;
+    return `<tr><td>${esc(name)}</td><td>${list.length}</td><td>${pending}</td><td>${rejected}</td></tr>`;
+  }).join('') : '<tr><td colspan="4" class="empty-row">No quotations yet</td></tr>';
+}
+
+function renderProducts(){
+  const search = (document.getElementById('product-search').value||'').toLowerCase();
+  const body = document.getElementById('products-body');
+  const items = db.products.filter(p=> p.name.toLowerCase().includes(search) || (p.sku||'').toLowerCase().includes(search));
+  body.innerHTML = items.length ? items.map(p=>{
+    const st = stockStatus(p);
+    return `<tr>
+      <td>${esc(p.name)}</td>
+      <td>${esc(p.category)}</td>
+      <td>${esc(p.sku||'-')}</td>
+      <td>${p.qty}</td>
+      <td>₹${Number(p.price).toLocaleString('en-IN')}</td>
+      <td><span class="badge ${st.cls}">${st.label}</span></td>
+      <td class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick="editProduct(${p.id})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">Delete</button>
+      </td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="7" class="empty-row">No products found</td></tr>';
+}
+document.getElementById('product-search').addEventListener('input', renderProducts);
+
+function renderCategorySelects(){
+  const selects = [document.getElementById('product-category')];
+  selects.forEach(sel=>{
+    const current = sel.value;
+    sel.innerHTML = db.categories.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    if(current) sel.value = current;
+  });
+  const stockSel = document.getElementById('stock-product');
+  const currentStock = stockSel.value;
+  stockSel.innerHTML = db.products.map(p=>`<option value="${p.id}">${esc(p.name)} (Qty: ${p.qty})</option>`).join('');
+  if(currentStock) stockSel.value = currentStock;
+}
+
+function renderCategories(){
+  const body = document.getElementById('categories-body');
+  body.innerHTML = db.categories.map(c=>{
+    const count = db.products.filter(p=> p.category===c).length;
+    return `<tr><td>${esc(c)}</td><td>${count}</td><td><button class="btn btn-danger btn-sm" onclick="deleteCategory('${esc(c)}')">Delete</button></td></tr>`;
+  }).join('');
+}
+
+function renderStockPage(){
+  renderCategorySelects();
+  const body = document.getElementById('stock-history-body');
+  const hist = [...db.movements].reverse();
+  body.innerHTML = hist.length ? hist.map(m=>`<tr><td>${esc(m.date)}</td><td>${esc(m.product)}</td><td>${m.type==='in'?'Stock In':'Stock Out'}</td><td>${m.qty}</td><td>${esc(m.note||'-')}</td></tr>`).join('') : '<tr><td colspan="5" class="empty-row">No movements yet</td></tr>';
+}
+
+/* ---------- PRODUCT CRUD ---------- */
+const productModal = document.getElementById('product-modal');
+document.getElementById('add-product-btn').addEventListener('click', ()=>{
+  document.getElementById('product-modal-title').textContent = 'Add Product';
+  document.getElementById('product-form').reset();
+  document.getElementById('product-id').value = '';
+  document.getElementById('product-min').value = 5;
+  renderCategorySelects();
+  productModal.classList.add('active');
+});
+document.getElementById('product-cancel-btn').addEventListener('click', ()=> productModal.classList.remove('active'));
+
+function editProduct(id){
+  const p = db.products.find(x=>x.id===id);
+  if(!p) return;
+  document.getElementById('product-modal-title').textContent = 'Edit Product';
+  document.getElementById('product-id').value = p.id;
+  document.getElementById('product-name').value = p.name;
+  renderCategorySelects();
+  document.getElementById('product-category').value = p.category;
+  document.getElementById('product-sku').value = p.sku||'';
+  document.getElementById('product-qty').value = p.qty;
+  document.getElementById('product-min').value = p.min;
+  document.getElementById('product-price').value = p.price;
+  productModal.classList.add('active');
+}
+function deleteProduct(id){
+  if(!confirm('Delete this product?')) return;
+  db.products = db.products.filter(p=>p.id!==id);
+  saveDB(db);
+  renderAll();
+  toast('Product deleted');
+}
+
+document.getElementById('product-form').addEventListener('submit', e=>{
+  e.preventDefault();
+  const id = document.getElementById('product-id').value;
+  const data = {
+    name: document.getElementById('product-name').value.trim(),
+    category: document.getElementById('product-category').value,
+    sku: document.getElementById('product-sku').value.trim(),
+    qty: Number(document.getElementById('product-qty').value),
+    min: Number(document.getElementById('product-min').value),
+    price: Number(document.getElementById('product-price').value)
+  };
+  if(id){
+    const p = db.products.find(x=>x.id===Number(id));
+    Object.assign(p, data);
+    toast('Product updated');
+  } else {
+    const newId = db.products.length ? Math.max(...db.products.map(p=>p.id))+1 : 1;
+    db.products.push({id:newId, ...data});
+    toast('Product added');
+  }
+  saveDB(db);
+  productModal.classList.remove('active');
+  renderAll();
+});
+
+/* ---------- CATEGORIES ---------- */
+document.getElementById('add-category-btn').addEventListener('click', ()=>{
+  const input = document.getElementById('category-input');
+  const val = input.value.trim();
+  if(!val) return;
+  if(db.categories.includes(val)){ toast('Category already exists'); return; }
+  db.categories.push(val);
+  saveDB(db);
+  input.value='';
+  renderAll();
+  toast('Category added');
+});
+function deleteCategory(name){
+  if(db.products.some(p=>p.category===name)){ toast('Cannot delete: products exist in this category'); return; }
+  if(!confirm('Delete category "'+name+'"?')) return;
+  db.categories = db.categories.filter(c=>c!==name);
+  saveDB(db);
+  renderAll();
+  toast('Category deleted');
+}
+
+/* ---------- STOCK IN/OUT ---------- */
+document.getElementById('stock-form').addEventListener('submit', e=>{
+  e.preventDefault();
+  const pid = Number(document.getElementById('stock-product').value);
+  const type = document.getElementById('stock-type').value;
+  const qty = Number(document.getElementById('stock-qty').value);
+  const note = document.getElementById('stock-note').value.trim();
+  const p = db.products.find(x=>x.id===pid);
+  if(!p){ toast('Select a product'); return; }
+  if(type==='out' && qty > p.qty){ toast('Not enough stock to remove'); return; }
+  p.qty += (type==='in' ? qty : -qty);
+  db.movements.push({date: new Date().toLocaleString('en-IN'), product: p.name, type, qty, note});
+  saveDB(db);
+  document.getElementById('stock-form').reset();
+  renderAll();
+  toast('Stock movement saved');
+});
+
+renderAll();
+</script>
+</body>
+</html>
