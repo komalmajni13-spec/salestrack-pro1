@@ -420,8 +420,20 @@ tbody tr:hover{background:var(--surface2);}
             <div class="card-head"><h3>📝 New Quotation</h3></div>
             <div class="grid-2">
               <div class="form-group">
+                <label>Customer GSTIN</label>
+                <input type="text" class="form-control" id="quote-gstin" placeholder="e.g. 27ABCDE1234F1Z5" list="customer-gstin-list">
+                <datalist id="customer-gstin-list"></datalist>
+                <div class="help-text" id="gstin-fetch-note" style="text-align:left;"></div>
+              </div>
+              <div class="form-group">
                 <label>Customer Name</label>
                 <input type="text" class="form-control" id="quote-customer" placeholder="Customer name">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Customer Address</label>
+                <input type="text" class="form-control" id="quote-customer-address" placeholder="Optional address">
               </div>
               <div class="form-group">
                 <label>Date</label>
@@ -600,6 +612,10 @@ function loadDB(){
     if(parsed.monthlyPurchase==null) parsed.monthlyPurchase = 45000;
     parsed.products.forEach(p=>{ if(p.gst==null) p.gst = 0; });
     if(!parsed.sales) parsed.sales = [];
+    if(!parsed.customers) parsed.customers = [
+      {gstin:'27ABCDE1234F1Z5', name:'Sharma Traders', address:'MG Road, Pune', phone:'9876543210'},
+      {gstin:'29PQRSX5678G1Z2', name:'Gupta Enterprises', address:'Sector 18, Noida', phone:'9988776655'}
+    ];
     parsed.quotations = (parsed.quotations||[]).map((q,i)=>({
       id: q.id!=null ? q.id : i+1,
       number: q.number || ('QT-' + String(i+1).padStart(5,'0')),
@@ -641,6 +657,10 @@ function loadDB(){
     monthlySales: 50000,
     monthlyPurchase: 45000,
     sales: [],
+    customers: [
+      {gstin:'27ABCDE1234F1Z5', name:'Sharma Traders', address:'MG Road, Pune', phone:'9876543210'},
+      {gstin:'29PQRSX5678G1Z2', name:'Gupta Enterprises', address:'Sector 18, Noida', phone:'9988776655'}
+    ],
     users: [
       {id:1, username:'admin', password:'admin123', name:'Admin', role:'Administrator'},
       {id:2, username:'ravi', password:'ravi123', name:'Ravi Sharma', role:'Sales Executive'},
@@ -875,8 +895,32 @@ document.getElementById('quote-add-item-btn').addEventListener('click', ()=>{
   document.getElementById('quote-item-qty').value = 1;
   renderQuoteDraft();
 });
+function renderGstinDatalist(){
+  const list = document.getElementById('customer-gstin-list');
+  list.innerHTML = (db.customers||[]).map(c=>`<option value="${esc(c.gstin)}">${esc(c.name)}</option>`).join('');
+}
+function fetchCustomerByGstin(){
+  const gstin = document.getElementById('quote-gstin').value.trim().toUpperCase();
+  const note = document.getElementById('gstin-fetch-note');
+  if(!gstin){ note.textContent=''; return; }
+  const found = (db.customers||[]).find(c=> c.gstin.toUpperCase()===gstin);
+  if(found){
+    document.getElementById('quote-customer').value = found.name;
+    document.getElementById('quote-customer-address').value = found.address||'';
+    note.textContent = '✔ Customer details fetched';
+    note.style.color = 'var(--success)';
+  } else {
+    note.textContent = 'New GSTIN — details will be saved for next time';
+    note.style.color = 'var(--text3)';
+  }
+}
+document.getElementById('quote-gstin').addEventListener('input', fetchCustomerByGstin);
+document.getElementById('quote-gstin').addEventListener('change', fetchCustomerByGstin);
+
 document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   const customer = document.getElementById('quote-customer').value.trim();
+  const gstin = document.getElementById('quote-gstin').value.trim().toUpperCase();
+  const address = document.getElementById('quote-customer-address').value.trim();
   const date = document.getElementById('quote-date').value || new Date().toISOString().slice(0,10);
   const validityDays = Number(document.getElementById('quote-validity').value)||15;
   const discount = Number(document.getElementById('quote-discount').value)||0;
@@ -891,13 +935,21 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   db.quotations.push({
     id:newId, number: nextQuoteNumber(), date,
     validityDays, validUntil: validUntil.toISOString().slice(0,10),
-    customer, discount, terms,
+    customer, gstin, address, discount, terms,
     employee: currentUser ? currentUser.name : 'Unknown',
     items: quoteDraftItems, subtotal, total, status:'pending', converted:false
   });
+  if(gstin){
+    const existing = db.customers.find(c=>c.gstin.toUpperCase()===gstin);
+    if(existing){ existing.name = customer; if(address) existing.address = address; }
+    else db.customers.push({gstin, name:customer, address, phone:''});
+  }
   saveDB(db);
   quoteDraftItems = [];
   document.getElementById('quote-customer').value = '';
+  document.getElementById('quote-gstin').value = '';
+  document.getElementById('quote-customer-address').value = '';
+  document.getElementById('gstin-fetch-note').textContent = '';
   document.getElementById('quote-discount').value = 0;
   renderQuoteDraft();
   renderQuotations();
@@ -906,6 +958,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
 });
 function renderQuotations(){
   renderQuoteProductSelect();
+  renderGstinDatalist();
   if(!document.getElementById('quote-date').value) document.getElementById('quote-date').value = new Date().toISOString().slice(0,10);
   document.getElementById('quote-number').value = nextQuoteNumber();
   renderQuoteDraft();
@@ -971,7 +1024,7 @@ function printQuote(id){
       <h1>Quotation</h1>
       <div class="meta">
         <div><b>Quote No:</b> ${esc(q.number||'')}<br><b>Date:</b> ${esc(q.date)}<br><b>Valid Until:</b> ${esc(q.validUntil||'-')}</div>
-        <div><b>Customer:</b> ${esc(q.customer)}<br><b>Prepared By:</b> ${esc(q.employee)}</div>
+        <div><b>Customer:</b> ${esc(q.customer)}${q.gstin?`<br><b>GSTIN:</b> ${esc(q.gstin)}`:''}${q.address?`<br><b>Address:</b> ${esc(q.address)}`:''}<br><b>Prepared By:</b> ${esc(q.employee)}</div>
       </div>
       <table>
         <thead><tr><th>#</th><th>Product</th><th>Qty</th><th>Rate</th><th>GST %</th><th>Total</th></tr></thead>
