@@ -169,6 +169,7 @@ tbody tr:hover{background:var(--surface2);}
         <div class="nav-item" data-page="products"><span class="nav-icon">📦</span>Products</div>
         <div class="nav-item" data-page="stock"><span class="nav-icon">🔄</span>Stock In/Out</div>
         <div class="nav-item" data-page="categories"><span class="nav-icon">🏷️</span>Categories</div>
+        <div class="nav-item" data-page="reports"><span class="nav-icon">📈</span>Reports</div>
       </div>
       <div class="sidebar-footer">
         <button class="btn btn-ghost btn-full btn-sm" id="logout-btn">🚪 Logout</button>
@@ -339,6 +340,77 @@ tbody tr:hover{background:var(--surface2);}
           </div>
         </section>
 
+        <!-- REPORTS -->
+        <section class="page" id="page-reports">
+          <div class="card">
+            <div class="card-head"><h3>🧾 Record a Sale</h3></div>
+            <form id="sale-form">
+              <div class="grid-2">
+                <div class="form-group">
+                  <label>Date</label>
+                  <input type="date" class="form-control" id="sale-date" required>
+                </div>
+                <div class="form-group">
+                  <label>Amount (₹)</label>
+                  <input type="number" min="0" step="0.01" class="form-control" id="sale-amount" required>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Note</label>
+                <input type="text" class="form-control" id="sale-note" placeholder="Optional note">
+              </div>
+              <button type="submit" class="btn btn-primary">Save Sale</button>
+            </form>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-card blue">
+              <div class="stat-icon">📅</div>
+              <div class="stat-body"><div class="stat-label">Today's Sales</div><div class="stat-value" id="report-today">₹0</div></div>
+            </div>
+            <div class="stat-card green">
+              <div class="stat-icon">🗓️</div>
+              <div class="stat-body"><div class="stat-label">This Month</div><div class="stat-value" id="report-month">₹0</div></div>
+            </div>
+            <div class="stat-card amber">
+              <div class="stat-icon">📆</div>
+              <div class="stat-body"><div class="stat-label">This Year</div><div class="stat-value" id="report-year">₹0</div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>📅 Daily Sales (last 30 days)</h3></div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Date</th><th>Sales Amount</th></tr></thead>
+              <tbody id="daily-sales-body"></tbody>
+            </table></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>🗓️ Monthly Sales</h3></div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Month</th><th>Sales Amount</th></tr></thead>
+              <tbody id="monthly-sales-body"></tbody>
+            </table></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>📆 Yearly Sales</h3></div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Year</th><th>Sales Amount</th></tr></thead>
+              <tbody id="yearly-sales-body"></tbody>
+            </table></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>📜 All Sale Entries</h3></div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Date</th><th>Amount</th><th>Note</th><th>Actions</th></tr></thead>
+              <tbody id="sale-entries-body"></tbody>
+            </table></div>
+          </div>
+        </section>
+
       </div>
     </main>
   </div>
@@ -406,6 +478,7 @@ function loadDB(){
     if(parsed.monthlySales==null) parsed.monthlySales = 50000;
     if(parsed.monthlyPurchase==null) parsed.monthlyPurchase = 45000;
     parsed.products.forEach(p=>{ if(p.gst==null) p.gst = 0; });
+    if(!parsed.sales) parsed.sales = [];
     return parsed;
   }
   const seed = {
@@ -418,6 +491,7 @@ function loadDB(){
     movements: [],
     monthlySales: 50000,
     monthlyPurchase: 45000,
+    sales: [],
     quotations: [
       {employee:'Ravi Sharma', status:'approved'},
       {employee:'Ravi Sharma', status:'pending'},
@@ -495,6 +569,7 @@ function renderAll(){
   renderProducts();
   renderStockPage();
   renderCategories();
+  renderReports();
 }
 
 function renderDashboard(){
@@ -600,6 +675,70 @@ function renderCategories(){
     const count = db.products.filter(p=> p.category===c).length;
     return `<tr><td>${esc(c)}</td><td>${count}</td><td><button class="btn btn-danger btn-sm" onclick="deleteCategory('${esc(c)}')">Delete</button></td></tr>`;
   }).join('');
+}
+
+function renderReports(){
+  const sales = db.sales||[];
+  const today = new Date();
+  const todayStr = today.toISOString().slice(0,10);
+  const monthKey = todayStr.slice(0,7);
+  const yearKey = todayStr.slice(0,4);
+
+  const sum = arr => arr.reduce((s,x)=> s + Number(x.amount||0), 0);
+  document.getElementById('report-today').textContent = '₹' + sum(sales.filter(s=>s.date===todayStr)).toLocaleString('en-IN');
+  document.getElementById('report-month').textContent = '₹' + sum(sales.filter(s=>s.date.slice(0,7)===monthKey)).toLocaleString('en-IN');
+  document.getElementById('report-year').textContent = '₹' + sum(sales.filter(s=>s.date.slice(0,4)===yearKey)).toLocaleString('en-IN');
+
+  const dailyMap = {};
+  sales.forEach(s=>{ dailyMap[s.date] = (dailyMap[s.date]||0) + Number(s.amount||0); });
+  const dailyDates = Object.keys(dailyMap).sort().reverse().slice(0,30);
+  document.getElementById('daily-sales-body').innerHTML = dailyDates.length ? dailyDates.map(d=>
+    `<tr><td>${esc(d)}</td><td>₹${dailyMap[d].toLocaleString('en-IN')}</td></tr>`
+  ).join('') : '<tr><td colspan="2" class="empty-row">No sales recorded yet</td></tr>';
+
+  const monthlyMap = {};
+  sales.forEach(s=>{ const k=s.date.slice(0,7); monthlyMap[k]=(monthlyMap[k]||0)+Number(s.amount||0); });
+  const monthKeys = Object.keys(monthlyMap).sort().reverse();
+  document.getElementById('monthly-sales-body').innerHTML = monthKeys.length ? monthKeys.map(k=>
+    `<tr><td>${esc(k)}</td><td>₹${monthlyMap[k].toLocaleString('en-IN')}</td></tr>`
+  ).join('') : '<tr><td colspan="2" class="empty-row">No sales recorded yet</td></tr>';
+
+  const yearlyMap = {};
+  sales.forEach(s=>{ const k=s.date.slice(0,4); yearlyMap[k]=(yearlyMap[k]||0)+Number(s.amount||0); });
+  const yearKeys = Object.keys(yearlyMap).sort().reverse();
+  document.getElementById('yearly-sales-body').innerHTML = yearKeys.length ? yearKeys.map(k=>
+    `<tr><td>${esc(k)}</td><td>₹${yearlyMap[k].toLocaleString('en-IN')}</td></tr>`
+  ).join('') : '<tr><td colspan="2" class="empty-row">No sales recorded yet</td></tr>';
+
+  const entries = [...sales].reverse();
+  document.getElementById('sale-entries-body').innerHTML = entries.length ? entries.map(s=>
+    `<tr><td>${esc(s.date)}</td><td>₹${Number(s.amount).toLocaleString('en-IN')}</td><td>${esc(s.note||'-')}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteSale(${s.id})">Delete</button></td></tr>`
+  ).join('') : '<tr><td colspan="4" class="empty-row">No sales recorded yet</td></tr>';
+
+  if(!document.getElementById('sale-date').value) document.getElementById('sale-date').value = todayStr;
+}
+
+document.getElementById('sale-form').addEventListener('submit', e=>{
+  e.preventDefault();
+  const date = document.getElementById('sale-date').value;
+  const amount = Number(document.getElementById('sale-amount').value);
+  const note = document.getElementById('sale-note').value.trim();
+  if(!date || !amount){ toast('Date and amount are required'); return; }
+  const newId = db.sales.length ? Math.max(...db.sales.map(s=>s.id))+1 : 1;
+  db.sales.push({id:newId, date, amount, note});
+  saveDB(db);
+  document.getElementById('sale-form').reset();
+  document.getElementById('sale-date').value = date;
+  renderReports();
+  toast('Sale recorded');
+});
+function deleteSale(id){
+  if(!confirm('Delete this sale entry?')) return;
+  db.sales = db.sales.filter(s=>s.id!==id);
+  saveDB(db);
+  renderReports();
+  toast('Sale entry deleted');
 }
 
 function renderStockPage(){
