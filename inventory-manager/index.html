@@ -157,10 +157,10 @@ tbody tr:hover{background:var(--surface2);}
         <p>Admin Dashboard</p>
       </div>
       <div class="sidebar-user">
-        <div class="user-avatar">A</div>
+        <div class="user-avatar" id="sidebar-avatar">A</div>
         <div class="user-info">
-          <div class="name">Admin</div>
-          <div class="role">Administrator</div>
+          <div class="name" id="sidebar-name">Admin</div>
+          <div class="role" id="sidebar-role">Administrator</div>
         </div>
       </div>
       <div class="nav-section">
@@ -170,6 +170,7 @@ tbody tr:hover{background:var(--surface2);}
         <div class="nav-item" data-page="stock"><span class="nav-icon">🔄</span>Stock In/Out</div>
         <div class="nav-item" data-page="categories"><span class="nav-icon">🏷️</span>Categories</div>
         <div class="nav-item" data-page="reports"><span class="nav-icon">📈</span>Reports</div>
+        <div class="nav-item" data-page="users"><span class="nav-icon">👥</span>Users</div>
       </div>
       <div class="sidebar-footer">
         <button class="btn btn-ghost btn-full btn-sm" id="logout-btn">🚪 Logout</button>
@@ -411,8 +412,56 @@ tbody tr:hover{background:var(--surface2);}
           </div>
         </section>
 
+        <!-- USERS -->
+        <section class="page" id="page-users">
+          <div class="card">
+            <div class="card-head">
+              <h3>👥 Users</h3>
+              <div class="toolbar">
+                <button class="btn btn-primary btn-sm" id="add-user-btn">+ Add User</button>
+              </div>
+            </div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Name</th><th>Username</th><th>Password</th><th>Role</th><th>Actions</th></tr></thead>
+              <tbody id="users-body"></tbody>
+            </table></div>
+          </div>
+        </section>
+
       </div>
     </main>
+  </div>
+</div>
+
+<!-- USER MODAL -->
+<div class="modal-overlay" id="user-modal">
+  <div class="modal">
+    <h3 id="user-modal-title">Add User</h3>
+    <form id="user-form">
+      <input type="hidden" id="user-id">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" class="form-control" id="user-name" required>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" class="form-control" id="user-username" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="text" class="form-control" id="user-password" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Role</label>
+        <input type="text" class="form-control" id="user-role" placeholder="e.g. Sales Executive" required>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="user-cancel-btn">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -479,6 +528,18 @@ function loadDB(){
     if(parsed.monthlyPurchase==null) parsed.monthlyPurchase = 45000;
     parsed.products.forEach(p=>{ if(p.gst==null) p.gst = 0; });
     if(!parsed.sales) parsed.sales = [];
+    if(!parsed.users) parsed.users = [
+      {id:1, username:'admin', password:'admin123', name:'Admin', role:'Administrator'},
+      {id:2, username:'ravi', password:'ravi123', name:'Ravi Sharma', role:'Sales Executive'},
+      {id:3, username:'priya', password:'priya123', name:'Priya Verma', role:'Sales Executive'},
+      {id:4, username:'amit', password:'amit123', name:'Amit Singh', role:'Sales Executive'},
+      {id:5, username:'suresh', password:'suresh123', name:'Suresh Kumar', role:'Store Manager'},
+      {id:6, username:'neha', password:'neha123', name:'Neha Gupta', role:'Accountant'},
+      {id:7, username:'vikas', password:'vikas123', name:'Vikas Yadav', role:'Store Manager'},
+      {id:8, username:'pooja', password:'pooja123', name:'Pooja Mehta', role:'Sales Executive'},
+      {id:9, username:'rahul', password:'rahul123', name:'Rahul Jain', role:'Accountant'},
+      {id:10, username:'sunita', password:'sunita123', name:'Sunita Rao', role:'Sales Executive'}
+    ];
     return parsed;
   }
   const seed = {
@@ -492,6 +553,18 @@ function loadDB(){
     monthlySales: 50000,
     monthlyPurchase: 45000,
     sales: [],
+    users: [
+      {id:1, username:'admin', password:'admin123', name:'Admin', role:'Administrator'},
+      {id:2, username:'ravi', password:'ravi123', name:'Ravi Sharma', role:'Sales Executive'},
+      {id:3, username:'priya', password:'priya123', name:'Priya Verma', role:'Sales Executive'},
+      {id:4, username:'amit', password:'amit123', name:'Amit Singh', role:'Sales Executive'},
+      {id:5, username:'suresh', password:'suresh123', name:'Suresh Kumar', role:'Store Manager'},
+      {id:6, username:'neha', password:'neha123', name:'Neha Gupta', role:'Accountant'},
+      {id:7, username:'vikas', password:'vikas123', name:'Vikas Yadav', role:'Store Manager'},
+      {id:8, username:'pooja', password:'pooja123', name:'Pooja Mehta', role:'Sales Executive'},
+      {id:9, username:'rahul', password:'rahul123', name:'Rahul Jain', role:'Accountant'},
+      {id:10, username:'sunita', password:'sunita123', name:'Sunita Rao', role:'Sales Executive'}
+    ],
     quotations: [
       {employee:'Ravi Sharma', status:'approved'},
       {employee:'Ravi Sharma', status:'pending'},
@@ -515,13 +588,19 @@ function toast(msg){
 }
 
 /* ---------- LOGIN ---------- */
+let currentUser = null;
 document.getElementById('login-form').addEventListener('submit', e=>{
   e.preventDefault();
   const u = document.getElementById('login-user').value.trim();
   const p = document.getElementById('login-pass').value;
-  if(u === 'admin' && p === 'admin123'){
+  const match = (db.users||[]).find(x=> x.username.toLowerCase()===u.toLowerCase() && x.password===p);
+  if(match){
+    currentUser = match;
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('app').style.display = 'block';
+    document.getElementById('sidebar-name').textContent = match.name;
+    document.getElementById('sidebar-role').textContent = match.role;
+    document.getElementById('sidebar-avatar').textContent = match.name.charAt(0).toUpperCase();
     renderAll();
   } else {
     document.getElementById('login-error').textContent = 'Invalid username or password';
@@ -570,6 +649,7 @@ function renderAll(){
   renderStockPage();
   renderCategories();
   renderReports();
+  renderUsers();
 }
 
 function renderDashboard(){
@@ -740,6 +820,71 @@ function deleteSale(id){
   renderReports();
   toast('Sale entry deleted');
 }
+
+function renderUsers(){
+  const body = document.getElementById('users-body');
+  body.innerHTML = db.users.length ? db.users.map(u=>
+    `<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td>${esc(u.password)}</td><td>${esc(u.role)}</td>
+      <td class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick="editUser(${u.id})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id})">Delete</button>
+      </td></tr>`
+  ).join('') : '<tr><td colspan="5" class="empty-row">No users yet</td></tr>';
+}
+
+const userModal = document.getElementById('user-modal');
+document.getElementById('add-user-btn').addEventListener('click', ()=>{
+  document.getElementById('user-modal-title').textContent = 'Add User';
+  document.getElementById('user-form').reset();
+  document.getElementById('user-id').value = '';
+  userModal.classList.add('active');
+});
+document.getElementById('user-cancel-btn').addEventListener('click', ()=> userModal.classList.remove('active'));
+
+function editUser(id){
+  const u = db.users.find(x=>x.id===id);
+  if(!u) return;
+  document.getElementById('user-modal-title').textContent = 'Edit User';
+  document.getElementById('user-id').value = u.id;
+  document.getElementById('user-name').value = u.name;
+  document.getElementById('user-username').value = u.username;
+  document.getElementById('user-password').value = u.password;
+  document.getElementById('user-role').value = u.role;
+  userModal.classList.add('active');
+}
+function deleteUser(id){
+  if(db.users.length <= 1){ toast('At least one user must remain'); return; }
+  if(!confirm('Delete this user?')) return;
+  db.users = db.users.filter(u=>u.id!==id);
+  saveDB(db);
+  renderUsers();
+  toast('User deleted');
+}
+document.getElementById('user-form').addEventListener('submit', e=>{
+  e.preventDefault();
+  const id = document.getElementById('user-id').value;
+  const username = document.getElementById('user-username').value.trim();
+  const data = {
+    name: document.getElementById('user-name').value.trim(),
+    username,
+    password: document.getElementById('user-password').value,
+    role: document.getElementById('user-role').value.trim()
+  };
+  const dup = db.users.find(u=> u.username.toLowerCase()===username.toLowerCase() && String(u.id)!==String(id));
+  if(dup){ toast('Username already exists'); return; }
+  if(id){
+    const u = db.users.find(x=>x.id===Number(id));
+    Object.assign(u, data);
+    toast('User updated');
+  } else {
+    const newId = db.users.length ? Math.max(...db.users.map(u=>u.id))+1 : 1;
+    db.users.push({id:newId, ...data});
+    toast('User added');
+  }
+  saveDB(db);
+  userModal.classList.remove('active');
+  renderUsers();
+});
 
 function renderStockPage(){
   renderCategorySelects();
