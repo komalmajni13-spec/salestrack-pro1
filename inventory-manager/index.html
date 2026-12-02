@@ -468,7 +468,21 @@ tbody tr:hover{background:var(--surface2);}
           </div>
 
           <div class="card">
-            <div class="card-head"><h3>📝 New Quotation</h3></div>
+            <div class="card-head">
+              <h3>📋 All Quotations</h3>
+              <button type="button" class="btn btn-primary btn-sm" id="create-quote-toggle-btn">+ Create Quotation</button>
+            </div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Quote No.</th><th>Date</th><th>Customer</th><th>Employee</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="quotations-list-body"></tbody>
+            </table></div>
+          </div>
+
+          <div class="card" id="new-quotation-card" style="display:none;">
+            <div class="card-head">
+              <h3>📝 New Quotation</h3>
+              <button type="button" class="btn btn-ghost btn-sm" id="new-quote-cancel-btn">✕ Close</button>
+            </div>
             <div class="grid-2">
               <div class="form-group">
                 <label>Customer GSTIN</label>
@@ -548,14 +562,6 @@ tbody tr:hover{background:var(--surface2);}
             <div class="modal-actions" style="justify-content:flex-start;margin-top:16px;">
               <button type="button" class="btn btn-primary" id="quote-save-btn">Save Quotation</button>
             </div>
-          </div>
-
-          <div class="card">
-            <div class="card-head"><h3>📋 All Quotations</h3></div>
-            <div class="table-wrap"><table>
-              <thead><tr><th>Quote No.</th><th>Date</th><th>Customer</th><th>Employee</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
-              <tbody id="quotations-list-body"></tbody>
-            </table></div>
           </div>
         </section>
 
@@ -1058,7 +1064,16 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   renderQuoteDraft();
   renderQuotations();
   renderEmpQuoteSummary();
+  document.getElementById('new-quotation-card').style.display = 'none';
   toast('Quotation saved');
+});
+document.getElementById('create-quote-toggle-btn').addEventListener('click', ()=>{
+  const card = document.getElementById('new-quotation-card');
+  card.style.display = 'block';
+  card.scrollIntoView({behavior:'smooth', block:'start'});
+});
+document.getElementById('new-quote-cancel-btn').addEventListener('click', ()=>{
+  document.getElementById('new-quotation-card').style.display = 'none';
 });
 function renderQuotations(){
   renderQuoteProductSelect();
