@@ -27,7 +27,7 @@
   --success-bg:#052e16;--warning-bg:#1c0a00;--danger-bg:#1c0505;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;overflow-x:hidden;}
 h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 
 #login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,#1e3a5f 0%,#2c4a6e 55%,#2563eb 100%);}
@@ -99,7 +99,8 @@ h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
 .toolbar .form-control{width:auto;min-width:160px;}
 
-table{width:100%;border-collapse:collapse;font-size:13px;}
+.table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table{width:100%;min-width:560px;border-collapse:collapse;font-size:13px;}
 thead th{text-align:left;padding:10px 12px;color:var(--text2);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:0.4px;border-bottom:2px solid var(--border);white-space:nowrap;}
 tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
 tbody tr:hover{background:var(--surface2);}
@@ -236,26 +237,26 @@ tbody tr:hover{background:var(--surface2);}
 
           <div class="card">
             <div class="card-head"><h3>🧑‍💼 Employee Quotation Summary</h3></div>
-            <table>
+            <div class="table-wrap"><table>
               <thead><tr><th>Employee Name</th><th>Quotations</th><th>Pending Quotation</th><th>Rejected Quotation</th></tr></thead>
               <tbody id="emp-quote-body"></tbody>
-            </table>
+            </table></div>
           </div>
 
           <div class="card">
             <div class="card-head"><h3>⚠️ Low Stock Alerts</h3></div>
-            <table>
+            <div class="table-wrap"><table>
               <thead><tr><th>Product</th><th>Category</th><th>Qty</th><th>Min Level</th><th>Status</th></tr></thead>
               <tbody id="low-stock-body"></tbody>
-            </table>
+            </table></div>
           </div>
 
           <div class="card">
             <div class="card-head"><h3>🕒 Recent Stock Movements</h3></div>
-            <table>
+            <div class="table-wrap"><table>
               <thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty</th><th>Note</th></tr></thead>
               <tbody id="recent-moves-body"></tbody>
-            </table>
+            </table></div>
           </div>
         </section>
 
@@ -272,10 +273,10 @@ tbody tr:hover{background:var(--surface2);}
                 <button class="btn btn-primary btn-sm" id="add-product-btn">+ Add Product</button>
               </div>
             </div>
-            <table>
+            <div class="table-wrap"><table>
               <thead><tr><th>Name</th><th>Category</th><th>SKU</th><th>Qty</th><th>Purchase Rate</th><th>GST %</th><th>Rate incl. GST</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody id="products-body"></tbody>
-            </table>
+            </table></div>
           </div>
         </section>
 
@@ -313,10 +314,10 @@ tbody tr:hover{background:var(--surface2);}
 
           <div class="card">
             <div class="card-head"><h3>📜 Movement History</h3></div>
-            <table>
+            <div class="table-wrap"><table>
               <thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty</th><th>Note</th></tr></thead>
               <tbody id="stock-history-body"></tbody>
-            </table>
+            </table></div>
           </div>
         </section>
 
@@ -330,10 +331,10 @@ tbody tr:hover{background:var(--surface2);}
                 <button class="btn btn-primary btn-sm" id="add-category-btn">+ Add</button>
               </div>
             </div>
-            <table>
+            <div class="table-wrap"><table>
               <thead><tr><th>Category</th><th>Products</th><th>Actions</th></tr></thead>
               <tbody id="categories-body"></tbody>
-            </table>
+            </table></div>
           </div>
         </section>
 
