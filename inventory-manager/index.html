@@ -947,6 +947,7 @@ function printQuote(id){
     `<tr><td>${i+1}</td><td>${esc(it.name)}</td><td>${it.qty}</td><td>₹${Number(it.price).toLocaleString('en-IN')}</td><td>${it.gst}%</td><td>₹${Number(it.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>`
   ).join('');
   const win = window.open('', '_blank');
+  if(!win){ toast('Please allow popups to print the quotation'); return; }
   win.document.write(`
     <html><head><title>${esc(q.number||'')} - Quotation</title>
     <style>
