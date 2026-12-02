@@ -6,6 +6,7 @@
 <title>Inventory Manager - Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root {
   --bg:#f3f5f8;--surface:#fff;--surface2:#f8fafc;--nav-bg:#1e3a5f;--nav-text:#aac0d8;
@@ -265,6 +266,9 @@ tbody tr:hover{background:var(--surface2);}
               <h3>📦 Products</h3>
               <div class="toolbar">
                 <input type="text" class="form-control" id="product-search" placeholder="Search product...">
+                <button class="btn btn-ghost btn-sm" id="export-excel-btn">⬇️ Export Excel</button>
+                <button class="btn btn-ghost btn-sm" id="import-excel-btn">⬆️ Import Excel</button>
+                <input type="file" id="import-excel-input" accept=".xlsx,.xls,.csv" style="display:none;">
                 <button class="btn btn-primary btn-sm" id="add-product-btn">+ Add Product</button>
               </div>
             </div>
@@ -593,6 +597,56 @@ function renderStockPage(){
 
 /* ---------- PRODUCT CRUD ---------- */
 const productModal = document.getElementById('product-modal');
+document.getElementById('export-excel-btn').addEventListener('click', ()=>{
+  const rows = db.products.map(p=>({
+    Name: p.name, Category: p.category, SKU: p.sku||'', Qty: p.qty, MinLevel: p.min, Price: p.price
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Products');
+  XLSX.writeFile(wb, 'products-' + new Date().toISOString().slice(0,10) + '.xlsx');
+  toast('Excel exported');
+});
+
+document.getElementById('import-excel-btn').addEventListener('click', ()=>{
+  document.getElementById('import-excel-input').click();
+});
+document.getElementById('import-excel-input').addEventListener('change', e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = evt=>{
+    const wb = XLSX.read(evt.target.result, {type:'array'});
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws);
+    let added = 0, updated = 0;
+    rows.forEach(r=>{
+      const name = String(r.Name||r.name||'').trim();
+      if(!name) return;
+      const category = String(r.Category||r.category||db.categories[0]||'General').trim();
+      if(!db.categories.includes(category)) db.categories.push(category);
+      const sku = String(r.SKU||r.sku||'').trim();
+      const qty = Number(r.Qty||r.qty||0);
+      const min = Number(r.MinLevel||r.min||5);
+      const price = Number(r.Price||r.price||0);
+      const existing = db.products.find(p=> p.name.toLowerCase()===name.toLowerCase());
+      if(existing){
+        Object.assign(existing, {category, sku, qty, min, price});
+        updated++;
+      } else {
+        const newId = db.products.length ? Math.max(...db.products.map(p=>p.id))+1 : 1;
+        db.products.push({id:newId, name, category, sku, qty, min, price});
+        added++;
+      }
+    });
+    saveDB(db);
+    renderAll();
+    toast(`Imported: ${added} added, ${updated} updated`);
+  };
+  reader.readAsArrayBuffer(file);
+  e.target.value = '';
+});
+
 document.getElementById('add-product-btn').addEventListener('click', ()=>{
   document.getElementById('product-modal-title').textContent = 'Add Product';
   document.getElementById('product-form').reset();
