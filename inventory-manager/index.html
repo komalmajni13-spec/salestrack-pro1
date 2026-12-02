@@ -273,7 +273,7 @@ tbody tr:hover{background:var(--surface2);}
               </div>
             </div>
             <table>
-              <thead><tr><th>Name</th><th>Category</th><th>SKU</th><th>Qty</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Name</th><th>Category</th><th>SKU</th><th>Qty</th><th>Purchase Rate</th><th>GST %</th><th>Rate incl. GST</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody id="products-body"></tbody>
             </table>
           </div>
@@ -372,10 +372,17 @@ tbody tr:hover{background:var(--surface2);}
           <input type="number" min="0" class="form-control" id="product-min" required value="5">
         </div>
       </div>
-      <div class="form-group">
-        <label>Price per Unit (₹)</label>
-        <input type="number" min="0" step="0.01" class="form-control" id="product-price" required>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Purchase Rate per Unit (₹)</label>
+          <input type="number" min="0" step="0.01" class="form-control" id="product-price" required>
+        </div>
+        <div class="form-group">
+          <label>GST % (this product)</label>
+          <input type="number" min="0" step="0.01" class="form-control" id="product-gst" value="0" required>
+        </div>
       </div>
+      <div class="help-text" id="product-total-preview" style="text-align:left;margin-top:-8px;margin-bottom:14px;"></div>
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" id="product-cancel-btn">Cancel</button>
         <button type="submit" class="btn btn-primary">Save</button>
@@ -396,14 +403,15 @@ function loadDB(){
     if(!parsed.quotations) parsed.quotations = [];
     if(parsed.monthlySales==null) parsed.monthlySales = 50000;
     if(parsed.monthlyPurchase==null) parsed.monthlyPurchase = 45000;
+    parsed.products.forEach(p=>{ if(p.gst==null) p.gst = 0; });
     return parsed;
   }
   const seed = {
     categories: ['General','Electronics','Stationery'],
     products: [
-      {id:1,name:'A4 Paper Ream',category:'Stationery',sku:'STN-001',qty:120,min:20,price:280},
-      {id:2,name:'USB Cable',category:'Electronics',sku:'ELE-001',qty:8,min:10,price:150},
-      {id:3,name:'Printer Ink',category:'Electronics',sku:'ELE-002',qty:0,min:5,price:650}
+      {id:1,name:'A4 Paper Ream',category:'Stationery',sku:'STN-001',qty:120,min:20,price:280,gst:12},
+      {id:2,name:'USB Cable',category:'Electronics',sku:'ELE-001',qty:8,min:10,price:150,gst:18},
+      {id:3,name:'Printer Ink',category:'Electronics',sku:'ELE-002',qty:0,min:5,price:650,gst:18}
     ],
     movements: [],
     monthlySales: 50000,
@@ -489,7 +497,7 @@ function renderAll(){
 
 function renderDashboard(){
   const total = db.products.length;
-  const value = db.products.reduce((s,p)=> s + p.qty*p.price, 0);
+  const value = db.products.reduce((s,p)=> s + p.qty*Number(p.price)*(1+(Number(p.gst)||0)/100), 0);
   const low = db.products.filter(p=> p.qty>0 && p.qty<=p.min).length;
   const out = db.products.filter(p=> p.qty<=0).length;
   document.getElementById('stat-total').textContent = total;
@@ -551,19 +559,23 @@ function renderProducts(){
   const items = db.products.filter(p=> p.name.toLowerCase().includes(search) || (p.sku||'').toLowerCase().includes(search));
   body.innerHTML = items.length ? items.map(p=>{
     const st = stockStatus(p);
+    const gst = Number(p.gst)||0;
+    const totalRate = Number(p.price) * (1 + gst/100);
     return `<tr>
       <td>${esc(p.name)}</td>
       <td>${esc(p.category)}</td>
       <td>${esc(p.sku||'-')}</td>
       <td>${p.qty}</td>
       <td>₹${Number(p.price).toLocaleString('en-IN')}</td>
+      <td>${gst}%</td>
+      <td>₹${totalRate.toLocaleString('en-IN', {maximumFractionDigits:2})}</td>
       <td><span class="badge ${st.cls}">${st.label}</span></td>
       <td class="row-actions">
         <button class="btn btn-ghost btn-sm" onclick="editProduct(${p.id})">Edit</button>
         <button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">Delete</button>
       </td>
     </tr>`;
-  }).join('') : '<tr><td colspan="7" class="empty-row">No products found</td></tr>';
+  }).join('') : '<tr><td colspan="9" class="empty-row">No products found</td></tr>';
 }
 document.getElementById('product-search').addEventListener('input', renderProducts);
 
@@ -599,7 +611,8 @@ function renderStockPage(){
 const productModal = document.getElementById('product-modal');
 document.getElementById('export-excel-btn').addEventListener('click', ()=>{
   const rows = db.products.map(p=>({
-    Name: p.name, Category: p.category, SKU: p.sku||'', Qty: p.qty, MinLevel: p.min, Price: p.price
+    Name: p.name, Category: p.category, SKU: p.sku||'', Qty: p.qty, MinLevel: p.min,
+    Price: p.price, GST: p.gst||0, RateInclGST: Number(p.price)*(1+(Number(p.gst)||0)/100)
   }));
   const ws = XLSX.utils.json_to_sheet(rows);
   const wb = XLSX.utils.book_new();
@@ -629,13 +642,14 @@ document.getElementById('import-excel-input').addEventListener('change', e=>{
       const qty = Number(r.Qty||r.qty||0);
       const min = Number(r.MinLevel||r.min||5);
       const price = Number(r.Price||r.price||0);
+      const gst = Number(r.GST||r.gst||0);
       const existing = db.products.find(p=> p.name.toLowerCase()===name.toLowerCase());
       if(existing){
-        Object.assign(existing, {category, sku, qty, min, price});
+        Object.assign(existing, {category, sku, qty, min, price, gst});
         updated++;
       } else {
         const newId = db.products.length ? Math.max(...db.products.map(p=>p.id))+1 : 1;
-        db.products.push({id:newId, name, category, sku, qty, min, price});
+        db.products.push({id:newId, name, category, sku, qty, min, price, gst});
         added++;
       }
     });
@@ -652,7 +666,9 @@ document.getElementById('add-product-btn').addEventListener('click', ()=>{
   document.getElementById('product-form').reset();
   document.getElementById('product-id').value = '';
   document.getElementById('product-min').value = 5;
+  document.getElementById('product-gst').value = 0;
   renderCategorySelects();
+  updateProductTotalPreview();
   productModal.classList.add('active');
 });
 document.getElementById('product-cancel-btn').addEventListener('click', ()=> productModal.classList.remove('active'));
@@ -669,8 +685,18 @@ function editProduct(id){
   document.getElementById('product-qty').value = p.qty;
   document.getElementById('product-min').value = p.min;
   document.getElementById('product-price').value = p.price;
+  document.getElementById('product-gst').value = p.gst||0;
+  updateProductTotalPreview();
   productModal.classList.add('active');
 }
+function updateProductTotalPreview(){
+  const price = Number(document.getElementById('product-price').value)||0;
+  const gst = Number(document.getElementById('product-gst').value)||0;
+  const total = price * (1 + gst/100);
+  document.getElementById('product-total-preview').textContent = `Rate incl. GST: ₹${total.toLocaleString('en-IN',{maximumFractionDigits:2})}`;
+}
+document.getElementById('product-price').addEventListener('input', updateProductTotalPreview);
+document.getElementById('product-gst').addEventListener('input', updateProductTotalPreview);
 function deleteProduct(id){
   if(!confirm('Delete this product?')) return;
   db.products = db.products.filter(p=>p.id!==id);
@@ -688,7 +714,8 @@ document.getElementById('product-form').addEventListener('submit', e=>{
     sku: document.getElementById('product-sku').value.trim(),
     qty: Number(document.getElementById('product-qty').value),
     min: Number(document.getElementById('product-min').value),
-    price: Number(document.getElementById('product-price').value)
+    price: Number(document.getElementById('product-price').value),
+    gst: Number(document.getElementById('product-gst').value)
   };
   if(id){
     const p = db.products.find(x=>x.id===Number(id));
