@@ -268,6 +268,7 @@ tbody tr:hover{background:var(--surface2);}
               <div class="toolbar">
                 <input type="text" class="form-control" id="product-search" placeholder="Search product...">
                 <button class="btn btn-ghost btn-sm" id="export-excel-btn">⬇️ Export Excel</button>
+                <input type="number" min="0" step="0.01" class="form-control" id="import-gst-all" placeholder="GST % for all (optional)" style="width:170px;">
                 <button class="btn btn-ghost btn-sm" id="import-excel-btn">⬆️ Import Excel</button>
                 <input type="file" id="import-excel-input" accept=".xlsx,.xls,.csv" style="display:none;">
                 <button class="btn btn-primary btn-sm" id="add-product-btn">+ Add Product</button>
@@ -633,6 +634,8 @@ document.getElementById('import-excel-input').addEventListener('change', e=>{
     const wb = XLSX.read(evt.target.result, {type:'array'});
     const ws = wb.Sheets[wb.SheetNames[0]];
     const rows = XLSX.utils.sheet_to_json(ws);
+    const bulkGstRaw = document.getElementById('import-gst-all').value;
+    const bulkGst = bulkGstRaw!=='' ? Number(bulkGstRaw) : null;
     let added = 0, updated = 0;
     rows.forEach(r=>{
       const name = String(r.Name||r.name||'').trim();
@@ -643,7 +646,7 @@ document.getElementById('import-excel-input').addEventListener('change', e=>{
       const qty = Number(r.Qty||r.qty||0);
       const min = Number(r.MinLevel||r.min||5);
       const price = Number(r.Price||r.price||0);
-      const gst = Number(r.GST||r.gst||0);
+      const gst = bulkGst!=null ? bulkGst : Number(r.GST||r.gst||0);
       const existing = db.products.find(p=> p.name.toLowerCase()===name.toLowerCase());
       if(existing){
         Object.assign(existing, {category, sku, qty, min, price, gst});
@@ -656,7 +659,8 @@ document.getElementById('import-excel-input').addEventListener('change', e=>{
     });
     saveDB(db);
     renderAll();
-    toast(`Imported: ${added} added, ${updated} updated`);
+    const gstNote = bulkGst!=null ? ` (GST ${bulkGst}% applied to all)` : '';
+    toast(`Imported: ${added} added, ${updated} updated${gstNote}`);
   };
   reader.readAsArrayBuffer(file);
   e.target.value = '';
