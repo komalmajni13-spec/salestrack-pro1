@@ -431,7 +431,8 @@ tbody tr:hover{background:var(--surface2);}
             <div class="grid-2">
               <div class="form-group">
                 <label>Product</label>
-                <select class="form-control" id="quote-item-product"></select>
+                <input type="text" class="form-control" id="quote-item-product" list="quote-product-datalist" placeholder="Type to search product...">
+                <datalist id="quote-product-datalist"></datalist>
               </div>
               <div class="form-group">
                 <label>Quantity</label>
@@ -793,8 +794,17 @@ function renderEmpQuoteSummary(){
 /* ---------- QUOTATIONS ---------- */
 let quoteDraftItems = [];
 function renderQuoteProductSelect(){
-  const sel = document.getElementById('quote-item-product');
-  sel.innerHTML = db.products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  const list = document.getElementById('quote-product-datalist');
+  list.innerHTML = db.products.map(p=>
+    `<option data-id="${p.id}" value="${esc(p.name)}">${esc(p.name)} ${p.sku?'('+esc(p.sku)+')':''} — Qty: ${p.qty}</option>`
+  ).join('');
+}
+function findQuoteProduct(input){
+  const val = input.trim().toLowerCase();
+  if(!val) return null;
+  return db.products.find(p=> p.name.toLowerCase()===val) ||
+         db.products.find(p=> (p.sku||'').toLowerCase()===val) ||
+         db.products.find(p=> p.name.toLowerCase().includes(val));
 }
 function renderQuoteDraft(){
   const body = document.getElementById('quote-draft-body');
@@ -810,12 +820,14 @@ function removeQuoteDraftItem(idx){
   renderQuoteDraft();
 }
 document.getElementById('quote-add-item-btn').addEventListener('click', ()=>{
-  const pid = Number(document.getElementById('quote-item-product').value);
+  const input = document.getElementById('quote-item-product');
   const qty = Number(document.getElementById('quote-item-qty').value)||1;
-  const p = db.products.find(x=>x.id===pid);
-  if(!p){ toast('Select a product'); return; }
+  const p = findQuoteProduct(input.value);
+  if(!p){ toast('Product not found'); return; }
   const total = Number(p.price) * (1+(Number(p.gst)||0)/100) * qty;
   quoteDraftItems.push({productId:p.id, name:p.name, qty, price:p.price, gst:p.gst||0, total});
+  input.value = '';
+  document.getElementById('quote-item-qty').value = 1;
   renderQuoteDraft();
 });
 document.getElementById('quote-save-btn').addEventListener('click', ()=>{
