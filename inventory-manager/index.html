@@ -497,6 +497,12 @@ tbody tr:hover{background:var(--surface2);}
                 <input type="text" class="form-control" id="quote-number" readonly>
               </div>
               <div class="form-group">
+                <label>Reference</label>
+                <input type="text" class="form-control" id="quote-reference" placeholder="Optional PO / reference no.">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
                 <label>Valid For (days)</label>
                 <input type="number" min="1" value="15" class="form-control" id="quote-validity">
               </div>
@@ -513,16 +519,22 @@ tbody tr:hover{background:var(--surface2);}
                 <input type="number" min="1" value="1" class="form-control" id="quote-item-qty">
               </div>
             </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Item Discount (₹, optional)</label>
+                <input type="number" min="0" step="0.01" value="0" class="form-control" id="quote-item-discount">
+              </div>
+            </div>
             <button type="button" class="btn btn-ghost btn-sm" id="quote-add-item-btn">+ Add Item</button>
 
             <div class="table-wrap" style="margin-top:14px;"><table>
-              <thead><tr><th>Product</th><th>Qty</th><th>Rate</th><th>GST %</th><th>Total</th><th></th></tr></thead>
+              <thead><tr><th>#</th><th>Item &amp; Description</th><th>Qty</th><th>Rate (₹)</th><th>Discount (₹)</th><th>Taxable (₹)</th><th>GST %</th><th>Tax Amt (₹)</th><th>Amount (₹)</th><th></th></tr></thead>
               <tbody id="quote-draft-body"></tbody>
             </table></div>
 
             <div class="grid-2" style="margin-top:14px;">
               <div class="form-group">
-                <label>Discount (%)</label>
+                <label>Overall Discount (%)</label>
                 <input type="number" min="0" max="100" step="0.01" value="0" class="form-control" id="quote-discount">
               </div>
             </div>
@@ -927,9 +939,9 @@ function nextQuoteNumber(){
 function renderQuoteDraft(){
   const body = document.getElementById('quote-draft-body');
   body.innerHTML = quoteDraftItems.length ? quoteDraftItems.map((it,idx)=>
-    `<tr><td>${esc(it.name)}</td><td>${it.qty}</td><td>₹${it.price}</td><td>${it.gst}%</td><td>₹${it.total.toLocaleString('en-IN',{maximumFractionDigits:2})}</td>
+    `<tr><td>${idx+1}</td><td>${esc(it.name)}</td><td>${it.qty}</td><td>₹${it.price}</td><td>₹${(it.discount||0).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${it.taxable.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>${it.gst}%</td><td>₹${it.taxAmt.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${it.total.toLocaleString('en-IN',{maximumFractionDigits:2})}</td>
       <td><button type="button" class="btn btn-danger btn-sm" onclick="removeQuoteDraftItem(${idx})">✕</button></td></tr>`
-  ).join('') : '<tr><td colspan="6" class="empty-row">No items added</td></tr>';
+  ).join('') : '<tr><td colspan="10" class="empty-row">No items added</td></tr>';
   const subtotal = quoteDraftItems.reduce((s,it)=>s+it.total,0);
   const discount = Number(document.getElementById('quote-discount').value)||0;
   const grand = subtotal * (1 - discount/100);
@@ -945,12 +957,17 @@ function removeQuoteDraftItem(idx){
 document.getElementById('quote-add-item-btn').addEventListener('click', ()=>{
   const input = document.getElementById('quote-item-product');
   const qty = Number(document.getElementById('quote-item-qty').value)||1;
+  const itemDiscount = Number(document.getElementById('quote-item-discount').value)||0;
   const p = findQuoteProduct(input.value);
   if(!p){ toast('Product not found'); return; }
-  const total = Number(p.price) * (1+(Number(p.gst)||0)/100) * qty;
-  quoteDraftItems.push({productId:p.id, name:p.name, qty, price:p.price, gst:p.gst||0, total});
+  const gst = Number(p.gst)||0;
+  const taxable = Math.max(0, Number(p.price) * qty - itemDiscount);
+  const taxAmt = taxable * gst/100;
+  const total = taxable + taxAmt;
+  quoteDraftItems.push({productId:p.id, name:p.name, qty, price:p.price, discount:itemDiscount, gst, taxable, taxAmt, total});
   input.value = '';
   document.getElementById('quote-item-qty').value = 1;
+  document.getElementById('quote-item-discount').value = 0;
   renderQuoteDraft();
 });
 function loadCompanyForm(){
@@ -1010,6 +1027,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   const validityDays = Number(document.getElementById('quote-validity').value)||15;
   const discount = Number(document.getElementById('quote-discount').value)||0;
   const terms = document.getElementById('quote-terms').value.trim();
+  const reference = document.getElementById('quote-reference').value.trim();
   if(!customer){ toast('Enter customer name'); return; }
   if(!quoteDraftItems.length){ toast('Add at least one item'); return; }
   const subtotal = quoteDraftItems.reduce((s,it)=>s+it.total,0);
@@ -1018,7 +1036,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   validUntil.setDate(validUntil.getDate() + validityDays);
   const newId = db.quotations.length ? Math.max(...db.quotations.map(q=>q.id))+1 : 1;
   db.quotations.push({
-    id:newId, number: nextQuoteNumber(), date,
+    id:newId, number: nextQuoteNumber(), date, reference,
     validityDays, validUntil: validUntil.toISOString().slice(0,10),
     customer, gstin, address, discount, terms,
     employee: currentUser ? currentUser.name : 'Unknown',
@@ -1036,6 +1054,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   document.getElementById('quote-customer-address').value = '';
   document.getElementById('gstin-fetch-note').textContent = '';
   document.getElementById('quote-discount').value = 0;
+  document.getElementById('quote-reference').value = '';
   renderQuoteDraft();
   renderQuotations();
   renderEmpQuoteSummary();
@@ -1115,7 +1134,7 @@ function printQuote(id){
   if(!q) return;
   const company = db.company || {};
   const itemsRows = (q.items||[]).map((it,i)=>
-    `<tr><td>${i+1}</td><td>${esc(it.name)}</td><td>${it.qty}</td><td>₹${Number(it.price).toLocaleString('en-IN')}</td><td>${it.gst}%</td><td>₹${Number(it.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>`
+    `<tr><td>${i+1}</td><td>${esc(it.name)}</td><td>${it.qty}</td><td>₹${Number(it.price).toLocaleString('en-IN')}</td><td>₹${Number(it.discount||0).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>${it.gst}%</td><td>₹${Number(it.taxAmt!==undefined?it.taxAmt:(it.total-it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(it.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>`
   ).join('');
   const subtotal = Number(q.subtotal || q.total);
   const grand = Number(q.total);
@@ -1168,6 +1187,7 @@ function printQuote(id){
       </div>
       <div class="quote-bar">
         <div><b>Quotation No.:</b> ${esc(q.number||'')}</div>
+        ${q.reference?`<div><b>Reference:</b> ${esc(q.reference)}</div>`:''}
         <div><b>Quotation Date:</b> ${esc(q.date)}</div>
         <div><b>Valid Until:</b> ${esc(q.validUntil||'-')}</div>
       </div>
@@ -1184,7 +1204,7 @@ function printQuote(id){
         </div>
       </div>
       <table>
-        <thead><tr><th>#</th><th>Product</th><th>Qty</th><th>Rate</th><th>GST %</th><th>Amount</th></tr></thead>
+        <thead><tr><th>#</th><th>Product</th><th>Qty</th><th>Rate</th><th>Discount</th><th>Taxable</th><th>GST %</th><th>Tax Amt</th><th>Amount</th></tr></thead>
         <tbody>${itemsRows}</tbody>
       </table>
       <div class="totals-wrap">
