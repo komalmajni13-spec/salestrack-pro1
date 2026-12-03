@@ -353,6 +353,7 @@ tbody tr:hover{background:var(--surface2);}
               <div class="toolbar">
                 <input type="text" class="form-control" id="product-search" placeholder="Search product...">
                 <button class="btn btn-ghost btn-sm" id="export-excel-btn">⬇️ Export Excel</button>
+                <button class="btn btn-ghost btn-sm" id="sample-excel-btn">📄 Sample Import Format</button>
                 <input type="number" min="0" step="0.01" class="form-control" id="import-gst-all" placeholder="GST % for all (optional)" style="width:170px;">
                 <button class="btn btn-ghost btn-sm" id="import-excel-btn">⬆️ Import Excel</button>
                 <input type="file" id="import-excel-input" accept=".xlsx,.xls,.csv" style="display:none;">
@@ -2287,6 +2288,19 @@ document.getElementById('export-excel-btn').addEventListener('click', ()=>{
   XLSX.utils.book_append_sheet(wb, ws, 'Products');
   XLSX.writeFile(wb, 'products-' + new Date().toISOString().slice(0,10) + '.xlsx');
   toast('Excel exported');
+});
+
+document.getElementById('sample-excel-btn').addEventListener('click', ()=>{
+  const sampleRows = [
+    {Name:'4mm Cable Clip', Category:'General', SKU:'CP4', Qty:500, Unit:'Pcs', MinLevel:50, Price:2, GST:18},
+    {Name:'PVC Pipe 1 inch', Category:'UPVC/CPVC', SKU:'PVC1', Qty:200, Unit:'Mtr', MinLevel:20, Price:35, GST:18},
+    {Name:'HDPE Granules', Category:'MDPE/HDPE', SKU:'HD-50', Qty:100, Unit:'Kg', MinLevel:10, Price:85, GST:18}
+  ];
+  const ws = XLSX.utils.json_to_sheet(sampleRows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Sample');
+  XLSX.writeFile(wb, 'products-import-sample-format.xlsx');
+  toast('Sample format downloaded — isi column headers ke saath apni file banayein');
 });
 
 document.getElementById('import-excel-btn').addEventListener('click', ()=>{
