@@ -355,7 +355,7 @@ tbody tr:hover{background:var(--surface2);}
               </div>
             </div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Name</th><th>Category</th><th>SKU</th><th>Qty</th><th id="th-purchase-rate">Purchase Rate</th><th>GST %</th><th>Rate incl. GST</th><th>Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Name</th><th>Category</th><th>SKU</th><th>Qty</th><th id="th-purchase-rate">Purchase Rate</th><th>GST %</th><th id="th-rate-incl-gst">Rate incl. GST</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody id="products-body"></tbody>
             </table></div>
           </div>
@@ -1020,6 +1020,9 @@ function applyProfitVisibility(){
   const purchaseRateTh = document.getElementById('th-purchase-rate');
   if(purchaseRateTh) purchaseRateTh.style.display = admin ? 'table-cell' : 'none';
   document.querySelectorAll('.purchase-rate-cell').forEach(td=>{ td.style.display = admin ? 'table-cell' : 'none'; });
+  const rateInclGstTh = document.getElementById('th-rate-incl-gst');
+  if(rateInclGstTh) rateInclGstTh.style.display = admin ? 'table-cell' : 'none';
+  document.querySelectorAll('.rate-incl-gst-cell').forEach(td=>{ td.style.display = admin ? 'table-cell' : 'none'; });
 }
 const ROLE_PAGES = {
   'Administrator': ['dashboard','products','stock','categories','reports','quotations','proforma','orders','users','settings'],
@@ -1969,7 +1972,7 @@ function renderProducts(){
       <td>${p.qty}</td>
       <td class="purchase-rate-cell">₹${Number(p.price).toLocaleString('en-IN')}</td>
       <td>${gst}%</td>
-      <td>₹${totalRate.toLocaleString('en-IN', {maximumFractionDigits:2})}</td>
+      <td class="rate-incl-gst-cell">₹${totalRate.toLocaleString('en-IN', {maximumFractionDigits:2})}</td>
       <td><span class="badge ${st.cls}">${st.label}</span></td>
       <td class="row-actions">
         <button class="btn btn-ghost btn-sm" onclick="editProduct(${p.id})">Edit</button>
