@@ -579,6 +579,8 @@ tbody tr:hover{background:var(--surface2);}
                   <input type="text" class="form-control" id="quote-term-input" placeholder="Type a term / condition and click Add">
                 </div>
                 <button type="button" class="btn btn-ghost btn-sm" id="quote-add-term-btn" style="margin-top:8px;">+ Add Term / Condition</button>
+                <div class="sub-section-title" style="margin-top:14px;">NOTES</div>
+                <textarea class="form-control" id="quote-notes" rows="2" placeholder="Koi extra instruction / note likhein (quotation print me dikhega)"></textarea>
               </div>
               <div class="sub-section totals-box-ui">
                 <div class="trow"><span>Subtotal</span><span id="quote-draft-subtotal">₹0</span></div>
@@ -991,6 +993,7 @@ function loadDB(){
       customer: q.customer || '-',
       discount: q.discount || 0,
       terms: q.terms || '',
+      notes: q.notes || '',
       employee: q.employee,
       items: q.items || [],
       subtotal: q.subtotal!=null ? q.subtotal : (q.total||0),
@@ -1624,6 +1627,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   const bookingBranch = document.getElementById('quote-booking-branch').value.trim();
   const terms = quoteDraftTerms.filter(t=>t.trim());
   const reference = document.getElementById('quote-reference').value.trim();
+  const notes = document.getElementById('quote-notes').value.trim();
   if(!customer){ toast('Enter customer name'); return; }
   if(!quoteDraftItems.length){ toast('Add at least one item'); return; }
   const subtotal = quoteDraftItems.reduce((s,it)=>s+it.total,0);
@@ -1634,7 +1638,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
     const q = db.quotations.find(x=>x.id===editingQuoteId);
     if(q){
       Object.assign(q, {
-        date, reference, validityDays, validUntil: validUntil.toISOString().slice(0,10),
+        date, reference, notes, validityDays, validUntil: validUntil.toISOString().slice(0,10),
         customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportName, bookingBranch, terms,
         items: quoteDraftItems, subtotal, total
       });
@@ -1642,7 +1646,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   } else {
     const newId = db.quotations.length ? Math.max(...db.quotations.map(q=>q.id))+1 : 1;
     db.quotations.push({
-      id:newId, number: nextQuoteNumber(), date, reference,
+      id:newId, number: nextQuoteNumber(), date, reference, notes,
       validityDays, validUntil: validUntil.toISOString().slice(0,10),
       customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportName, bookingBranch, terms,
       employee: currentUser ? currentUser.name : 'Unknown',
@@ -1682,6 +1686,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   document.getElementById('quote-transport-row').style.display = 'none';
   document.getElementById('quote-transport-details-row').style.display = 'none';
   document.getElementById('quote-reference').value = '';
+  document.getElementById('quote-notes').value = '';
   quoteDraftTerms = ['Prices valid as per validity period.', 'Goods once sold will not be taken back.'];
   renderQuoteTerms();
   renderQuoteDraft();
@@ -1720,6 +1725,7 @@ function editQuote(id){
   hideCustomerCard();
   document.getElementById('quote-number').value = q.number || '';
   document.getElementById('quote-reference').value = q.reference || '';
+  document.getElementById('quote-notes').value = q.notes || '';
   document.getElementById('quote-date').value = q.date || '';
   document.getElementById('quote-validity').value = q.validityDays || 15;
   document.getElementById('quote-discount').value = q.discount || 0;
@@ -1973,6 +1979,8 @@ function buildDocParts(id, docType){
       tbody tr:nth-child(even){background:#fdf1e7;}
       @media print{ body{padding:0;width:auto;margin:0;} }
       .terms{margin-top:20px;font-size:12px;color:#475569;}
+      .notes-box{margin-top:14px;font-size:12px;color:#475569;border:1px solid #cdd8e4;border-radius:4px;padding:8px 10px;background:#fbfcfe;}
+      .notes-box .label{font-weight:bold;display:block;margin-bottom:4px;color:#e8732a;letter-spacing:0.5px;}
       .doc-header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1f3a5e;padding-bottom:14px;margin-top:6px;}
       .doc-header h2{font-size:22px;margin:0 0 6px;color:#1f3a5e;}
       .doc-header .company-meta{font-size:12px;color:#475569;line-height:1.6;}
@@ -2057,6 +2065,7 @@ function buildDocParts(id, docType){
       </div>
       <div class="words"><b>Total Amount (in words):</b> ${numberToWordsIN(grand)}</div>
       <div class="terms"><b>Terms &amp; Conditions:</b> ${termsHtml}</div>
+      ${q.notes ? `<div class="notes-box"><span class="label">NOTES</span>${esc(q.notes).replace(/\n/g,'<br>')}</div>` : ''}
       <div class="doc-footer">
         <div>This is a system-generated ${isProforma?'proforma invoice':'quotation'}.</div>
         <div class="signature-box">
