@@ -692,6 +692,36 @@ tbody tr:hover{background:var(--surface2);}
               </div>
             </div>
           </div>
+
+          <div class="card">
+            <div class="card-head"><h3>🏦 Bank Details (Quotation Payment Info)</h3></div>
+            <p class="help-text" style="margin-bottom:10px;">Ye details quotation/invoice print ke neeche Bank Details aur UPI QR code ke saath dikhengi.</p>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Account Holder Name</label>
+                <input type="text" class="form-control" id="company-bank-accname" placeholder="e.g. Your Company Name">
+              </div>
+              <div class="form-group">
+                <label>Bank Name</label>
+                <input type="text" class="form-control" id="company-bankname" placeholder="e.g. Bank Name, Branch">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Account No.</label>
+                <input type="text" class="form-control" id="company-accountno" placeholder="Account number">
+              </div>
+              <div class="form-group">
+                <label>IFSC Code</label>
+                <input type="text" class="form-control" id="company-ifsc" placeholder="IFSC code">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>UPI ID</label>
+              <input type="text" class="form-control" id="company-upi" placeholder="e.g. name@bank">
+            </div>
+            <button type="button" class="btn btn-primary" id="save-bank-details-btn">Save Bank Details</button>
+          </div>
         </section>
 
       </div>
@@ -1410,6 +1440,11 @@ document.getElementById('add-item-save-another-btn').addEventListener('click', (
   }
 });
 function loadCompanyForm(){
+  document.getElementById('company-bank-accname').value = db.company.bankAccName || db.company.name || '';
+  document.getElementById('company-bankname').value = db.company.bankName || '';
+  document.getElementById('company-accountno').value = db.company.accountNo || '';
+  document.getElementById('company-ifsc').value = db.company.ifsc || '';
+  document.getElementById('company-upi').value = db.company.upi || '';
   const wrap = document.getElementById('company-header-preview-wrap');
   const img = document.getElementById('company-header-preview');
   if(db.company.headerImage){
@@ -1464,6 +1499,15 @@ document.getElementById('company-footer-remove-btn').addEventListener('click', (
   document.getElementById('company-footer-upload').value = '';
   loadCompanyForm();
   toast('Footer image removed');
+});
+document.getElementById('save-bank-details-btn').addEventListener('click', ()=>{
+  db.company.bankAccName = document.getElementById('company-bank-accname').value.trim();
+  db.company.bankName = document.getElementById('company-bankname').value.trim();
+  db.company.accountNo = document.getElementById('company-accountno').value.trim();
+  db.company.ifsc = document.getElementById('company-ifsc').value.trim();
+  db.company.upi = document.getElementById('company-upi').value.trim();
+  saveDB(db);
+  toast('Bank details saved');
 });
 
 function renderGstinDatalist(){
@@ -1895,11 +1939,23 @@ function buildDocParts(id, docType){
   const subtotal = Number(q.subtotal || q.total);
   const grand = Number(q.total);
   const bankRows = [
-    company.bankName ? `<div><b>Bank:</b> ${esc(company.bankName)}</div>` : '',
-    company.accountNo ? `<div><b>Account No:</b> ${esc(company.accountNo)}</div>` : '',
+    company.bankAccName ? `<div><b>Name:</b> ${esc(company.bankAccName)}</div>` : '',
     company.ifsc ? `<div><b>IFSC Code:</b> ${esc(company.ifsc)}</div>` : '',
-    company.upi ? `<div><b>UPI ID:</b> ${esc(company.upi)}</div>` : ''
+    company.accountNo ? `<div><b>Account No:</b> ${esc(company.accountNo)}</div>` : '',
+    company.bankName ? `<div><b>Bank:</b> ${esc(company.bankName)}</div>` : ''
   ].filter(Boolean).join('');
+  let qrHtml = '';
+  if(company.upi){
+    const upiLink = `upi://pay?pa=${encodeURIComponent(company.upi)}&pn=${encodeURIComponent(company.bankAccName||company.name||'')}&cu=INR`;
+    const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent(upiLink)}`;
+    qrHtml = `<div style="margin-top:12px;">
+      <span class="label">PAYMENT QR CODE</span>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img src="${qrSrc}" style="width:90px;height:90px;border:1px solid #cdd8e4;">
+        <div>UPI ID:<br><b>${esc(company.upi)}</b></div>
+      </div>
+    </div>`;
+  }
   const termsArr = Array.isArray(q.terms) ? q.terms : (q.terms ? [q.terms] : []);
   const termsHtml = termsArr.length ? '<ol style="margin:4px 0 0 18px;padding:0;">' + termsArr.map(t=>`<li>${esc(t)}</li>`).join('') + '</ol>' : '-';
 
@@ -1983,6 +2039,7 @@ function buildDocParts(id, docType){
       <div class="totals-wrap">
         <div class="bank-box">
           ${bankRows ? `<span class="label">BANK DETAILS</span>${bankRows}` : ''}
+          ${qrHtml}
         </div>
         <div class="totals-box">
           <div><span>Subtotal</span><span>₹${subtotal.toLocaleString('en-IN',{maximumFractionDigits:2})}</span></div>
