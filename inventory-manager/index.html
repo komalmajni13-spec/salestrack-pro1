@@ -535,12 +535,18 @@ tbody tr:hover{background:var(--surface2);}
                   <input type="text" class="form-control" id="quote-pan" placeholder="e.g. ABCDE1234F">
                 </div>
               </div>
-              <div class="form-group">
-                <label>Customer Name</label>
-                <input type="text" class="form-control" id="quote-customer" placeholder="Type to search saved customer or enter new name" list="customer-name-list">
-                <datalist id="customer-name-list"></datalist>
-                <div class="help-text">Pehle se saved customer ho to naam search karte hi details auto bhar jayengi. GST ya PAN na ho to bhi sirf naam daal kar quotation ban sakta hai.</div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label>Customer Name</label>
+                  <input type="text" class="form-control" id="quote-customer" placeholder="Type to search saved customer or enter new name" list="customer-name-list">
+                  <datalist id="customer-name-list"></datalist>
+                </div>
+                <div class="form-group">
+                  <label>Mobile Number</label>
+                  <input type="tel" class="form-control" id="quote-customer-mobile" placeholder="e.g. 9876543210">
+                </div>
               </div>
+              <div class="help-text">Pehle se saved customer ho to naam search karte hi details auto bhar jayengi. GST ya PAN na ho to bhi sirf naam daal kar quotation ban sakta hai.</div>
             </div>
 
             <div class="sub-section-row">
@@ -615,6 +621,16 @@ tbody tr:hover{background:var(--surface2);}
                 <div class="trow" id="quote-transport-row" style="display:none;">
                   <span>Transport Charges (₹)</span>
                   <input type="number" min="0" step="0.01" value="0" class="form-control" id="quote-transport" style="max-width:100px;">
+                </div>
+                <div id="quote-transport-details-row" style="display:none;margin-top:8px;">
+                  <div class="form-group">
+                    <label>Transport Name</label>
+                    <input type="text" class="form-control" id="quote-transport-name" placeholder="e.g. ABC Transport">
+                  </div>
+                  <div class="form-group">
+                    <label>Booking Branch</label>
+                    <input type="text" class="form-control" id="quote-booking-branch" placeholder="e.g. Rajkot Branch">
+                  </div>
                 </div>
                 <div class="trow grand"><span>Grand Total</span><span id="quote-draft-grand">₹0</span></div>
                 <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
@@ -1280,6 +1296,7 @@ document.getElementById('quote-show-discount-btn').addEventListener('click', ()=
 });
 document.getElementById('quote-show-transport-btn').addEventListener('click', ()=>{
   document.getElementById('quote-transport-row').style.display = 'flex';
+  document.getElementById('quote-transport-details-row').style.display = 'block';
 });
 function removeQuoteDraftItem(idx){
   quoteDraftItems.splice(idx,1);
@@ -1465,6 +1482,7 @@ function fetchCustomerByGstin(){
     document.getElementById('quote-customer').value = found.name;
     document.getElementById('quote-customer-address').value = found.address||'';
     document.getElementById('quote-pan').value = found.pan||'';
+    document.getElementById('quote-customer-mobile').value = found.phone||'';
     note.textContent = '✔ Customer details fetched';
     note.style.color = 'var(--success)';
     showCustomerCard(found);
@@ -1483,6 +1501,7 @@ function fetchCustomerByName(){
     document.getElementById('quote-gstin').value = found.gstin||'';
     document.getElementById('quote-pan').value = found.pan||'';
     document.getElementById('quote-customer-address').value = found.address||'';
+    document.getElementById('quote-customer-mobile').value = found.phone||'';
     note.textContent = '✔ Saved customer details loaded';
     note.style.color = 'var(--success)';
     showCustomerCard(found);
@@ -1496,6 +1515,7 @@ document.getElementById('quote-customer').addEventListener('change', fetchCustom
 
 document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   const customer = document.getElementById('quote-customer').value.trim();
+  const customerMobile = document.getElementById('quote-customer-mobile').value.trim();
   const gstin = document.getElementById('quote-gstin').value.trim().toUpperCase();
   const pan = document.getElementById('quote-pan').value.trim().toUpperCase();
   const address = document.getElementById('quote-customer-address').value.trim();
@@ -1505,6 +1525,8 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   const validityDays = Number(document.getElementById('quote-validity').value)||15;
   const discount = Number(document.getElementById('quote-discount').value)||0;
   const transport = Number(document.getElementById('quote-transport').value)||0;
+  const transportName = document.getElementById('quote-transport-name').value.trim();
+  const bookingBranch = document.getElementById('quote-booking-branch').value.trim();
   const terms = quoteDraftTerms.filter(t=>t.trim());
   const reference = document.getElementById('quote-reference').value.trim();
   if(!customer){ toast('Enter customer name'); return; }
@@ -1518,7 +1540,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
     if(q){
       Object.assign(q, {
         date, reference, validityDays, validUntil: validUntil.toISOString().slice(0,10),
-        customer, gstin, pan, address, shippingAddress, discount, transport, terms,
+        customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportName, bookingBranch, terms,
         items: quoteDraftItems, subtotal, total
       });
     }
@@ -1527,7 +1549,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
     db.quotations.push({
       id:newId, number: nextQuoteNumber(), date, reference,
       validityDays, validUntil: validUntil.toISOString().slice(0,10),
-      customer, gstin, pan, address, shippingAddress, discount, transport, terms,
+      customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportName, bookingBranch, terms,
       employee: currentUser ? currentUser.name : 'Unknown',
       items: quoteDraftItems, subtotal, total, status:'pending', converted:false
     });
@@ -1541,12 +1563,14 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
     if(gstin) existing.gstin = gstin;
     if(pan) existing.pan = pan;
     if(address) existing.address = address;
+    if(customerMobile) existing.phone = customerMobile;
   } else {
-    db.customers.push({gstin, pan, name:customer, address, phone:''});
+    db.customers.push({gstin, pan, name:customer, address, phone:customerMobile||''});
   }
   saveDB(db);
   quoteDraftItems = [];
   document.getElementById('quote-customer').value = '';
+  document.getElementById('quote-customer-mobile').value = '';
   document.getElementById('quote-gstin').value = '';
   document.getElementById('quote-pan').value = '';
   document.getElementById('quote-customer-address').value = '';
@@ -1557,8 +1581,11 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   document.getElementById('gstin-fetch-note').textContent = '';
   document.getElementById('quote-discount').value = 0;
   document.getElementById('quote-transport').value = 0;
+  document.getElementById('quote-transport-name').value = '';
+  document.getElementById('quote-booking-branch').value = '';
   document.getElementById('quote-discount-row').style.display = 'none';
   document.getElementById('quote-transport-row').style.display = 'none';
+  document.getElementById('quote-transport-details-row').style.display = 'none';
   document.getElementById('quote-reference').value = '';
   quoteDraftTerms = ['Prices valid as per validity period.', 'Goods once sold will not be taken back.'];
   renderQuoteTerms();
@@ -1589,6 +1616,7 @@ function editQuote(id){
   document.getElementById('quote-gstin').value = q.gstin || '';
   document.getElementById('quote-pan').value = q.pan || '';
   document.getElementById('quote-customer').value = q.customer || '';
+  document.getElementById('quote-customer-mobile').value = q.customerMobile || '';
   document.getElementById('quote-customer-address').value = q.address || '';
   const shippingSame = (q.shippingAddress||'') === (q.address||'');
   document.getElementById('quote-shipping-same').checked = shippingSame;
@@ -1601,8 +1629,11 @@ function editQuote(id){
   document.getElementById('quote-validity').value = q.validityDays || 15;
   document.getElementById('quote-discount').value = q.discount || 0;
   document.getElementById('quote-transport').value = q.transport || 0;
+  document.getElementById('quote-transport-name').value = q.transportName || '';
+  document.getElementById('quote-booking-branch').value = q.bookingBranch || '';
   document.getElementById('quote-discount-row').style.display = q.discount ? 'flex' : 'none';
   document.getElementById('quote-transport-row').style.display = q.transport ? 'flex' : 'none';
+  document.getElementById('quote-transport-details-row').style.display = q.transport ? 'block' : 'none';
   renderQuoteTerms();
   renderQuoteDraft();
   document.getElementById('quotations-list-view').style.display = 'none';
@@ -1857,6 +1888,7 @@ function buildDocParts(id, docType){
           <span class="label">BILL TO</span>
           ${esc(q.customer)}<br>
           ${q.address?esc(q.address)+'<br>':''}
+          ${q.customerMobile?'Mobile: '+esc(q.customerMobile)+'<br>':''}
           ${q.gstin?'GSTIN: '+esc(q.gstin):(q.pan?'PAN: '+esc(q.pan):'')}
         </div>
         ${q.shippingAddress && q.shippingAddress!==q.address ? `<div>
@@ -1867,6 +1899,9 @@ function buildDocParts(id, docType){
         <div>
           <span class="label">SALES EXECUTIVE</span>
           ${esc(q.employee||'-')}
+          ${(q.transportName || q.bookingBranch) ? `<br><br><span class="label">TRANSPORT</span>
+          ${q.transportName?esc(q.transportName)+'<br>':''}
+          ${q.bookingBranch?'Branch: '+esc(q.bookingBranch):''}` : ''}
         </div>
       </div>
       <table>
