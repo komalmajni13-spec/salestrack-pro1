@@ -989,7 +989,7 @@ function loadDB(){
     ],
     quotations: []
   };
-  saveDB(seed);
+  localStorage.setItem(DB_KEY, JSON.stringify(seed));
   return seed;
 }
 function saveDB(db){
