@@ -133,6 +133,10 @@ tbody tr:hover{background:var(--surface2);}
 .row-actions{display:flex;gap:6px;flex-wrap:wrap;}
 .row-actions .btn{min-width:100px;justify-content:center;}
 .empty-row{text-align:center;color:var(--text3);padding:30px;}
+.day-report-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:16px;overflow:hidden;}
+.day-report-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;font-weight:700;font-size:15px;}
+.day-report-total{color:var(--success);font-size:18px;font-weight:800;}
+.day-report-card .table-wrap{padding:0 2px 2px;}
 
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;}
 .modal-overlay.active{display:flex;}
@@ -487,6 +491,11 @@ tbody tr:hover{background:var(--surface2);}
               <thead><tr><th>Date</th><th>Amount</th><th>Note</th><th>Actions</th></tr></thead>
               <tbody id="sale-entries-body"></tbody>
             </table></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>🧾 Order-wise Daily Report</h3></div>
+            <div id="daily-orders-report"></div>
           </div>
         </section>
 
@@ -2131,6 +2140,54 @@ function renderReports(){
   ).join('') : '<tr><td colspan="4" class="empty-row">No sales recorded yet</td></tr>';
 
   if(!document.getElementById('sale-date').value) document.getElementById('sale-date').value = todayStr;
+
+  renderDailyOrdersReport();
+}
+
+function renderDailyOrdersReport(){
+  const wrap = document.getElementById('daily-orders-report');
+  if(!wrap) return;
+  const admin = isAdmin();
+  let orders = (db.quotations||[]).filter(q=>q.converted && q.date);
+  if(!admin) orders = orders.filter(q=> q.employee === (currentUser && currentUser.name));
+  if(!orders.length){ wrap.innerHTML = '<div class="empty-row">No orders yet</div>'; return; }
+
+  const byDate = {};
+  orders.forEach(q=>{
+    (byDate[q.date] = byDate[q.date] || []).push(q);
+  });
+  const dates = Object.keys(byDate).sort().reverse();
+
+  wrap.innerHTML = dates.map(d=>{
+    const dayOrders = byDate[d];
+    let dayTotal = 0, dayBase = 0, dayGst = 0, dayProfit = 0;
+    const rows = dayOrders.map(q=>{
+      const base = (q.items||[]).reduce((s,it)=> s + Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)), 0);
+      const gstAmt = Number(q.total||0) - base;
+      const total = Number(q.total||0);
+      dayBase += base; dayGst += gstAmt; dayTotal += total;
+      let profitCell = '';
+      if(admin){
+        const profit = calcQuoteProfit(q);
+        dayProfit += profit.profitAmt;
+        const pctCls = profit.profitAmt>=0 ? 'ok' : 'out';
+        profitCell = `<td>₹${profit.profitAmt.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td><span class="badge ${pctCls}">${profit.profitPct.toFixed(1)}%</span></td>`;
+      }
+      return `<tr><td>${esc(q.customer||'-')}</td><td>₹${base.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${gstAmt.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${total.toLocaleString('en-IN',{maximumFractionDigits:2})}</td>${profitCell}<td>${esc(q.employee||'-')}</td></tr>`;
+    }).join('');
+    const profitHeaderCells = admin ? '<th>Profit Amt</th><th>Profit %</th>' : '';
+    const profitTotalCells = admin ? `<td>₹${dayProfit.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>${dayBase>0?((dayProfit/dayBase)*100).toFixed(1):'0.0'}%</td>` : '';
+    const dateLabel = new Date(d+'T00:00:00').toLocaleDateString('en-IN',{weekday:'long', year:'numeric', month:'long', day:'numeric'});
+    return `<div class="day-report-card">
+      <div class="day-report-head"><span>${esc(dateLabel)}</span><span class="day-report-total">₹${dayTotal.toLocaleString('en-IN',{maximumFractionDigits:2})}</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Customer</th><th>Base Amt</th><th>GST Amt</th><th>Total</th>${profitHeaderCells}<th>Executive</th></tr></thead>
+        <tbody>${rows}
+        <tr style="font-weight:bold;"><td>Total</td><td>₹${dayBase.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${dayGst.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${dayTotal.toLocaleString('en-IN',{maximumFractionDigits:2})}</td>${profitTotalCells}<td></td></tr>
+        </tbody>
+      </table></div>
+    </div>`;
+  }).join('');
 }
 
 document.getElementById('sale-form').addEventListener('submit', e=>{
