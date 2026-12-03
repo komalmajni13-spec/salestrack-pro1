@@ -1024,7 +1024,7 @@ const ROLE_PAGES = {
 };
 function applyRolePermissions(role){
   applyProfitVisibility();
-  const allowed = ROLE_PAGES[role] || ['dashboard'];
+  const allowed = ROLE_PAGES[role] || ['dashboard','reports','quotations','proforma'];
   document.querySelectorAll('.nav-item').forEach(item=>{
     item.style.display = allowed.includes(item.dataset.page) ? 'flex' : 'none';
   });
