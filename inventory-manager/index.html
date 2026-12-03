@@ -425,26 +425,11 @@ tbody tr:hover{background:var(--surface2);}
 
         <!-- REPORTS -->
         <section class="page" id="page-reports">
-          <div class="card">
-            <div class="card-head"><h3>🧾 Record a Sale</h3></div>
-            <form id="sale-form">
-              <div class="grid-2">
-                <div class="form-group">
-                  <label>Date</label>
-                  <input type="date" class="form-control" id="sale-date" required>
-                </div>
-                <div class="form-group">
-                  <label>Amount (₹)</label>
-                  <input type="number" min="0" step="0.01" class="form-control" id="sale-amount" required>
-                </div>
-              </div>
-              <div class="form-group">
-                <label>Note</label>
-                <input type="text" class="form-control" id="sale-note" placeholder="Optional note">
-              </div>
-              <button type="submit" class="btn btn-primary">Save Sale</button>
-            </form>
-          </div>
+          <form id="sale-form" style="display:none;">
+            <input type="date" id="sale-date">
+            <input type="number" id="sale-amount">
+            <input type="text" id="sale-note">
+          </form>
 
           <div class="stat-grid">
             <div class="stat-card blue">
