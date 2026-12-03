@@ -1038,9 +1038,10 @@ function applyRolePermissions(role){
     document.getElementById('page-title').textContent = 'Dashboard';
   }
 }
-document.getElementById('reset-demo-link').addEventListener('click', e=>{
+document.getElementById('reset-demo-link').addEventListener('click', async e=>{
   e.preventDefault();
-  if(!confirm('This will erase all saved data on this device and restore default demo data (including admin/admin123). Continue?')) return;
+  if(!confirm('This will erase ALL saved data for EVERYONE (all devices/browsers, since data is now cloud-synced) and restore default demo data (including admin/admin123). Continue?')) return;
+  try{ if(sbClient) await sbClient.from('app_state').delete().eq('id','main'); }catch(err){ console.warn('Cloud reset failed:', err); }
   localStorage.removeItem(DB_KEY);
   location.reload();
 });
