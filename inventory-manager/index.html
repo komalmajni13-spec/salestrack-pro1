@@ -470,8 +470,9 @@ tbody tr:hover{background:var(--surface2);}
               </div>
               <div class="form-group">
                 <label>Customer Name</label>
-                <input type="text" class="form-control" id="quote-customer" placeholder="Customer name">
-                <div class="help-text">GST ya PAN na ho to bhi sirf naam daal kar quotation ban sakta hai.</div>
+                <input type="text" class="form-control" id="quote-customer" placeholder="Type to search saved customer or enter new name" list="customer-name-list">
+                <datalist id="customer-name-list"></datalist>
+                <div class="help-text">Pehle se saved customer ho to naam search karte hi details auto bhar jayengi. GST ya PAN na ho to bhi sirf naam daal kar quotation ban sakta hai.</div>
               </div>
             </div>
 
@@ -1042,16 +1043,21 @@ document.getElementById('company-header-remove-btn').addEventListener('click', (
 
 function renderGstinDatalist(){
   const list = document.getElementById('customer-gstin-list');
-  list.innerHTML = (db.customers||[]).map(c=>`<option value="${esc(c.gstin)}">${esc(c.name)}</option>`).join('');
+  list.innerHTML = (db.customers||[]).filter(c=>c.gstin).map(c=>`<option value="${esc(c.gstin)}">${esc(c.name)}</option>`).join('');
+}
+function renderCustomerNameDatalist(){
+  const list = document.getElementById('customer-name-list');
+  list.innerHTML = (db.customers||[]).map(c=>`<option value="${esc(c.name)}"></option>`).join('');
 }
 function fetchCustomerByGstin(){
   const gstin = document.getElementById('quote-gstin').value.trim().toUpperCase();
   const note = document.getElementById('gstin-fetch-note');
   if(!gstin){ note.textContent=''; return; }
-  const found = (db.customers||[]).find(c=> c.gstin.toUpperCase()===gstin);
+  const found = (db.customers||[]).find(c=> (c.gstin||'').toUpperCase()===gstin);
   if(found){
     document.getElementById('quote-customer').value = found.name;
     document.getElementById('quote-customer-address').value = found.address||'';
+    document.getElementById('quote-pan').value = found.pan||'';
     note.textContent = '✔ Customer details fetched';
     note.style.color = 'var(--success)';
   } else {
@@ -1059,8 +1065,22 @@ function fetchCustomerByGstin(){
     note.style.color = 'var(--text3)';
   }
 }
+function fetchCustomerByName(){
+  const name = document.getElementById('quote-customer').value.trim().toLowerCase();
+  const note = document.getElementById('gstin-fetch-note');
+  if(!name) return;
+  const found = (db.customers||[]).find(c=> c.name.toLowerCase()===name);
+  if(found){
+    document.getElementById('quote-gstin').value = found.gstin||'';
+    document.getElementById('quote-pan').value = found.pan||'';
+    document.getElementById('quote-customer-address').value = found.address||'';
+    note.textContent = '✔ Saved customer details loaded';
+    note.style.color = 'var(--success)';
+  }
+}
 document.getElementById('quote-gstin').addEventListener('input', fetchCustomerByGstin);
 document.getElementById('quote-gstin').addEventListener('change', fetchCustomerByGstin);
+document.getElementById('quote-customer').addEventListener('change', fetchCustomerByName);
 
 document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   const customer = document.getElementById('quote-customer').value.trim();
@@ -1087,10 +1107,16 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
     employee: currentUser ? currentUser.name : 'Unknown',
     items: quoteDraftItems, subtotal, total, status:'pending', converted:false
   });
-  if(gstin){
-    const existing = db.customers.find(c=>c.gstin.toUpperCase()===gstin);
-    if(existing){ existing.name = customer; if(address) existing.address = address; }
-    else db.customers.push({gstin, name:customer, address, phone:''});
+  const existing = gstin
+    ? db.customers.find(c=>(c.gstin||'').toUpperCase()===gstin)
+    : db.customers.find(c=>c.name.toLowerCase()===customer.toLowerCase());
+  if(existing){
+    existing.name = customer;
+    if(gstin) existing.gstin = gstin;
+    if(pan) existing.pan = pan;
+    if(address) existing.address = address;
+  } else {
+    db.customers.push({gstin, pan, name:customer, address, phone:''});
   }
   saveDB(db);
   quoteDraftItems = [];
@@ -1128,6 +1154,7 @@ document.getElementById('new-quote-cancel-btn').addEventListener('click', closeN
 function renderQuotations(){
   renderQuoteProductSelect();
   renderGstinDatalist();
+  renderCustomerNameDatalist();
   loadCompanyForm();
   if(!document.getElementById('quote-date').value) document.getElementById('quote-date').value = new Date().toISOString().slice(0,10);
   document.getElementById('quote-number').value = nextQuoteNumber();
