@@ -242,6 +242,32 @@ tbody tr:hover{background:var(--surface2);}
             </div>
           </div>
 
+          <div class="card">
+            <div class="card-head"><h3>📋 Quotations Summary</h3></div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="stat-icon">📄</div>
+              <div class="stat-body"><div class="stat-label">Total Quotations</div><div class="stat-value" id="stat-quote-total">0</div></div>
+            </div>
+            <div class="stat-card amber">
+              <div class="stat-icon">⏳</div>
+              <div class="stat-body"><div class="stat-label">Pending</div><div class="stat-value" id="stat-quote-pending">0</div></div>
+            </div>
+            <div class="stat-card green">
+              <div class="stat-icon">✅</div>
+              <div class="stat-body"><div class="stat-label">Approved</div><div class="stat-value" id="stat-quote-approved">0</div></div>
+            </div>
+            <div class="stat-card red">
+              <div class="stat-icon">❌</div>
+              <div class="stat-body"><div class="stat-label">Rejected</div><div class="stat-value" id="stat-quote-rejected">0</div></div>
+            </div>
+            <div class="stat-card green">
+              <div class="stat-icon">🔄</div>
+              <div class="stat-body"><div class="stat-label">Converted to Order</div><div class="stat-value" id="stat-quote-converted">0</div></div>
+            </div>
+          </div>
+
           <div class="stat-grid">
             <div class="stat-card blue">
               <div class="stat-icon">📦</div>
@@ -948,6 +974,15 @@ function renderOrdersProfit(){
   document.getElementById('stat-order-profit-pct').textContent = profitPct.toFixed(1) + '%';
 }
 
+function renderQuoteSummaryStats(){
+  const list = db.quotations||[];
+  document.getElementById('stat-quote-total').textContent = list.length;
+  document.getElementById('stat-quote-pending').textContent = list.filter(q=>q.status==='pending' && !q.converted).length;
+  document.getElementById('stat-quote-approved').textContent = list.filter(q=>q.status==='approved' && !q.converted).length;
+  document.getElementById('stat-quote-rejected').textContent = list.filter(q=>q.status==='rejected' && !q.converted).length;
+  document.getElementById('stat-quote-converted').textContent = list.filter(q=>q.converted).length;
+}
+
 /* ---------- RENDER ALL ---------- */
 function renderAll(){
   renderCategorySelects();
@@ -972,6 +1007,7 @@ function renderDashboard(){
 
   renderMonthlyProfit();
   renderOrdersProfit();
+  renderQuoteSummaryStats();
   renderEmpQuoteSummary();
 
   const lowBody = document.getElementById('low-stock-body');
