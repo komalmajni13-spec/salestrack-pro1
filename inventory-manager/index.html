@@ -200,39 +200,18 @@ tbody tr:hover{background:var(--surface2);}
         <!-- DASHBOARD -->
         <section class="page active" id="page-dashboard">
           <div class="card">
-            <div class="card-head">
-              <h3>💹 Monthly Sales &amp; Profit</h3>
-              <div class="toolbar">
-                <input type="number" min="0" class="form-control" id="monthly-sales-input" placeholder="Sales amount" style="width:140px;">
-                <input type="number" min="0" class="form-control" id="monthly-purchase-input" placeholder="Purchase amount" style="width:140px;">
-                <button class="btn btn-primary btn-sm" id="save-monthly-btn">Save</button>
-              </div>
-            </div>
+            <div class="card-head"><h3>🧮 Orders Profit (Converted Quotations)</h3></div>
+            <p class="help-text">Purchase amount stock se aur sales amount converted orders se automatically fetch hota hai.</p>
           </div>
-
           <div class="stat-grid">
             <div class="stat-card blue">
               <div class="stat-icon">🧾</div>
-              <div class="stat-body"><div class="stat-label">Monthly Sales</div><div class="stat-value" id="stat-sales">₹0</div></div>
+              <div class="stat-body"><div class="stat-label">Sales (Converted Orders)</div><div class="stat-value" id="stat-order-sales">₹0</div></div>
             </div>
             <div class="stat-card amber">
               <div class="stat-icon">🛒</div>
-              <div class="stat-body"><div class="stat-label">Monthly Purchase</div><div class="stat-value" id="stat-purchase">₹0</div></div>
+              <div class="stat-body"><div class="stat-label">Purchase (Stock Cost)</div><div class="stat-value" id="stat-order-purchase">₹0</div></div>
             </div>
-            <div class="stat-card green">
-              <div class="stat-icon">📈</div>
-              <div class="stat-body"><div class="stat-label">Profit Amount</div><div class="stat-value" id="stat-profit-amt">₹0</div></div>
-            </div>
-            <div class="stat-card green">
-              <div class="stat-icon">%</div>
-              <div class="stat-body"><div class="stat-label">Profit Percentage</div><div class="stat-value" id="stat-profit-pct">0%</div></div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-head"><h3>🧮 Orders Profit (Converted Quotations)</h3></div>
-          </div>
-          <div class="stat-grid">
             <div class="stat-card green">
               <div class="stat-icon">💰</div>
               <div class="stat-body"><div class="stat-label">Total Orders Profit Amount</div><div class="stat-value" id="stat-order-profit-amt">₹0</div></div>
@@ -971,13 +950,16 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;
 
 function renderOrdersProfit(){
   const orders = (db.quotations||[]).filter(q=>q.converted);
-  let costTotal = 0, profitAmt = 0;
+  let costTotal = 0, saleTotal = 0, profitAmt = 0;
   orders.forEach(q=>{
     const p = q.profitSnapshot || calcQuoteProfit(q);
     costTotal += p.costTotal;
+    saleTotal += p.saleTotal;
     profitAmt += p.profitAmt;
   });
   const profitPct = costTotal>0 ? (profitAmt/costTotal*100) : 0;
+  document.getElementById('stat-order-sales').textContent = '₹' + saleTotal.toLocaleString('en-IN',{maximumFractionDigits:2});
+  document.getElementById('stat-order-purchase').textContent = '₹' + costTotal.toLocaleString('en-IN',{maximumFractionDigits:2});
   document.getElementById('stat-order-profit-amt').textContent = '₹' + profitAmt.toLocaleString('en-IN',{maximumFractionDigits:2});
   document.getElementById('stat-order-profit-pct').textContent = profitPct.toFixed(1) + '%';
 }
@@ -1012,7 +994,6 @@ function renderDashboard(){
   document.getElementById('stat-low').textContent = low;
   document.getElementById('stat-out').textContent = out;
 
-  renderMonthlyProfit();
   renderOrdersProfit();
   renderQuoteSummaryStats();
   renderEmpQuoteSummary();
@@ -1028,28 +1009,6 @@ function renderDashboard(){
   const recent = [...db.movements].reverse().slice(0,8);
   recentBody.innerHTML = recent.length ? recent.map(m=>`<tr><td>${esc(m.date)}</td><td>${esc(m.product)}</td><td>${m.type==='in'?'Stock In':'Stock Out'}</td><td>${m.qty}</td><td>${esc(m.note||'-')}</td></tr>`).join('') : '<tr><td colspan="5" class="empty-row">No movements yet</td></tr>';
 }
-
-function renderMonthlyProfit(){
-  const sales = Number(db.monthlySales)||0;
-  const purchase = Number(db.monthlyPurchase)||0;
-  const profit = sales - purchase;
-  const pct = sales > 0 ? (profit/sales*100) : 0;
-  document.getElementById('stat-sales').textContent = '₹' + sales.toLocaleString('en-IN');
-  document.getElementById('stat-purchase').textContent = '₹' + purchase.toLocaleString('en-IN');
-  document.getElementById('stat-profit-amt').textContent = (profit<0?'-':'') + '₹' + Math.abs(profit).toLocaleString('en-IN');
-  document.getElementById('stat-profit-pct').textContent = pct.toFixed(1) + '%';
-  document.getElementById('monthly-sales-input').value = sales;
-  document.getElementById('monthly-purchase-input').value = purchase;
-}
-document.getElementById('save-monthly-btn').addEventListener('click', ()=>{
-  const sales = Number(document.getElementById('monthly-sales-input').value)||0;
-  const purchase = Number(document.getElementById('monthly-purchase-input').value)||0;
-  db.monthlySales = sales;
-  db.monthlyPurchase = purchase;
-  saveDB(db);
-  renderMonthlyProfit();
-  toast('Monthly sales & purchase updated');
-});
 
 function renderEmpQuoteSummary(){
   const body = document.getElementById('emp-quote-body');
