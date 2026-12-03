@@ -516,8 +516,12 @@ tbody tr:hover{background:var(--surface2);}
               </div>
             </div>
             <div class="form-group">
-              <label>Terms &amp; Notes</label>
-              <input type="text" class="form-control" id="quote-terms" value="Prices valid as per validity period. Goods once sold will not be taken back.">
+              <label>Terms &amp; Conditions</label>
+              <div id="quote-terms-list"></div>
+              <div class="grid-2" style="margin-top:8px;">
+                <input type="text" class="form-control" id="quote-term-input" placeholder="Type a term / condition and click Add">
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="quote-add-term-btn" style="margin-top:8px;">+ Add Term / Condition</button>
             </div>
 
             <div style="text-align:right;margin-top:10px;font-weight:700;font-family:'Poppins',sans-serif;" id="quote-draft-total">Grand Total: ₹0</div>
@@ -889,6 +893,31 @@ function renderEmpQuoteSummary(){
 
 /* ---------- QUOTATIONS ---------- */
 let quoteDraftItems = [];
+let quoteDraftTerms = ['Prices valid as per validity period.', 'Goods once sold will not be taken back.'];
+function renderQuoteTerms(){
+  const wrap = document.getElementById('quote-terms-list');
+  wrap.innerHTML = quoteDraftTerms.length ? quoteDraftTerms.map((t,idx)=>
+    `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+      <input type="text" class="form-control" value="${esc(t)}" onchange="updateQuoteTerm(${idx}, this.value)">
+      <button type="button" class="btn btn-danger btn-sm" onclick="removeQuoteTerm(${idx})">✕</button>
+    </div>`
+  ).join('') : '<div class="help-text">No terms added</div>';
+}
+function updateQuoteTerm(idx, value){
+  quoteDraftTerms[idx] = value;
+}
+function removeQuoteTerm(idx){
+  quoteDraftTerms.splice(idx,1);
+  renderQuoteTerms();
+}
+document.getElementById('quote-add-term-btn').addEventListener('click', ()=>{
+  const input = document.getElementById('quote-term-input');
+  const val = input.value.trim();
+  if(!val){ toast('Term/condition likho pehle'); return; }
+  quoteDraftTerms.push(val);
+  input.value = '';
+  renderQuoteTerms();
+});
 function renderQuoteProductSelect(){
   const list = document.getElementById('quote-product-datalist');
   list.innerHTML = db.products.map(p=>
@@ -999,7 +1028,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   const date = document.getElementById('quote-date').value || new Date().toISOString().slice(0,10);
   const validityDays = Number(document.getElementById('quote-validity').value)||15;
   const discount = Number(document.getElementById('quote-discount').value)||0;
-  const terms = document.getElementById('quote-terms').value.trim();
+  const terms = quoteDraftTerms.filter(t=>t.trim());
   const reference = document.getElementById('quote-reference').value.trim();
   if(!customer){ toast('Enter customer name'); return; }
   if(!quoteDraftItems.length){ toast('Add at least one item'); return; }
@@ -1028,6 +1057,8 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   document.getElementById('gstin-fetch-note').textContent = '';
   document.getElementById('quote-discount').value = 0;
   document.getElementById('quote-reference').value = '';
+  quoteDraftTerms = ['Prices valid as per validity period.', 'Goods once sold will not be taken back.'];
+  renderQuoteTerms();
   renderQuoteDraft();
   renderQuotations();
   renderEmpQuoteSummary();
@@ -1037,6 +1068,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
 function openNewQuotationPage(){
   document.getElementById('quotations-list-view').style.display = 'none';
   document.getElementById('new-quotation-card').style.display = 'block';
+  renderQuoteTerms();
   window.scrollTo({top:0, behavior:'smooth'});
 }
 function closeNewQuotationPage(){
@@ -1130,6 +1162,8 @@ function printQuote(id){
     company.ifsc ? `<div><b>IFSC Code:</b> ${esc(company.ifsc)}</div>` : '',
     company.upi ? `<div><b>UPI ID:</b> ${esc(company.upi)}</div>` : ''
   ].filter(Boolean).join('');
+  const termsArr = Array.isArray(q.terms) ? q.terms : (q.terms ? [q.terms] : []);
+  const termsHtml = termsArr.length ? '<ol style="margin:4px 0 0 18px;padding:0;">' + termsArr.map(t=>`<li>${esc(t)}</li>`).join('') + '</ol>' : '-';
   const win = window.open('', '_blank');
   if(!win){ toast('Please allow popups to print the quotation'); return; }
   win.document.write(`
@@ -1206,7 +1240,7 @@ function printQuote(id){
         </div>
       </div>
       <div class="words"><b>Total Amount (in words):</b> ${numberToWordsIN(grand)}</div>
-      <div class="terms"><b>Terms &amp; Notes:</b> ${esc(q.terms||'-')}</div>
+      <div class="terms"><b>Terms &amp; Conditions:</b> ${termsHtml}</div>
       <div class="doc-footer">
         <div>This is a system-generated quotation.</div>
         <div class="signature-box">
