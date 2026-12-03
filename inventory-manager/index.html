@@ -200,6 +200,7 @@ tbody tr:hover{background:var(--surface2);}
 
         <!-- DASHBOARD -->
         <section class="page active" id="page-dashboard">
+          <div id="admin-profit-section">
           <div class="card">
             <div class="card-head"><h3>🧮 Orders Profit (Converted Quotations)</h3></div>
             <p class="help-text">Purchase amount stock se aur sales amount converted orders se automatically fetch hota hai.</p>
@@ -221,6 +222,7 @@ tbody tr:hover{background:var(--surface2);}
               <div class="stat-icon">%</div>
               <div class="stat-body"><div class="stat-label">Total Orders Profit Percentage</div><div class="stat-value" id="stat-order-profit-pct">0%</div></div>
             </div>
+          </div>
           </div>
 
           <div class="card">
@@ -282,7 +284,7 @@ tbody tr:hover{background:var(--surface2);}
             </div>
           </div>
 
-          <div class="card">
+          <div class="card" id="admin-emp-summary-section">
             <div class="card-head"><h3>🧑‍💼 Employee Quotation Summary</h3></div>
             <div class="table-wrap"><table>
               <thead><tr><th>Employee Name</th><th>Quotations</th><th>Pending Quotation</th><th>Rejected Quotation</th></tr></thead>
@@ -890,6 +892,14 @@ function toast(msg){
 
 /* ---------- LOGIN ---------- */
 let currentUser = null;
+function isAdmin(){ return currentUser && currentUser.role === 'Administrator'; }
+function applyProfitVisibility(){
+  const admin = isAdmin();
+  const profitSection = document.getElementById('admin-profit-section');
+  const empSummarySection = document.getElementById('admin-emp-summary-section');
+  if(profitSection) profitSection.style.display = admin ? 'block' : 'none';
+  if(empSummarySection) empSummarySection.style.display = admin ? 'block' : 'none';
+}
 const ROLE_PAGES = {
   'Administrator': ['dashboard','products','stock','categories','reports','quotations','proforma','orders','users'],
   'Store Manager': ['dashboard','products','stock','categories','orders'],
@@ -897,6 +907,7 @@ const ROLE_PAGES = {
   'Accountant': ['dashboard','reports','quotations','proforma','orders']
 };
 function applyRolePermissions(role){
+  applyProfitVisibility();
   const allowed = ROLE_PAGES[role] || ['dashboard'];
   document.querySelectorAll('.nav-item').forEach(item=>{
     item.style.display = allowed.includes(item.dataset.page) ? 'flex' : 'none';
@@ -987,7 +998,8 @@ function renderOrdersProfit(){
 }
 
 function renderPeriodSales(){
-  const orders = (db.quotations||[]).filter(q=>q.converted && q.date);
+  let orders = (db.quotations||[]).filter(q=>q.converted && q.date);
+  if(!isAdmin()) orders = orders.filter(q=>q.employee === (currentUser && currentUser.name));
   const now = new Date();
   const todayStr = now.toISOString().slice(0,10);
   const monthStr = now.toISOString().slice(0,7);
@@ -1004,7 +1016,8 @@ function renderPeriodSales(){
   document.getElementById('stat-sales-yearly').textContent = '₹' + yearly.toLocaleString('en-IN',{maximumFractionDigits:2});
 }
 function renderQuoteSummaryStats(){
-  const list = db.quotations||[];
+  let list = db.quotations||[];
+  if(!isAdmin()) list = list.filter(q=>q.employee === (currentUser && currentUser.name));
   document.getElementById('stat-quote-total').textContent = list.length;
   document.getElementById('stat-quote-pending').textContent = list.filter(q=>q.status==='pending' && !q.converted).length;
   document.getElementById('stat-quote-rejected').textContent = list.filter(q=>q.status==='rejected' && !q.converted).length;
@@ -1013,6 +1026,7 @@ function renderQuoteSummaryStats(){
 
 /* ---------- RENDER ALL ---------- */
 function renderAll(){
+  applyProfitVisibility();
   renderCategorySelects();
   renderDashboard();
   renderProducts();
@@ -1440,7 +1454,8 @@ function renderQuotations(){
 }
 function renderProformaList(){
   const body = document.getElementById('proforma-list-body');
-  const list = [...db.quotations].filter(q=>q.converted).reverse();
+  let list = [...db.quotations].filter(q=>q.converted).reverse();
+  if(!isAdmin()) list = list.filter(q=>q.employee === (currentUser && currentUser.name));
   body.innerHTML = list.length ? list.map(q=>{
     return `<tr><td>${esc(q.piNumber||'-')}</td><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.date)}</td><td>${esc(q.customer)}</td><td>₹${Number(q.total).toLocaleString('en-IN')}</td>
       <td><span class="badge ok">Generated</span></td>
@@ -1466,15 +1481,17 @@ function renderQuotationsList(){
   const body = document.getElementById('quotations-list-body');
   const filter = document.getElementById('quote-status-filter').value;
   let list = [...db.quotations].reverse();
+  if(!isAdmin()) list = list.filter(q=>q.employee === (currentUser && currentUser.name));
   if(filter==='converted') list = list.filter(q=>q.converted);
   else if(filter==='approved') list = list.filter(q=>q.status==='approved' && !q.converted);
   else if(filter==='pending' || filter==='rejected') list = list.filter(q=>q.status===filter && !q.converted);
   const badgeCls = s=> s==='approved' ? 'ok' : s==='rejected' ? 'out' : 'low';
+  const admin = isAdmin();
   body.innerHTML = list.length ? list.map(q=>{
     const profit = q.converted ? calcQuoteProfit(q) : null;
     return `<tr><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.poNumber||'-')}</td><td>${esc(q.date)}</td><td>${esc(q.customer)}</td><td>${esc(q.employee)}</td><td>${(q.items||[]).length}</td><td>₹${Number(q.total).toLocaleString('en-IN')}</td>
       <td><span class="badge ${badgeCls(q.status)}">${q.status}</span>${q.converted?' <span class="badge ok">Order</span>':''}</td>
-      <td>${profit ? `₹${profit.profitAmt.toLocaleString('en-IN',{maximumFractionDigits:2})} (${profit.profitPct.toFixed(1)}%)` : '-'}</td>
+      <td>${admin ? (profit ? `₹${profit.profitAmt.toLocaleString('en-IN',{maximumFractionDigits:2})} (${profit.profitPct.toFixed(1)}%)` : '-') : '—'}</td>
       <td class="row-actions">
         <button class="btn btn-ghost btn-sm" onclick="printQuote(${q.id})">Print</button>
         <button class="btn btn-ghost btn-sm" onclick="setQuoteStatus(${q.id},'rejected')">Reject</button>
@@ -1488,7 +1505,9 @@ function renderQuotationsList(){
 document.getElementById('quote-status-filter').addEventListener('change', renderQuotationsList);
 function renderOrdersList(){
   const body = document.getElementById('orders-list-body');
-  const list = (db.quotations||[]).filter(q=>q.converted).slice().reverse();
+  let list = (db.quotations||[]).filter(q=>q.converted).slice().reverse();
+  if(!isAdmin()) list = list.filter(q=>q.employee === (currentUser && currentUser.name));
+  const admin = isAdmin();
   body.innerHTML = list.length ? list.map(q=>{
     const profit = calcQuoteProfit(q);
     const payment = q.paymentStatus || 'pending';
@@ -1502,7 +1521,7 @@ function renderOrdersList(){
         <option value="pending" ${dispatch==='pending'?'selected':''}>Dispatch Pending</option>
         <option value="dispatched" ${dispatch==='dispatched'?'selected':''}>Dispatched</option>
       </select></td>
-      <td>₹${profit.profitAmt.toLocaleString('en-IN',{maximumFractionDigits:2})} (${profit.profitPct.toFixed(1)}%)</td>
+      <td>${admin ? `₹${profit.profitAmt.toLocaleString('en-IN',{maximumFractionDigits:2})} (${profit.profitPct.toFixed(1)}%)` : '—'}</td>
     </tr>`;
   }).join('') : '<tr><td colspan="9" class="empty-row">No orders yet</td></tr>';
 }
