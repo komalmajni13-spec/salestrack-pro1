@@ -133,6 +133,13 @@ tbody tr:hover{background:var(--surface2);}
 .row-actions{display:flex;gap:6px;flex-wrap:wrap;}
 .row-actions .btn{min-width:100px;justify-content:center;}
 .empty-row{text-align:center;color:var(--text3);padding:30px;}
+.dash-two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;}
+@media (max-width:860px){ .dash-two-col{grid-template-columns:1fr;} }
+.spark-chart{display:flex;align-items:flex-end;gap:10px;height:140px;padding:10px 6px 0;}
+.spark-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:default;}
+.spark-bar{width:100%;max-width:30px;background:linear-gradient(180deg,var(--primary),var(--nav-active-bg,#1f3a5e));border-radius:6px 6px 2px 2px;min-height:4px;transition:height .3s ease;}
+.spark-label{font-size:11px;color:var(--text3);margin-top:8px;font-weight:600;}
+#low-stock-card.has-alerts{border-left:4px solid var(--danger);}
 
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;}
 .modal-overlay.active{display:flex;}
@@ -223,6 +230,21 @@ tbody tr:hover{background:var(--surface2);}
             <h2 id="dash-greeting">👋 Welcome back!</h2>
             <p id="dash-date"></p>
           </div>
+
+          <div class="dash-two-col">
+            <div class="card">
+              <div class="card-head"><h3>📈 Last 7 Days Sales</h3></div>
+              <div class="spark-chart" id="sales-sparkline"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>🕒 Recent Quotations</h3></div>
+              <div class="table-wrap"><table>
+                <thead><tr><th>Customer</th><th>Quote No.</th><th>Amount</th><th>Status</th></tr></thead>
+                <tbody id="recent-quotes-body"></tbody>
+              </table></div>
+            </div>
+          </div>
+
           <div id="admin-profit-section">
           <div class="section-title">🧮 Orders Profit (Converted Quotations)</div>
           <p class="help-text" style="margin:-4px 0 10px;">Purchase amount stock se aur sales amount converted orders se automatically fetch hota hai.</p>
@@ -323,8 +345,8 @@ tbody tr:hover{background:var(--surface2);}
             </table></div>
           </div>
 
-          <div class="card">
-            <div class="card-head"><h3>⚠️ Low Stock Alerts</h3></div>
+          <div class="card" id="low-stock-card">
+            <div class="card-head"><h3>⚠️ Low Stock Alerts <span class="badge out" id="low-stock-count-badge" style="display:none;"></span></h3></div>
             <div class="table-wrap"><table>
               <thead><tr><th>Product</th><th>Category</th><th>Qty</th><th>Min Level</th><th>Status</th></tr></thead>
               <tbody id="low-stock-body"></tbody>
@@ -1234,10 +1256,61 @@ function renderDashboard(){
     const st = stockStatus(p);
     return `<tr><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${p.qty}</td><td>${p.min}</td><td><span class="badge ${st.cls}">${st.label}</span></td></tr>`;
   }).join('') : '<tr><td colspan="5" class="empty-row">No low stock items 🎉</td></tr>';
+  const lowCard = document.getElementById('low-stock-card');
+  const lowBadge = document.getElementById('low-stock-count-badge');
+  if(lowCard && lowBadge){
+    if(lowItems.length){
+      lowCard.classList.add('has-alerts');
+      lowBadge.style.display = 'inline-flex';
+      lowBadge.textContent = lowItems.length;
+    } else {
+      lowCard.classList.remove('has-alerts');
+      lowBadge.style.display = 'none';
+    }
+  }
 
   const recentBody = document.getElementById('recent-moves-body');
   const recent = [...db.movements].reverse().slice(0,8);
   recentBody.innerHTML = recent.length ? recent.map(m=>`<tr><td>${esc(m.date)}</td><td>${esc(m.product)}</td><td>${m.type==='in'?'Stock In':'Stock Out'}</td><td>${m.qty}</td><td>${esc(m.note||'-')}</td></tr>`).join('') : '<tr><td colspan="5" class="empty-row">No movements yet</td></tr>';
+
+  renderSalesSparkline();
+  renderRecentQuotesWidget();
+}
+
+function renderSalesSparkline(){
+  const wrap = document.getElementById('sales-sparkline');
+  if(!wrap) return;
+  let orders = (db.quotations||[]).filter(q=>q.converted && q.date);
+  if(!isAdmin()) orders = orders.filter(q=> q.employee === (currentUser && currentUser.name));
+  const days = [];
+  for(let i=6;i>=0;i--){
+    const d = new Date();
+    d.setDate(d.getDate()-i);
+    days.push(d.toISOString().slice(0,10));
+  }
+  const totals = days.map(d=> orders.filter(q=>q.date===d).reduce((s,q)=> s + Number(q.total||0), 0));
+  const max = Math.max(...totals, 1);
+  wrap.innerHTML = days.map((d,i)=>{
+    const pct = totals[i]>0 ? Math.max(6, Math.round(totals[i]/max*100)) : 2;
+    const label = new Date(d+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short'});
+    return `<div class="spark-bar-wrap" title="${label}, ${d}: ₹${totals[i].toLocaleString('en-IN')}">
+      <div class="spark-bar" style="height:${pct}%"></div>
+      <div class="spark-label">${label}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderRecentQuotesWidget(){
+  const body = document.getElementById('recent-quotes-body');
+  if(!body) return;
+  let list = [...(db.quotations||[])];
+  if(!isAdmin()) list = list.filter(q=> q.employee === (currentUser && currentUser.name));
+  list = list.sort((a,b)=> (b.id||0)-(a.id||0)).slice(0,5);
+  body.innerHTML = list.length ? list.map(q=>{
+    const cls = q.converted ? 'ok' : (q.status==='rejected' ? 'out' : 'low');
+    const label = q.converted ? 'Converted' : (q.status==='rejected' ? 'Rejected' : 'Pending');
+    return `<tr><td>${esc(q.customer||'-')}</td><td>${esc(q.number||'')}</td><td>₹${Number(q.total||0).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td><span class="badge ${cls}">${label}</span></td></tr>`;
+  }).join('') : '<tr><td colspan="4" class="empty-row">No quotations yet</td></tr>';
 }
 
 function renderEmpQuoteSummary(){
