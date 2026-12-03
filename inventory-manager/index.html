@@ -479,9 +479,15 @@ tbody tr:hover{background:var(--surface2);}
             <div class="sub-section-row">
               <div class="sub-section">
                 <div class="sub-section-title">CUSTOMER DETAILS</div>
-                <div class="form-group">
+                <div class="form-group" id="quote-address-input-wrap">
                   <label>Address</label>
                   <input type="text" class="form-control" id="quote-customer-address" placeholder="Optional address">
+                </div>
+                <div id="quote-customer-card" style="display:none;background:var(--bg2,#f8fafc);border:1px solid var(--border);border-radius:8px;padding:12px 14px;position:relative;">
+                  <button type="button" id="quote-customer-card-edit-btn" style="position:absolute;top:8px;right:8px;background:none;border:none;cursor:pointer;font-size:14px;">✏️</button>
+                  <div id="quote-customer-card-name" style="font-weight:600;"></div>
+                  <div id="quote-customer-card-address" class="help-text" style="margin-top:4px;"></div>
+                  <div id="quote-customer-card-idno" class="help-text" style="margin-top:4px;"></div>
                 </div>
               </div>
               <div class="sub-section">
@@ -509,24 +515,7 @@ tbody tr:hover{background:var(--surface2);}
 
             <div class="sub-section">
               <div class="sub-section-title">ITEM LIST</div>
-              <div class="grid-2">
-                <div class="form-group">
-                  <label>Product</label>
-                  <input type="text" class="form-control" id="quote-item-product" list="quote-product-datalist" placeholder="Type to search product...">
-                  <datalist id="quote-product-datalist"></datalist>
-                </div>
-                <div class="form-group">
-                  <label>Quantity</label>
-                  <input type="number" min="1" value="1" class="form-control" id="quote-item-qty">
-                </div>
-              </div>
-              <div class="grid-2">
-                <div class="form-group">
-                  <label>Item Discount (₹, optional)</label>
-                  <input type="number" min="0" step="0.01" value="0" class="form-control" id="quote-item-discount">
-                </div>
-              </div>
-              <button type="button" class="btn btn-ghost btn-sm" id="quote-add-item-btn">+ Add Item</button>
+              <button type="button" class="btn btn-primary btn-sm" id="open-item-picker-btn">+ Select Items</button>
 
               <div class="table-wrap" style="margin-top:14px;"><table>
                 <thead><tr><th>#</th><th>Item &amp; Description</th><th>Qty</th><th>Rate (₹)</th><th>Discount (₹)</th><th>Taxable (₹)</th><th>GST %</th><th>Tax Amt (₹)</th><th>Amount (₹)</th><th></th></tr></thead>
@@ -585,6 +574,64 @@ tbody tr:hover{background:var(--surface2);}
 
       </div>
     </main>
+  </div>
+</div>
+
+<!-- SELECT ITEM MODAL -->
+<div class="modal-overlay" id="select-item-modal">
+  <div class="modal" style="width:480px;">
+    <h3>Select Item</h3>
+    <div class="form-group">
+      <input type="text" class="form-control" id="item-picker-search" placeholder="Search product by name or SKU...">
+    </div>
+    <div id="item-picker-list" style="max-height:340px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="item-picker-close-btn">✕ Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD ITEM DETAIL MODAL -->
+<div class="modal-overlay" id="add-item-modal">
+  <div class="modal" style="width:480px;">
+    <div class="card-head" style="margin-bottom:10px;">
+      <h3>Add Item</h3>
+      <button type="button" class="btn btn-ghost btn-sm" id="add-item-close-x-btn">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Item</label>
+      <input type="text" class="form-control" id="add-item-name" readonly>
+      <div class="help-text" id="add-item-code"></div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Qty</label>
+        <input type="number" min="1" value="1" class="form-control" id="add-item-qty">
+      </div>
+      <div class="form-group">
+        <label>Rate (₹)</label>
+        <input type="number" min="0" step="0.01" class="form-control" id="add-item-rate">
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Discount (₹)</label>
+        <input type="number" min="0" step="0.01" value="0" class="form-control" id="add-item-discount">
+      </div>
+      <div class="form-group">
+        <label>GST %</label>
+        <input type="number" min="0" step="0.01" class="form-control" id="add-item-gst">
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group"><b>Taxable: ₹<span id="add-item-taxable">0</span></b></div>
+      <div class="form-group"><b>Amount: ₹<span id="add-item-amount">0</span></b></div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="add-item-close-btn">✕ Close</button>
+      <button type="button" class="btn btn-primary" id="add-item-save-another-btn">✓ Save &amp; Add Another</button>
+      <button type="button" class="btn btn-primary" id="add-item-save-btn">✓ Save</button>
+    </div>
   </div>
 </div>
 
@@ -953,12 +1000,6 @@ document.getElementById('quote-add-term-btn').addEventListener('click', ()=>{
   input.value = '';
   renderQuoteTerms();
 });
-function renderQuoteProductSelect(){
-  const list = document.getElementById('quote-product-datalist');
-  list.innerHTML = db.products.map(p=>
-    `<option data-id="${p.id}" value="${esc(p.name)}">${esc(p.name)} ${p.sku?'('+esc(p.sku)+')':''} — Qty: ${p.qty}</option>`
-  ).join('');
-}
 function findQuoteProduct(input){
   const val = input.trim().toLowerCase();
   if(!val) return null;
@@ -995,21 +1036,85 @@ function removeQuoteDraftItem(idx){
   quoteDraftItems.splice(idx,1);
   renderQuoteDraft();
 }
-document.getElementById('quote-add-item-btn').addEventListener('click', ()=>{
-  const input = document.getElementById('quote-item-product');
-  const qty = Number(document.getElementById('quote-item-qty').value)||1;
-  const itemDiscount = Number(document.getElementById('quote-item-discount').value)||0;
-  const p = findQuoteProduct(input.value);
-  if(!p){ toast('Product not found'); return; }
-  const gst = Number(p.gst)||0;
-  const taxable = Math.max(0, Number(p.price) * qty - itemDiscount);
+let addItemCurrentProduct = null;
+function openItemPickerModal(){
+  document.getElementById('item-picker-search').value = '';
+  renderItemPickerList('');
+  document.getElementById('select-item-modal').classList.add('active');
+  document.getElementById('item-picker-search').focus();
+}
+function closeItemPickerModal(){
+  document.getElementById('select-item-modal').classList.remove('active');
+}
+function renderItemPickerList(filter){
+  const val = filter.trim().toLowerCase();
+  const products = db.products.filter(p=> !val || p.name.toLowerCase().includes(val) || (p.sku||'').toLowerCase().includes(val));
+  const wrap = document.getElementById('item-picker-list');
+  wrap.innerHTML = products.length ? products.map(p=>
+    `<div class="item-picker-row" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer;" onclick="pickItemForAdd(${p.id})">
+      <div><div style="font-weight:600;">${esc(p.name)}</div><div class="help-text">${p.sku?esc(p.sku):''}</div></div>
+      <div class="help-text">Stock: ${p.qty}</div>
+    </div>`
+  ).join('') : '<div class="help-text" style="padding:14px;">No products found</div>';
+}
+document.getElementById('item-picker-search').addEventListener('input', (e)=> renderItemPickerList(e.target.value));
+document.getElementById('open-item-picker-btn').addEventListener('click', openItemPickerModal);
+document.getElementById('item-picker-close-btn').addEventListener('click', closeItemPickerModal);
+
+function pickItemForAdd(productId){
+  const p = db.products.find(x=>x.id===productId);
+  if(!p) return;
+  addItemCurrentProduct = p;
+  document.getElementById('add-item-name').value = p.name;
+  document.getElementById('add-item-code').textContent = p.sku ? ('Code: '+p.sku) : '';
+  document.getElementById('add-item-qty').value = 1;
+  document.getElementById('add-item-rate').value = p.price;
+  document.getElementById('add-item-discount').value = 0;
+  document.getElementById('add-item-gst').value = p.gst||0;
+  updateAddItemCalc();
+  closeItemPickerModal();
+  document.getElementById('add-item-modal').classList.add('active');
+}
+function updateAddItemCalc(){
+  const qty = Number(document.getElementById('add-item-qty').value)||0;
+  const rate = Number(document.getElementById('add-item-rate').value)||0;
+  const discount = Number(document.getElementById('add-item-discount').value)||0;
+  const gst = Number(document.getElementById('add-item-gst').value)||0;
+  const taxable = Math.max(0, rate*qty - discount);
+  const taxAmt = taxable * gst/100;
+  document.getElementById('add-item-taxable').textContent = taxable.toLocaleString('en-IN',{maximumFractionDigits:2});
+  document.getElementById('add-item-amount').textContent = (taxable+taxAmt).toLocaleString('en-IN',{maximumFractionDigits:2});
+}
+['add-item-qty','add-item-rate','add-item-discount','add-item-gst'].forEach(id=>
+  document.getElementById(id).addEventListener('input', updateAddItemCalc)
+);
+function closeAddItemModal(){
+  document.getElementById('add-item-modal').classList.remove('active');
+  addItemCurrentProduct = null;
+}
+document.getElementById('add-item-close-btn').addEventListener('click', closeAddItemModal);
+document.getElementById('add-item-close-x-btn').addEventListener('click', closeAddItemModal);
+function saveAddItem(){
+  if(!addItemCurrentProduct){ toast('Item select karo pehle'); return false; }
+  const qty = Number(document.getElementById('add-item-qty').value)||1;
+  const rate = Number(document.getElementById('add-item-rate').value)||0;
+  const discount = Number(document.getElementById('add-item-discount').value)||0;
+  const gst = Number(document.getElementById('add-item-gst').value)||0;
+  const taxable = Math.max(0, rate*qty - discount);
   const taxAmt = taxable * gst/100;
   const total = taxable + taxAmt;
-  quoteDraftItems.push({productId:p.id, name:p.name, qty, price:p.price, discount:itemDiscount, gst, taxable, taxAmt, total});
-  input.value = '';
-  document.getElementById('quote-item-qty').value = 1;
-  document.getElementById('quote-item-discount').value = 0;
+  quoteDraftItems.push({productId:addItemCurrentProduct.id, name:addItemCurrentProduct.name, qty, price:rate, discount, gst, taxable, taxAmt, total});
   renderQuoteDraft();
+  return true;
+}
+document.getElementById('add-item-save-btn').addEventListener('click', ()=>{
+  if(saveAddItem()) closeAddItemModal();
+});
+document.getElementById('add-item-save-another-btn').addEventListener('click', ()=>{
+  if(saveAddItem()){
+    closeAddItemModal();
+    openItemPickerModal();
+  }
 });
 function loadCompanyForm(){
   const wrap = document.getElementById('company-header-preview-wrap');
@@ -1049,10 +1154,23 @@ function renderCustomerNameDatalist(){
   const list = document.getElementById('customer-name-list');
   list.innerHTML = (db.customers||[]).map(c=>`<option value="${esc(c.name)}"></option>`).join('');
 }
+function showCustomerCard(found){
+  document.getElementById('quote-address-input-wrap').style.display = 'none';
+  const card = document.getElementById('quote-customer-card');
+  card.style.display = 'block';
+  document.getElementById('quote-customer-card-name').textContent = found.name;
+  document.getElementById('quote-customer-card-address').textContent = found.address || 'No address saved';
+  document.getElementById('quote-customer-card-idno').textContent = found.gstin ? ('GSTIN: '+found.gstin) : (found.pan ? ('PAN: '+found.pan) : '');
+}
+function hideCustomerCard(){
+  document.getElementById('quote-address-input-wrap').style.display = 'block';
+  document.getElementById('quote-customer-card').style.display = 'none';
+}
+document.getElementById('quote-customer-card-edit-btn').addEventListener('click', hideCustomerCard);
 function fetchCustomerByGstin(){
   const gstin = document.getElementById('quote-gstin').value.trim().toUpperCase();
   const note = document.getElementById('gstin-fetch-note');
-  if(!gstin){ note.textContent=''; return; }
+  if(!gstin){ note.textContent=''; hideCustomerCard(); return; }
   const found = (db.customers||[]).find(c=> (c.gstin||'').toUpperCase()===gstin);
   if(found){
     document.getElementById('quote-customer').value = found.name;
@@ -1060,9 +1178,11 @@ function fetchCustomerByGstin(){
     document.getElementById('quote-pan').value = found.pan||'';
     note.textContent = '✔ Customer details fetched';
     note.style.color = 'var(--success)';
+    showCustomerCard(found);
   } else {
     note.textContent = 'New GSTIN — details will be saved for next time';
     note.style.color = 'var(--text3)';
+    hideCustomerCard();
   }
 }
 function fetchCustomerByName(){
@@ -1076,6 +1196,9 @@ function fetchCustomerByName(){
     document.getElementById('quote-customer-address').value = found.address||'';
     note.textContent = '✔ Saved customer details loaded';
     note.style.color = 'var(--success)';
+    showCustomerCard(found);
+  } else {
+    hideCustomerCard();
   }
 }
 document.getElementById('quote-gstin').addEventListener('input', fetchCustomerByGstin);
@@ -1124,6 +1247,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   document.getElementById('quote-gstin').value = '';
   document.getElementById('quote-pan').value = '';
   document.getElementById('quote-customer-address').value = '';
+  hideCustomerCard();
   document.getElementById('gstin-fetch-note').textContent = '';
   document.getElementById('quote-discount').value = 0;
   document.getElementById('quote-transport').value = 0;
@@ -1152,7 +1276,6 @@ function closeNewQuotationPage(){
 document.getElementById('create-quote-toggle-btn').addEventListener('click', openNewQuotationPage);
 document.getElementById('new-quote-cancel-btn').addEventListener('click', closeNewQuotationPage);
 function renderQuotations(){
-  renderQuoteProductSelect();
   renderGstinDatalist();
   renderCustomerNameDatalist();
   loadCompanyForm();
