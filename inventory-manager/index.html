@@ -355,7 +355,7 @@ tbody tr:hover{background:var(--surface2);}
               </div>
             </div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Name</th><th>Category</th><th>SKU</th><th>Qty</th><th>Purchase Rate</th><th>GST %</th><th>Rate incl. GST</th><th>Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Name</th><th>Category</th><th>SKU</th><th>Qty</th><th id="th-purchase-rate">Purchase Rate</th><th>GST %</th><th>Rate incl. GST</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody id="products-body"></tbody>
             </table></div>
           </div>
@@ -1017,16 +1017,19 @@ function applyProfitVisibility(){
   if(profitSection) profitSection.style.display = admin ? 'block' : 'none';
   if(empSummarySection) empSummarySection.style.display = admin ? 'block' : 'none';
   if(stockValueCard) stockValueCard.style.display = admin ? 'flex' : 'none';
+  const purchaseRateTh = document.getElementById('th-purchase-rate');
+  if(purchaseRateTh) purchaseRateTh.style.display = admin ? 'table-cell' : 'none';
+  document.querySelectorAll('.purchase-rate-cell').forEach(td=>{ td.style.display = admin ? 'table-cell' : 'none'; });
 }
 const ROLE_PAGES = {
   'Administrator': ['dashboard','products','stock','categories','reports','quotations','proforma','orders','users','settings'],
   'Store Manager': ['dashboard','products','stock','categories','orders'],
-  'Sales Executive': ['dashboard','stock','reports','quotations','proforma'],
+  'Sales Executive': ['dashboard','products','stock','categories','reports','quotations','proforma'],
   'Accountant': ['dashboard','reports','quotations','proforma','orders']
 };
 function applyRolePermissions(role){
   applyProfitVisibility();
-  const allowed = ROLE_PAGES[role] || ['dashboard','stock','reports','quotations','proforma'];
+  const allowed = ROLE_PAGES[role] || ['dashboard','products','stock','categories','reports','quotations','proforma'];
   document.querySelectorAll('.nav-item').forEach(item=>{
     item.style.display = allowed.includes(item.dataset.page) ? 'flex' : 'none';
   });
@@ -1964,7 +1967,7 @@ function renderProducts(){
       <td>${esc(p.category)}</td>
       <td>${esc(p.sku||'-')}</td>
       <td>${p.qty}</td>
-      <td>₹${Number(p.price).toLocaleString('en-IN')}</td>
+      <td class="purchase-rate-cell">₹${Number(p.price).toLocaleString('en-IN')}</td>
       <td>${gst}%</td>
       <td>₹${totalRate.toLocaleString('en-IN', {maximumFractionDigits:2})}</td>
       <td><span class="badge ${st.cls}">${st.label}</span></td>
@@ -1974,6 +1977,7 @@ function renderProducts(){
       </td>
     </tr>`;
   }).join('') : '<tr><td colspan="9" class="empty-row">No products found</td></tr>';
+  applyProfitVisibility();
 }
 document.getElementById('product-search').addEventListener('input', renderProducts);
 
