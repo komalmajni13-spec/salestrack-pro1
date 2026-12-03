@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
 :root {
   --bg:#f3f5f8;--surface:#fff;--surface2:#f8fafc;--nav-bg:#1f3a5e;--nav-text:#aac0d8;
@@ -846,6 +847,55 @@ const DB_KEY = 'inv_mgr_data_v1';
 const DEFAULT_HEADER_IMAGE = 'assets/header-logo.jpg';
 const DEFAULT_FOOTER_IMAGE = 'assets/footer-banner.jpg';
 
+/* ---------- CLOUD SYNC (Supabase) ---------- */
+const SUPABASE_URL = 'https://firmujsvqdadgsvbtokc.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZpcm11anN2cWRhZGdzdmJ0b2tjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0MTI5MTUsImV4cCI6MjEwODk4ODkxNX0.ULyii9fMQ8hgnTvMpU-Vb9vqM5ctrrOtWW7eip6TE3E';
+const sbClient = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+let _cloudSyncTimer = null;
+let _applyingRemoteData = false;
+let _cloudReady = false;
+function syncToCloud(data){
+  if(!sbClient) return;
+  clearTimeout(_cloudSyncTimer);
+  _cloudSyncTimer = setTimeout(async ()=>{
+    try{
+      await sbClient.from('app_state').upsert({ id:'main', data, updated_at: new Date().toISOString() });
+    }catch(e){ console.warn('Cloud sync failed:', e); }
+  }, 500);
+}
+async function pullFromCloud(){
+  if(!sbClient) return false;
+  try{
+    const { data: row, error } = await sbClient.from('app_state').select('data').eq('id','main').maybeSingle();
+    if(!error && row && row.data){
+      _applyingRemoteData = true;
+      db = row.data;
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+      if(typeof renderAll === 'function') renderAll();
+      _applyingRemoteData = false;
+      _cloudReady = true;
+      return true;
+    } else if(!error && !row){
+      await sbClient.from('app_state').upsert({ id:'main', data: db, updated_at: new Date().toISOString() });
+      _cloudReady = true;
+    }
+  }catch(e){ console.warn('Cloud pull failed:', e); }
+  return false;
+}
+function subscribeCloudRealtime(){
+  if(!sbClient) return;
+  sbClient.channel('app_state_sync')
+    .on('postgres_changes', {event:'*', schema:'public', table:'app_state', filter:'id=eq.main'}, payload=>{
+      if(_applyingRemoteData) return;
+      if(payload.new && payload.new.data){
+        db = payload.new.data;
+        localStorage.setItem(DB_KEY, JSON.stringify(db));
+        if(typeof renderAll === 'function') renderAll();
+      }
+    })
+    .subscribe();
+}
+
 function loadDB(){
   let raw = localStorage.getItem(DB_KEY);
   if(raw){
@@ -942,8 +992,12 @@ function loadDB(){
   saveDB(seed);
   return seed;
 }
-function saveDB(db){ localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+function saveDB(db){
+  localStorage.setItem(DB_KEY, JSON.stringify(db));
+  if(!_applyingRemoteData) syncToCloud(db);
+}
 let db = loadDB();
+pullFromCloud().then(()=> subscribeCloudRealtime());
 
 function toast(msg){
   const t = document.getElementById('toast');
@@ -990,10 +1044,11 @@ document.getElementById('reset-demo-link').addEventListener('click', e=>{
   localStorage.removeItem(DB_KEY);
   location.reload();
 });
-document.getElementById('login-form').addEventListener('submit', e=>{
+document.getElementById('login-form').addEventListener('submit', async e=>{
   e.preventDefault();
   const u = document.getElementById('login-user').value.trim();
   const p = document.getElementById('login-pass').value;
+  try{ await Promise.race([pullFromCloud(), new Promise(r=>setTimeout(r,2500))]); }catch(err){}
   const match = (db.users||[]).find(x=> x.username.toLowerCase()===u.toLowerCase() && x.password===p);
   if(match){
     currentUser = match;
