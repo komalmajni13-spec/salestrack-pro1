@@ -489,6 +489,13 @@ tbody tr:hover{background:var(--surface2);}
                   <div id="quote-customer-card-address" class="help-text" style="margin-top:4px;"></div>
                   <div id="quote-customer-card-idno" class="help-text" style="margin-top:4px;"></div>
                 </div>
+                <div class="form-group" style="margin-top:12px;">
+                  <label><input type="checkbox" id="quote-shipping-same" checked> Shipping Address same as Billing Address</label>
+                </div>
+                <div class="form-group" id="quote-shipping-address-wrap" style="display:none;">
+                  <label>Shipping Address</label>
+                  <input type="text" class="form-control" id="quote-shipping-address" placeholder="Optional shipping address">
+                </div>
               </div>
               <div class="sub-section">
                 <div class="sub-section-title">DOCUMENT DETAILS</div>
@@ -1167,6 +1174,9 @@ function hideCustomerCard(){
   document.getElementById('quote-customer-card').style.display = 'none';
 }
 document.getElementById('quote-customer-card-edit-btn').addEventListener('click', hideCustomerCard);
+document.getElementById('quote-shipping-same').addEventListener('change', (e)=>{
+  document.getElementById('quote-shipping-address-wrap').style.display = e.target.checked ? 'none' : 'block';
+});
 function fetchCustomerByGstin(){
   const gstin = document.getElementById('quote-gstin').value.trim().toUpperCase();
   const note = document.getElementById('gstin-fetch-note');
@@ -1210,6 +1220,8 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   const gstin = document.getElementById('quote-gstin').value.trim().toUpperCase();
   const pan = document.getElementById('quote-pan').value.trim().toUpperCase();
   const address = document.getElementById('quote-customer-address').value.trim();
+  const shippingSame = document.getElementById('quote-shipping-same').checked;
+  const shippingAddress = shippingSame ? address : document.getElementById('quote-shipping-address').value.trim();
   const date = document.getElementById('quote-date').value || new Date().toISOString().slice(0,10);
   const validityDays = Number(document.getElementById('quote-validity').value)||15;
   const discount = Number(document.getElementById('quote-discount').value)||0;
@@ -1226,7 +1238,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   db.quotations.push({
     id:newId, number: nextQuoteNumber(), date, reference,
     validityDays, validUntil: validUntil.toISOString().slice(0,10),
-    customer, gstin, pan, address, discount, transport, terms,
+    customer, gstin, pan, address, shippingAddress, discount, transport, terms,
     employee: currentUser ? currentUser.name : 'Unknown',
     items: quoteDraftItems, subtotal, total, status:'pending', converted:false
   });
@@ -1247,6 +1259,9 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   document.getElementById('quote-gstin').value = '';
   document.getElementById('quote-pan').value = '';
   document.getElementById('quote-customer-address').value = '';
+  document.getElementById('quote-shipping-address').value = '';
+  document.getElementById('quote-shipping-same').checked = true;
+  document.getElementById('quote-shipping-address-wrap').style.display = 'none';
   hideCustomerCard();
   document.getElementById('gstin-fetch-note').textContent = '';
   document.getElementById('quote-discount').value = 0;
@@ -1417,6 +1432,11 @@ function printQuote(id){
           ${q.address?esc(q.address)+'<br>':''}
           ${q.gstin?'GSTIN: '+esc(q.gstin):(q.pan?'PAN: '+esc(q.pan):'')}
         </div>
+        ${q.shippingAddress && q.shippingAddress!==q.address ? `<div>
+          <span class="label">SHIP TO</span>
+          ${esc(q.customer)}<br>
+          ${esc(q.shippingAddress)}
+        </div>` : ''}
         <div>
           <span class="label">SALES EXECUTIVE</span>
           ${esc(q.employee||'-')}
