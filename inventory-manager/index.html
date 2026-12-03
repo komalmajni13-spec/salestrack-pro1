@@ -417,54 +417,15 @@ tbody tr:hover{background:var(--surface2);}
         <!-- QUOTATIONS -->
         <section class="page" id="page-quotations">
           <div class="card">
-            <div class="card-head"><h3>🏢 Company Details (Print Header/Footer)</h3></div>
-            <div class="grid-2">
-              <div class="form-group">
-                <label>Company Name</label>
-                <input type="text" class="form-control" id="company-name" placeholder="Your Company Name">
-              </div>
-              <div class="form-group">
-                <label>GSTIN</label>
-                <input type="text" class="form-control" id="company-gstin" placeholder="Company GSTIN">
+            <div class="card-head"><h3>🖼️ Quotation Header Image</h3></div>
+            <p class="help-text" style="margin-bottom:10px;">Apne letterhead/banner ki image upload karo — ye quotation print ke top par header ki jagah dikhegi.</p>
+            <input type="file" accept="image/*" class="form-control" id="company-header-upload">
+            <div id="company-header-preview-wrap" style="margin-top:12px;display:none;">
+              <img id="company-header-preview" style="max-width:100%;max-height:140px;border:1px solid var(--border);border-radius:6px;">
+              <div style="margin-top:8px;">
+                <button type="button" class="btn btn-danger btn-sm" id="company-header-remove-btn">✕ Remove Header Image</button>
               </div>
             </div>
-            <div class="grid-2">
-              <div class="form-group">
-                <label>Address</label>
-                <input type="text" class="form-control" id="company-address" placeholder="Company address">
-              </div>
-              <div class="form-group">
-                <label>Phone / Email</label>
-                <input type="text" class="form-control" id="company-contact" placeholder="Phone / Email">
-              </div>
-            </div>
-            <div class="grid-2">
-              <div class="form-group">
-                <label>PAN Number</label>
-                <input type="text" class="form-control" id="company-pan" placeholder="PAN Number">
-              </div>
-              <div class="form-group">
-                <label>UPI ID (for payment)</label>
-                <input type="text" class="form-control" id="company-upi" placeholder="e.g. name@okaxis">
-              </div>
-            </div>
-            <div class="grid-2">
-              <div class="form-group">
-                <label>Bank Name</label>
-                <input type="text" class="form-control" id="company-bank-name" placeholder="Bank name & branch">
-              </div>
-              <div class="form-group">
-                <label>Account No.</label>
-                <input type="text" class="form-control" id="company-account-no" placeholder="Account number">
-              </div>
-            </div>
-            <div class="grid-2">
-              <div class="form-group">
-                <label>IFSC Code</label>
-                <input type="text" class="form-control" id="company-ifsc" placeholder="IFSC code">
-              </div>
-            </div>
-            <button type="button" class="btn btn-primary btn-sm" id="company-save-btn">Save Company Details</button>
           </div>
 
           <div class="card">
@@ -691,6 +652,7 @@ function loadDB(){
     if(parsed.company && parsed.company.bankName===undefined) parsed.company.bankName='';
     if(parsed.company && parsed.company.accountNo===undefined) parsed.company.accountNo='';
     if(parsed.company && parsed.company.ifsc===undefined) parsed.company.ifsc='';
+    if(parsed.company && parsed.company.headerImage===undefined) parsed.company.headerImage='';
     parsed.quotations = (parsed.quotations||[]).map((q,i)=>({
       id: q.id!=null ? q.id : i+1,
       number: q.number || ('QT-' + String(i+1).padStart(5,'0')),
@@ -736,7 +698,7 @@ function loadDB(){
       {gstin:'27ABCDE1234F1Z5', name:'Sharma Traders', address:'MG Road, Pune', phone:'9876543210'},
       {gstin:'29PQRSX5678G1Z2', name:'Gupta Enterprises', address:'Sector 18, Noida', phone:'9988776655'}
     ],
-    company: {name:'Your Company Name', gstin:'', address:'', contact:'', pan:'', upi:'', bankName:'', accountNo:'', ifsc:''},
+    company: {name:'Your Company Name', gstin:'', address:'', contact:'', pan:'', upi:'', bankName:'', accountNo:'', ifsc:'', headerImage:''},
     users: [
       {id:1, username:'admin', password:'admin123', name:'Admin', role:'Administrator'},
       {id:2, username:'ravi', password:'ravi123', name:'Ravi Sharma', role:'Sales Executive'},
@@ -977,30 +939,33 @@ document.getElementById('quote-add-item-btn').addEventListener('click', ()=>{
   renderQuoteDraft();
 });
 function loadCompanyForm(){
-  document.getElementById('company-name').value = db.company.name||'';
-  document.getElementById('company-gstin').value = db.company.gstin||'';
-  document.getElementById('company-address').value = db.company.address||'';
-  document.getElementById('company-contact').value = db.company.contact||'';
-  document.getElementById('company-pan').value = db.company.pan||'';
-  document.getElementById('company-upi').value = db.company.upi||'';
-  document.getElementById('company-bank-name').value = db.company.bankName||'';
-  document.getElementById('company-account-no').value = db.company.accountNo||'';
-  document.getElementById('company-ifsc').value = db.company.ifsc||'';
+  const wrap = document.getElementById('company-header-preview-wrap');
+  const img = document.getElementById('company-header-preview');
+  if(db.company.headerImage){
+    img.src = db.company.headerImage;
+    wrap.style.display = 'block';
+  } else {
+    wrap.style.display = 'none';
+  }
 }
-document.getElementById('company-save-btn').addEventListener('click', ()=>{
-  db.company = {
-    name: document.getElementById('company-name').value.trim() || 'Your Company Name',
-    gstin: document.getElementById('company-gstin').value.trim(),
-    address: document.getElementById('company-address').value.trim(),
-    contact: document.getElementById('company-contact').value.trim(),
-    pan: document.getElementById('company-pan').value.trim(),
-    upi: document.getElementById('company-upi').value.trim(),
-    bankName: document.getElementById('company-bank-name').value.trim(),
-    accountNo: document.getElementById('company-account-no').value.trim(),
-    ifsc: document.getElementById('company-ifsc').value.trim()
+document.getElementById('company-header-upload').addEventListener('change', (e)=>{
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    db.company.headerImage = reader.result;
+    saveDB(db);
+    loadCompanyForm();
+    toast('Header image saved');
   };
+  reader.readAsDataURL(file);
+});
+document.getElementById('company-header-remove-btn').addEventListener('click', ()=>{
+  db.company.headerImage = '';
   saveDB(db);
-  toast('Company details saved');
+  document.getElementById('company-header-upload').value = '';
+  loadCompanyForm();
+  toast('Header image removed');
 });
 
 function renderGstinDatalist(){
@@ -1190,7 +1155,9 @@ function printQuote(id){
     </style></head>
     <body>
       <div class="tag">QUOTATION</div>
-      <div class="doc-header">
+      ${company.headerImage
+        ? `<div class="doc-header" style="display:block;"><img src="${company.headerImage}" style="max-width:100%;max-height:150px;"></div>`
+        : `<div class="doc-header">
         <div>
           <h2>${esc(company.name||'Your Company Name')}</h2>
           <div class="company-meta">
@@ -1199,7 +1166,7 @@ function printQuote(id){
             ${company.gstin?'GSTIN: '+esc(company.gstin)+' &nbsp; ':''}${company.pan?'PAN Number: '+esc(company.pan):''}
           </div>
         </div>
-      </div>
+      </div>`}
       <div class="quote-bar">
         <div><b>Quotation No.:</b> ${esc(q.number||'')}</div>
         ${q.reference?`<div><b>Reference:</b> ${esc(q.reference)}</div>`:''}
