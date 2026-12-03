@@ -255,10 +255,6 @@ tbody tr:hover{background:var(--surface2);}
               <div class="stat-icon">⏳</div>
               <div class="stat-body"><div class="stat-label">Pending</div><div class="stat-value" id="stat-quote-pending">0</div></div>
             </div>
-            <div class="stat-card green">
-              <div class="stat-icon">✅</div>
-              <div class="stat-body"><div class="stat-label">Approved</div><div class="stat-value" id="stat-quote-approved">0</div></div>
-            </div>
             <div class="stat-card red">
               <div class="stat-icon">❌</div>
               <div class="stat-body"><div class="stat-label">Rejected</div><div class="stat-value" id="stat-quote-rejected">0</div></div>
@@ -990,7 +986,6 @@ function renderQuoteSummaryStats(){
   const list = db.quotations||[];
   document.getElementById('stat-quote-total').textContent = list.length;
   document.getElementById('stat-quote-pending').textContent = list.filter(q=>q.status==='pending' && !q.converted).length;
-  document.getElementById('stat-quote-approved').textContent = list.filter(q=>q.status==='approved' && !q.converted).length;
   document.getElementById('stat-quote-rejected').textContent = list.filter(q=>q.status==='rejected' && !q.converted).length;
   document.getElementById('stat-quote-converted').textContent = list.filter(q=>q.converted).length;
 }
