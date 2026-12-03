@@ -137,6 +137,7 @@ tbody tr:hover{background:var(--surface2);}
 .day-report-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;font-weight:700;font-size:15px;}
 .day-report-total{color:var(--success);font-size:18px;font-weight:800;}
 .day-report-card .table-wrap{padding:0 2px 2px;}
+.report-period-btn.active{background:var(--primary);color:#fff;}
 
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;}
 .modal-overlay.active{display:flex;}
@@ -432,7 +433,17 @@ tbody tr:hover{background:var(--surface2);}
           </form>
 
           <div class="card">
-            <div class="card-head"><h3>🧾 Order-wise Daily Report</h3></div>
+            <div class="card-head">
+              <h3>🧾 Order-wise Report</h3>
+              <div class="toolbar">
+                <button type="button" class="btn btn-ghost btn-sm report-period-btn active" data-period="daily" id="report-period-daily-btn">Daily</button>
+                <button type="button" class="btn btn-ghost btn-sm report-period-btn" data-period="monthly" id="report-period-monthly-btn">Monthly</button>
+                <button type="button" class="btn btn-ghost btn-sm report-period-btn" data-period="yearly" id="report-period-yearly-btn">Yearly</button>
+                <select class="form-control" id="report-exec-filter" style="width:200px;">
+                  <option value="all">All Executives</option>
+                </select>
+              </div>
+            </div>
             <div id="daily-orders-report"></div>
           </div>
 
@@ -2090,51 +2101,85 @@ function renderReports(){
   renderDailyOrdersReport();
 }
 
+let reportPeriod = 'daily';
+function periodKeyForDate(dateStr, period){
+  if(period==='monthly') return dateStr.slice(0,7);
+  if(period==='yearly') return dateStr.slice(0,4);
+  return dateStr;
+}
+function periodLabel(key, period){
+  if(period==='monthly'){
+    const [y,m] = key.split('-');
+    return new Date(Number(y), Number(m)-1, 1).toLocaleDateString('en-IN',{year:'numeric', month:'long'});
+  }
+  if(period==='yearly') return key;
+  return new Date(key+'T00:00:00').toLocaleDateString('en-IN',{weekday:'long', year:'numeric', month:'long', day:'numeric'});
+}
 function renderDailyOrdersReport(){
   const wrap = document.getElementById('daily-orders-report');
   if(!wrap) return;
   const admin = isAdmin();
   let orders = (db.quotations||[]).filter(q=>q.converted && q.date);
   if(!admin) orders = orders.filter(q=> q.employee === (currentUser && currentUser.name));
+
+  const execFilter = document.getElementById('report-exec-filter');
+  if(execFilter){
+    const names = [...new Set((db.quotations||[]).filter(q=>q.converted).map(q=>q.employee).filter(Boolean))].sort();
+    const current = execFilter.value || 'all';
+    execFilter.innerHTML = '<option value="all">All Executives</option>' + names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    if(names.includes(current) || current==='all') execFilter.value = current;
+    if(execFilter.value !== 'all') orders = orders.filter(q=> q.employee === execFilter.value);
+  }
+
   if(!orders.length){ wrap.innerHTML = '<div class="empty-row">No orders yet</div>'; return; }
 
-  const byDate = {};
+  const byKey = {};
   orders.forEach(q=>{
-    (byDate[q.date] = byDate[q.date] || []).push(q);
+    const key = periodKeyForDate(q.date, reportPeriod);
+    (byKey[key] = byKey[key] || []).push(q);
   });
-  const dates = Object.keys(byDate).sort().reverse();
+  const keys = Object.keys(byKey).sort().reverse();
 
-  wrap.innerHTML = dates.map(d=>{
-    const dayOrders = byDate[d];
-    let dayTotal = 0, dayBase = 0, dayGst = 0, dayProfit = 0;
-    const rows = dayOrders.map(q=>{
+  wrap.innerHTML = keys.map(key=>{
+    const groupOrders = byKey[key];
+    let groupTotal = 0, groupBase = 0, groupGst = 0, groupProfit = 0;
+    const rows = groupOrders.map(q=>{
       const base = (q.items||[]).reduce((s,it)=> s + Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)), 0);
       const gstAmt = Number(q.total||0) - base;
       const total = Number(q.total||0);
-      dayBase += base; dayGst += gstAmt; dayTotal += total;
+      groupBase += base; groupGst += gstAmt; groupTotal += total;
       let profitCell = '';
       if(admin){
         const profit = calcQuoteProfit(q);
-        dayProfit += profit.profitAmt;
+        groupProfit += profit.profitAmt;
         const pctCls = profit.profitAmt>=0 ? 'ok' : 'out';
         profitCell = `<td>₹${profit.profitAmt.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td><span class="badge ${pctCls}">${profit.profitPct.toFixed(1)}%</span></td>`;
       }
       return `<tr><td>${esc(q.customer||'-')}</td><td>₹${base.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${gstAmt.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${total.toLocaleString('en-IN',{maximumFractionDigits:2})}</td>${profitCell}<td>${esc(q.employee||'-')}</td></tr>`;
     }).join('');
     const profitHeaderCells = admin ? '<th>Profit Amt</th><th>Profit %</th>' : '';
-    const profitTotalCells = admin ? `<td>₹${dayProfit.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>${dayBase>0?((dayProfit/dayBase)*100).toFixed(1):'0.0'}%</td>` : '';
-    const dateLabel = new Date(d+'T00:00:00').toLocaleDateString('en-IN',{weekday:'long', year:'numeric', month:'long', day:'numeric'});
+    const profitTotalCells = admin ? `<td>₹${groupProfit.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>${groupBase>0?((groupProfit/groupBase)*100).toFixed(1):'0.0'}%</td>` : '';
+    const label = periodLabel(key, reportPeriod);
     return `<div class="day-report-card">
-      <div class="day-report-head"><span>${esc(dateLabel)}</span><span class="day-report-total">₹${dayTotal.toLocaleString('en-IN',{maximumFractionDigits:2})}</span></div>
+      <div class="day-report-head"><span>${esc(label)}</span><span class="day-report-total">₹${groupTotal.toLocaleString('en-IN',{maximumFractionDigits:2})}</span></div>
       <div class="table-wrap"><table>
         <thead><tr><th>Customer</th><th>Base Amt</th><th>GST Amt</th><th>Total</th>${profitHeaderCells}<th>Executive</th></tr></thead>
         <tbody>${rows}
-        <tr style="font-weight:bold;"><td>Total</td><td>₹${dayBase.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${dayGst.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${dayTotal.toLocaleString('en-IN',{maximumFractionDigits:2})}</td>${profitTotalCells}<td></td></tr>
+        <tr style="font-weight:bold;"><td>Total</td><td>₹${groupBase.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${groupGst.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${groupTotal.toLocaleString('en-IN',{maximumFractionDigits:2})}</td>${profitTotalCells}<td></td></tr>
         </tbody>
       </table></div>
     </div>`;
   }).join('');
 }
+document.querySelectorAll('.report-period-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    reportPeriod = btn.dataset.period;
+    document.querySelectorAll('.report-period-btn').forEach(b=> b.classList.toggle('active', b===btn));
+    renderDailyOrdersReport();
+  });
+});
+const reportExecFilterEl = document.getElementById('report-exec-filter');
+if(reportExecFilterEl) reportExecFilterEl.addEventListener('change', renderDailyOrdersReport);
 
 document.getElementById('sale-form').addEventListener('submit', e=>{
   e.preventDefault();
