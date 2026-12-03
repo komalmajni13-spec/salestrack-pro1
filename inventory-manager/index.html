@@ -514,6 +514,10 @@ tbody tr:hover{background:var(--surface2);}
                 <label>Overall Discount (%)</label>
                 <input type="number" min="0" max="100" step="0.01" value="0" class="form-control" id="quote-discount">
               </div>
+              <div class="form-group">
+                <label>Transport Charges (₹)</label>
+                <input type="number" min="0" step="0.01" value="0" class="form-control" id="quote-transport">
+              </div>
             </div>
             <div class="form-group">
               <label>Terms &amp; Conditions</label>
@@ -943,12 +947,15 @@ function renderQuoteDraft(){
   ).join('') : '<tr><td colspan="10" class="empty-row">No items added</td></tr>';
   const subtotal = quoteDraftItems.reduce((s,it)=>s+it.total,0);
   const discount = Number(document.getElementById('quote-discount').value)||0;
-  const grand = subtotal * (1 - discount/100);
+  const transport = Number(document.getElementById('quote-transport').value)||0;
+  const grand = subtotal * (1 - discount/100) + transport;
   document.getElementById('quote-draft-total').textContent =
-    (discount>0 ? `Subtotal: ₹${subtotal.toLocaleString('en-IN',{maximumFractionDigits:2})} − ${discount}% = ` : '') +
-    'Grand Total: ₹' + grand.toLocaleString('en-IN',{maximumFractionDigits:2});
+    (discount>0 ? `Subtotal: ₹${subtotal.toLocaleString('en-IN',{maximumFractionDigits:2})} − ${discount}% ` : `Subtotal: ₹${subtotal.toLocaleString('en-IN',{maximumFractionDigits:2})} `) +
+    (transport>0 ? `+ Transport: ₹${transport.toLocaleString('en-IN',{maximumFractionDigits:2})} ` : '') +
+    '= Grand Total: ₹' + grand.toLocaleString('en-IN',{maximumFractionDigits:2});
 }
 document.getElementById('quote-discount').addEventListener('input', renderQuoteDraft);
+document.getElementById('quote-transport').addEventListener('input', renderQuoteDraft);
 function removeQuoteDraftItem(idx){
   quoteDraftItems.splice(idx,1);
   renderQuoteDraft();
@@ -1028,19 +1035,20 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   const date = document.getElementById('quote-date').value || new Date().toISOString().slice(0,10);
   const validityDays = Number(document.getElementById('quote-validity').value)||15;
   const discount = Number(document.getElementById('quote-discount').value)||0;
+  const transport = Number(document.getElementById('quote-transport').value)||0;
   const terms = quoteDraftTerms.filter(t=>t.trim());
   const reference = document.getElementById('quote-reference').value.trim();
   if(!customer){ toast('Enter customer name'); return; }
   if(!quoteDraftItems.length){ toast('Add at least one item'); return; }
   const subtotal = quoteDraftItems.reduce((s,it)=>s+it.total,0);
-  const total = subtotal * (1 - discount/100);
+  const total = subtotal * (1 - discount/100) + transport;
   const validUntil = new Date(date);
   validUntil.setDate(validUntil.getDate() + validityDays);
   const newId = db.quotations.length ? Math.max(...db.quotations.map(q=>q.id))+1 : 1;
   db.quotations.push({
     id:newId, number: nextQuoteNumber(), date, reference,
     validityDays, validUntil: validUntil.toISOString().slice(0,10),
-    customer, gstin, address, discount, terms,
+    customer, gstin, address, discount, transport, terms,
     employee: currentUser ? currentUser.name : 'Unknown',
     items: quoteDraftItems, subtotal, total, status:'pending', converted:false
   });
@@ -1056,6 +1064,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   document.getElementById('quote-customer-address').value = '';
   document.getElementById('gstin-fetch-note').textContent = '';
   document.getElementById('quote-discount').value = 0;
+  document.getElementById('quote-transport').value = 0;
   document.getElementById('quote-reference').value = '';
   quoteDraftTerms = ['Prices valid as per validity period.', 'Goods once sold will not be taken back.'];
   renderQuoteTerms();
@@ -1236,6 +1245,7 @@ function printQuote(id){
         <div class="totals-box">
           <div><span>Subtotal</span><span>₹${subtotal.toLocaleString('en-IN',{maximumFractionDigits:2})}</span></div>
           ${q.discount ? `<div><span>Discount</span><span>${q.discount}%</span></div>` : ''}
+          ${q.transport ? `<div><span>Transport Charges</span><span>₹${Number(q.transport).toLocaleString('en-IN',{maximumFractionDigits:2})}</span></div>` : ''}
           <div class="grand"><span>Total Amount</span><span>₹${grand.toLocaleString('en-IN',{maximumFractionDigits:2})}</span></div>
         </div>
       </div>
