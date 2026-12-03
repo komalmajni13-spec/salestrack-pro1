@@ -891,10 +891,10 @@ function toast(msg){
 /* ---------- LOGIN ---------- */
 let currentUser = null;
 const ROLE_PAGES = {
-  'Administrator': ['dashboard','products','stock','categories','reports','quotations','users'],
-  'Store Manager': ['dashboard','products','stock','categories'],
-  'Sales Executive': ['dashboard','reports','quotations'],
-  'Accountant': ['dashboard','reports','quotations']
+  'Administrator': ['dashboard','products','stock','categories','reports','quotations','proforma','orders','users'],
+  'Store Manager': ['dashboard','products','stock','categories','orders'],
+  'Sales Executive': ['dashboard','reports','quotations','proforma'],
+  'Accountant': ['dashboard','reports','quotations','proforma','orders']
 };
 function applyRolePermissions(role){
   const allowed = ROLE_PAGES[role] || ['dashboard'];
