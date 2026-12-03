@@ -416,6 +416,7 @@ tbody tr:hover{background:var(--surface2);}
 
         <!-- QUOTATIONS -->
         <section class="page" id="page-quotations">
+          <div id="quotations-list-view">
           <div class="card">
             <div class="card-head"><h3>🖼️ Quotation Header Image</h3></div>
             <p class="help-text" style="margin-bottom:10px;">Apne letterhead/banner ki image upload karo — ye quotation print ke top par header ki jagah dikhegi.</p>
@@ -438,11 +439,12 @@ tbody tr:hover{background:var(--surface2);}
               <tbody id="quotations-list-body"></tbody>
             </table></div>
           </div>
+          </div>
 
           <div class="card" id="new-quotation-card" style="display:none;">
             <div class="card-head">
-              <h3>📝 New Quotation</h3>
-              <button type="button" class="btn btn-ghost btn-sm" id="new-quote-cancel-btn">✕ Close</button>
+              <h3>📝 Create New Quotation</h3>
+              <button type="button" class="btn btn-ghost btn-sm" id="new-quote-cancel-btn">← Back to Quotations</button>
             </div>
             <div class="grid-2">
               <div class="form-group">
@@ -1029,17 +1031,21 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   renderQuoteDraft();
   renderQuotations();
   renderEmpQuoteSummary();
-  document.getElementById('new-quotation-card').style.display = 'none';
+  closeNewQuotationPage();
   toast('Quotation saved');
 });
-document.getElementById('create-quote-toggle-btn').addEventListener('click', ()=>{
-  const card = document.getElementById('new-quotation-card');
-  card.style.display = 'block';
-  card.scrollIntoView({behavior:'smooth', block:'start'});
-});
-document.getElementById('new-quote-cancel-btn').addEventListener('click', ()=>{
+function openNewQuotationPage(){
+  document.getElementById('quotations-list-view').style.display = 'none';
+  document.getElementById('new-quotation-card').style.display = 'block';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function closeNewQuotationPage(){
   document.getElementById('new-quotation-card').style.display = 'none';
-});
+  document.getElementById('quotations-list-view').style.display = 'block';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+document.getElementById('create-quote-toggle-btn').addEventListener('click', openNewQuotationPage);
+document.getElementById('new-quote-cancel-btn').addEventListener('click', closeNewQuotationPage);
 function renderQuotations(){
   renderQuoteProductSelect();
   renderGstinDatalist();
