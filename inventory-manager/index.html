@@ -1938,6 +1938,8 @@ function buildDocParts(id, docType){
   ).join('');
   const subtotal = Number(q.subtotal || q.total);
   const grand = Number(q.total);
+  const taxableTotal = (q.items||[]).reduce((s,it)=> s + Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)), 0);
+  const gstTotal = (q.items||[]).reduce((s,it)=> s + Number(it.taxAmt!==undefined?it.taxAmt:(it.total-it.price*it.qty)), 0);
   const bankRows = [
     company.bankAccName ? `<div><b>Name:</b> ${esc(company.bankAccName)}</div>` : '',
     company.ifsc ? `<div><b>IFSC Code:</b> ${esc(company.ifsc)}</div>` : '',
@@ -1980,9 +1982,10 @@ function buildDocParts(id, docType){
       .totals-wrap{display:flex;justify-content:space-between;margin-top:18px;gap:20px;}
       .bank-box{font-size:12px;line-height:1.7;}
       .bank-box .label{font-weight:bold;display:block;margin-bottom:4px;color:#e8732a;letter-spacing:0.5px;}
-      .totals-box{min-width:260px;font-size:13px;}
-      .totals-box div{display:flex;justify-content:space-between;padding:3px 0;}
-      .totals-box .grand{border-top:2px solid #e8732a;margin-top:6px;padding-top:8px;font-weight:bold;font-size:15px;color:#1f3a5e;}
+      .totals-box{min-width:280px;font-size:13px;border-collapse:collapse;margin-top:0;}
+      .totals-box td{border:1px solid #cdd8e4;padding:6px 10px;text-align:right;}
+      .totals-box td:first-child{text-align:left;}
+      .totals-box tr.grand td{font-weight:bold;font-size:15px;color:#1f3a5e;background:#fdf1e7;}
       .words{margin-top:10px;font-size:12px;text-align:right;}
       .doc-footer{margin-top:50px;display:flex;justify-content:space-between;align-items:flex-end;font-size:12px;}
       .signature-box{text-align:right;}
@@ -2041,12 +2044,16 @@ function buildDocParts(id, docType){
           ${bankRows ? `<span class="label">BANK DETAILS</span>${bankRows}` : ''}
           ${qrHtml}
         </div>
-        <div class="totals-box">
-          <div><span>Subtotal</span><span>₹${subtotal.toLocaleString('en-IN',{maximumFractionDigits:2})}</span></div>
-          ${q.discount ? `<div><span>Discount</span><span>${q.discount}%</span></div>` : ''}
-          ${q.transport ? `<div><span>Transport Charges</span><span>₹${Number(q.transport).toLocaleString('en-IN',{maximumFractionDigits:2})}</span></div>` : ''}
-          <div class="grand"><span>Total Amount</span><span>₹${grand.toLocaleString('en-IN',{maximumFractionDigits:2})}</span></div>
-        </div>
+        <table class="totals-box">
+          <tbody>
+            <tr><td>Total Amount before Tax (₹)</td><td>${taxableTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
+            ${q.discount ? `<tr><td>Discount</td><td>${q.discount}%</td></tr>` : ''}
+            ${q.transport ? `<tr><td>Transport Charges (₹)</td><td>${Number(q.transport).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>` : ''}
+            <tr><td>Add GST (₹)</td><td>${gstTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
+            <tr><td>Total (₹)</td><td>${grand.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
+            <tr class="grand"><td>Grand Total (₹)</td><td>${grand.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
+          </tbody>
+        </table>
       </div>
       <div class="words"><b>Total Amount (in words):</b> ${numberToWordsIN(grand)}</div>
       <div class="terms"><b>Terms &amp; Conditions:</b> ${termsHtml}</div>
