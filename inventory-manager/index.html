@@ -490,7 +490,7 @@ tbody tr:hover{background:var(--surface2);}
               </select>
             </div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Quote No.</th><th>PO No.</th><th>Date</th><th>Customer</th><th>Employee</th><th>Items</th><th>Total</th><th>Status</th><th>Profit</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Customer</th><th>Quote No.</th><th>GSTIN</th><th>Issued On</th><th>Valid Till</th><th>Taxable (₹)</th><th>Amount (₹)</th><th>Type</th><th>Executive</th><th>Issued By</th><th>Status</th><th>Invoice Ref.</th><th>Profit</th><th>Actions</th></tr></thead>
               <tbody id="quotations-list-body"></tbody>
             </table></div>
           </div>
@@ -1489,18 +1489,24 @@ function renderQuotationsList(){
   const admin = isAdmin();
   body.innerHTML = list.length ? list.map(q=>{
     const profit = q.converted ? calcQuoteProfit(q) : null;
-    return `<tr><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.poNumber||'-')}</td><td>${esc(q.date)}</td><td>${esc(q.customer)}</td><td>${esc(q.employee)}</td><td>${(q.items||[]).length}</td><td>₹${Number(q.total).toLocaleString('en-IN')}</td>
-      <td>${q.converted ? '<span class="badge ok">Converted to Order</span>' : `<span class="badge ${badgeCls(q.status)}">${q.status}</span>`}</td>
+    const taxable = (q.items||[]).reduce((s,it)=> s + Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)), 0);
+    const statusLabel = q.converted ? '<span class="badge ok">Converted</span>' : (q.status==='rejected' ? '<span class="badge out">Rejected</span>' : '<span class="badge low">Open</span>');
+    return `<tr><td>${esc(q.customer)}</td><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.gstin||'-')}</td><td>${esc(q.date)}</td><td>${esc(q.validUntil||'-')}</td><td>₹${taxable.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(q.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td>
+      <td>${q.converted ? 'Order' : 'Quotation'}</td>
+      <td>${esc(q.employee||'-')}</td>
+      <td>${esc(q.employee||'-')}</td>
+      <td>${statusLabel}</td>
+      <td>${esc(q.piNumber||'-')}</td>
       <td>${admin ? (profit ? `₹${profit.profitAmt.toLocaleString('en-IN',{maximumFractionDigits:2})} (${profit.profitPct.toFixed(1)}%)` : '-') : '—'}</td>
       <td class="row-actions">
         <button class="btn btn-ghost btn-sm" onclick="printQuote(${q.id})">Print</button>
         ${!q.converted ? `<button class="btn btn-ghost btn-sm" onclick="setQuoteStatus(${q.id},'rejected')">Reject</button>` : ''}
         ${!q.converted ? `<button class="btn btn-ghost btn-sm" onclick="setQuoteStatus(${q.id},'pending')">Pending</button>` : ''}
-        ${!q.converted ? `<button class="btn btn-ghost btn-sm" onclick="editQuote(${q.id})">Edit</button>` : ''}
+        ${!q.converted ? `<button class="btn btn-ghost btn-sm" onclick="editQuote(${q.id})">✏️ Edit</button>` : ''}
         ${!q.converted ? `<button class="btn btn-success btn-sm" onclick="convertToOrder(${q.id})">Convert to Order</button>` : ''}
         <button class="btn btn-danger btn-sm" onclick="deleteQuote(${q.id})">Delete</button>
       </td></tr>`;
-  }).join('') : '<tr><td colspan="10" class="empty-row">No quotations yet</td></tr>';
+  }).join('') : '<tr><td colspan="14" class="empty-row">No quotations yet</td></tr>';
 }
 document.getElementById('quote-status-filter').addEventListener('change', renderQuotationsList);
 function renderOrdersList(){
