@@ -224,6 +224,24 @@ tbody tr:hover{background:var(--surface2);}
           </div>
 
           <div class="card">
+            <div class="card-head"><h3>📅 Sales (from Proforma Invoices / Orders)</h3></div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card blue">
+              <div class="stat-icon">📆</div>
+              <div class="stat-body"><div class="stat-label">Today's Sales</div><div class="stat-value" id="stat-sales-daily">₹0</div></div>
+            </div>
+            <div class="stat-card blue">
+              <div class="stat-icon">🗓️</div>
+              <div class="stat-body"><div class="stat-label">This Month's Sales</div><div class="stat-value" id="stat-sales-monthly">₹0</div></div>
+            </div>
+            <div class="stat-card blue">
+              <div class="stat-icon">📊</div>
+              <div class="stat-body"><div class="stat-label">This Year's Sales</div><div class="stat-value" id="stat-sales-yearly">₹0</div></div>
+            </div>
+          </div>
+
+          <div class="card">
             <div class="card-head"><h3>📋 Quotations Summary</h3></div>
           </div>
           <div class="stat-grid">
@@ -595,7 +613,7 @@ tbody tr:hover{background:var(--surface2);}
         <section class="page" id="page-proforma">
           <div class="card">
             <div class="card-head"><h3>🧾 Proforma Invoices</h3></div>
-            <p class="help-text" style="margin-bottom:10px;">Kisi bhi quotation se Proforma Invoice generate karo — pehli baar generate karne par automatic PI number ban jayega.</p>
+            <p class="help-text" style="margin-bottom:10px;">Jab koi quotation "Convert to Order" hoti hai, uska Proforma Invoice yahan automatically ban kar aa jata hai.</p>
             <div class="table-wrap"><table>
               <thead><tr><th>PI No.</th><th>Quote No.</th><th>Date</th><th>Customer</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody id="proforma-list-body"></tbody>
@@ -977,6 +995,23 @@ function renderOrdersProfit(){
   document.getElementById('stat-order-profit-pct').textContent = profitPct.toFixed(1) + '%';
 }
 
+function renderPeriodSales(){
+  const orders = (db.quotations||[]).filter(q=>q.converted && q.date);
+  const now = new Date();
+  const todayStr = now.toISOString().slice(0,10);
+  const monthStr = now.toISOString().slice(0,7);
+  const yearStr = String(now.getFullYear());
+  let daily = 0, monthly = 0, yearly = 0;
+  orders.forEach(q=>{
+    const total = Number(q.total)||0;
+    if(q.date === todayStr) daily += total;
+    if(q.date.slice(0,7) === monthStr) monthly += total;
+    if(q.date.slice(0,4) === yearStr) yearly += total;
+  });
+  document.getElementById('stat-sales-daily').textContent = '₹' + daily.toLocaleString('en-IN',{maximumFractionDigits:2});
+  document.getElementById('stat-sales-monthly').textContent = '₹' + monthly.toLocaleString('en-IN',{maximumFractionDigits:2});
+  document.getElementById('stat-sales-yearly').textContent = '₹' + yearly.toLocaleString('en-IN',{maximumFractionDigits:2});
+}
 function renderQuoteSummaryStats(){
   const list = db.quotations||[];
   document.getElementById('stat-quote-total').textContent = list.length;
@@ -1008,6 +1043,7 @@ function renderDashboard(){
   document.getElementById('stat-out').textContent = out;
 
   renderOrdersProfit();
+  renderPeriodSales();
   renderQuoteSummaryStats();
   renderEmpQuoteSummary();
 
@@ -1413,14 +1449,14 @@ function renderQuotations(){
 }
 function renderProformaList(){
   const body = document.getElementById('proforma-list-body');
-  const list = [...db.quotations].reverse();
+  const list = [...db.quotations].filter(q=>q.converted).reverse();
   body.innerHTML = list.length ? list.map(q=>{
     return `<tr><td>${esc(q.piNumber||'-')}</td><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.date)}</td><td>${esc(q.customer)}</td><td>₹${Number(q.total).toLocaleString('en-IN')}</td>
-      <td>${q.piNumber ? '<span class="badge ok">Generated</span>' : '<span class="badge low">Not Generated</span>'}</td>
+      <td><span class="badge ok">Generated</span></td>
       <td class="row-actions">
-        <button class="btn btn-primary btn-sm" onclick="generateProforma(${q.id})">${q.piNumber ? 'Print' : 'Generate'}</button>
+        <button class="btn btn-primary btn-sm" onclick="generateProforma(${q.id})">Print</button>
       </td></tr>`;
-  }).join('') : '<tr><td colspan="7" class="empty-row">No quotations yet</td></tr>';
+  }).join('') : '<tr><td colspan="7" class="empty-row">Jab koi quotation order me convert hogi, uska Proforma Invoice yahan apne aap aa jayega</td></tr>';
 }
 function calcQuoteProfit(q){
   if(q.profitSnapshot) return q.profitSnapshot;
@@ -1450,7 +1486,6 @@ function renderQuotationsList(){
       <td>${profit ? `₹${profit.profitAmt.toLocaleString('en-IN',{maximumFractionDigits:2})} (${profit.profitPct.toFixed(1)}%)` : '-'}</td>
       <td class="row-actions">
         <button class="btn btn-ghost btn-sm" onclick="printQuote(${q.id})">Print</button>
-        <button class="btn btn-ghost btn-sm" onclick="generateProforma(${q.id})">Proforma</button>
         <button class="btn btn-ghost btn-sm" onclick="setQuoteStatus(${q.id},'rejected')">Reject</button>
         <button class="btn btn-ghost btn-sm" onclick="setQuoteStatus(${q.id},'pending')">Pending</button>
         ${!q.converted ? `<button class="btn btn-ghost btn-sm" onclick="editQuote(${q.id})">Edit</button>` : ''}
@@ -1507,9 +1542,13 @@ function convertToOrder(id){
   q.converted = true;
   q.poNumber = nextPoNumber();
   q.profitSnapshot = calcQuoteProfit(q);
+  if(!q.piNumber){
+    const n = (db.quotations||[]).filter(x=>x.piNumber).length + 1;
+    q.piNumber = 'PI-' + String(n).padStart(5,'0');
+  }
   saveDB(db);
   renderAll();
-  toast(`Converted to order ${q.poNumber}, stock updated`);
+  toast(`Converted to order ${q.poNumber}, Proforma Invoice ${q.piNumber} generated, stock updated`);
 }
 function nextPoNumber(){
   const n = (db.quotations||[]).filter(q=>q.poNumber).length + 1;
