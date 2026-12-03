@@ -475,6 +475,18 @@ tbody tr:hover{background:var(--surface2);}
           </div>
 
           <div class="card">
+            <div class="card-head"><h3>🖼️ Quotation Footer Image</h3></div>
+            <p class="help-text" style="margin-bottom:10px;">Apni footer banner ki image upload karo — ye quotation print ke sabse neeche dikhegi.</p>
+            <input type="file" accept="image/*" class="form-control" id="company-footer-upload">
+            <div id="company-footer-preview-wrap" style="margin-top:12px;display:none;">
+              <img id="company-footer-preview" style="max-width:100%;max-height:140px;border:1px solid var(--border);border-radius:6px;">
+              <div style="margin-top:8px;">
+                <button type="button" class="btn btn-danger btn-sm" id="company-footer-remove-btn">✕ Remove Footer Image</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
             <div class="card-head">
               <h3>📋 All Quotations</h3>
               <button type="button" class="btn btn-primary btn-sm" id="create-quote-toggle-btn">+ Create Quotation</button>
@@ -826,6 +838,7 @@ function loadDB(){
     if(parsed.company && parsed.company.accountNo===undefined) parsed.company.accountNo='';
     if(parsed.company && parsed.company.ifsc===undefined) parsed.company.ifsc='';
     if(parsed.company && parsed.company.headerImage===undefined) parsed.company.headerImage='';
+    if(parsed.company && parsed.company.footerImage===undefined) parsed.company.footerImage='';
     parsed.quotations = (parsed.quotations||[]).map((q,i)=>({
       id: q.id!=null ? q.id : i+1,
       number: q.number || ('QT-' + String(i+1).padStart(5,'0')),
@@ -862,7 +875,7 @@ function loadDB(){
     movements: [],
     sales: [],
     customers: [],
-    company: {name:'Your Company Name', gstin:'', address:'', contact:'', pan:'', upi:'', bankName:'', accountNo:'', ifsc:'', headerImage:''},
+    company: {name:'Your Company Name', gstin:'', address:'', contact:'', pan:'', upi:'', bankName:'', accountNo:'', ifsc:'', headerImage:'', footerImage:''},
     users: [
       {id:1, username:'admin', password:'admin123', name:'Admin', role:'Administrator'},
       {id:2, username:'ravi', password:'ravi123', name:'Ravi Sharma', role:'Sales Executive'},
@@ -1241,6 +1254,14 @@ function loadCompanyForm(){
   } else {
     wrap.style.display = 'none';
   }
+  const fwrap = document.getElementById('company-footer-preview-wrap');
+  const fimg = document.getElementById('company-footer-preview');
+  if(db.company.footerImage){
+    fimg.src = db.company.footerImage;
+    fwrap.style.display = 'block';
+  } else {
+    fwrap.style.display = 'none';
+  }
 }
 document.getElementById('company-header-upload').addEventListener('change', (e)=>{
   const file = e.target.files && e.target.files[0];
@@ -1260,6 +1281,25 @@ document.getElementById('company-header-remove-btn').addEventListener('click', (
   document.getElementById('company-header-upload').value = '';
   loadCompanyForm();
   toast('Header image removed');
+});
+document.getElementById('company-footer-upload').addEventListener('change', (e)=>{
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    db.company.footerImage = reader.result;
+    saveDB(db);
+    loadCompanyForm();
+    toast('Footer image saved');
+  };
+  reader.readAsDataURL(file);
+});
+document.getElementById('company-footer-remove-btn').addEventListener('click', ()=>{
+  db.company.footerImage = '';
+  saveDB(db);
+  document.getElementById('company-footer-upload').value = '';
+  loadCompanyForm();
+  toast('Footer image removed');
 });
 
 function renderGstinDatalist(){
@@ -1717,7 +1757,9 @@ function printDocument(id, docType){
           <div class="signature-line">Authorized Signatory<br>${esc(company.name||'Your Company Name')}</div>
         </div>
       </div>
-      <div class="page-footer-note">${esc(company.name||'Your Company Name')} ${company.contact?'· '+esc(company.contact):''} ${company.gstin?'· GSTIN: '+esc(company.gstin):''}</div>
+      ${company.footerImage
+        ? `<div style="margin-top:30px;"><img src="${company.footerImage}" style="max-width:100%;max-height:120px;"></div>`
+        : `<div class="page-footer-note">${esc(company.name||'Your Company Name')} ${company.contact?'· '+esc(company.contact):''} ${company.gstin?'· GSTIN: '+esc(company.gstin):''}</div>`}
       <script>window.onload = () => window.print();<\/script>
     </body></html>
   `);
