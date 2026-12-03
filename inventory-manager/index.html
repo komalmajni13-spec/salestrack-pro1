@@ -802,14 +802,21 @@ function loadDB(){
   if(raw){
     const parsed = JSON.parse(raw);
     if(!parsed.quotations) parsed.quotations = [];
-    if(parsed.monthlySales==null) parsed.monthlySales = 50000;
-    if(parsed.monthlyPurchase==null) parsed.monthlyPurchase = 45000;
     parsed.products.forEach(p=>{ if(p.gst==null) p.gst = 0; });
     if(!parsed.sales) parsed.sales = [];
-    if(!parsed.customers) parsed.customers = [
-      {gstin:'27ABCDE1234F1Z5', name:'Sharma Traders', address:'MG Road, Pune', phone:'9876543210'},
-      {gstin:'29PQRSX5678G1Z2', name:'Gupta Enterprises', address:'Sector 18, Noida', phone:'9988776655'}
-    ];
+    if(!parsed.customers) parsed.customers = [];
+    if(!parsed.demoCleared){
+      const demoCustomerNames = ['Sharma Traders','Gupta Enterprises'];
+      const demoCustomerGstins = ['27ABCDE1234F1Z5','29PQRSX5678G1Z2'];
+      parsed.customers = (parsed.customers||[]).filter(c=> !(demoCustomerNames.includes(c.name) && demoCustomerGstins.includes(c.gstin)));
+      const demoProductNames = ['A4 Paper Ream','USB Cable','Printer Ink'];
+      const demoProductSkus = ['STN-001','ELE-001','ELE-002'];
+      parsed.products = (parsed.products||[]).filter(p=> !(demoProductNames.includes(p.name) && demoProductSkus.includes(p.sku)));
+      const demoQuoteCustomers = ['Sharma Traders','Gupta Enterprises','City Mart','Verma & Sons','Modern Stationers','Singh Electronics'];
+      const demoQuoteTotals = [12500,8200,4300,9600,15200,6700];
+      parsed.quotations = (parsed.quotations||[]).filter(q=> !((q.items||[]).length===0 && demoQuoteCustomers.includes(q.customer) && demoQuoteTotals.includes(q.total)));
+      parsed.demoCleared = true;
+    }
     if(!parsed.company) parsed.company = {name:'Your Company Name', gstin:'', address:'', contact:'', pan:'', upi:'', bankName:'', accountNo:'', ifsc:''};
     if(parsed.company && parsed.company.pan===undefined) parsed.company.pan='';
     if(parsed.company && parsed.company.upi===undefined) parsed.company.upi='';
@@ -849,19 +856,10 @@ function loadDB(){
   }
   const seed = {
     categories: ['General','Electronics','Stationery'],
-    products: [
-      {id:1,name:'A4 Paper Ream',category:'Stationery',sku:'STN-001',qty:120,min:20,price:280,gst:12},
-      {id:2,name:'USB Cable',category:'Electronics',sku:'ELE-001',qty:8,min:10,price:150,gst:18},
-      {id:3,name:'Printer Ink',category:'Electronics',sku:'ELE-002',qty:0,min:5,price:650,gst:18}
-    ],
+    products: [],
     movements: [],
-    monthlySales: 50000,
-    monthlyPurchase: 45000,
     sales: [],
-    customers: [
-      {gstin:'27ABCDE1234F1Z5', name:'Sharma Traders', address:'MG Road, Pune', phone:'9876543210'},
-      {gstin:'29PQRSX5678G1Z2', name:'Gupta Enterprises', address:'Sector 18, Noida', phone:'9988776655'}
-    ],
+    customers: [],
     company: {name:'Your Company Name', gstin:'', address:'', contact:'', pan:'', upi:'', bankName:'', accountNo:'', ifsc:'', headerImage:''},
     users: [
       {id:1, username:'admin', password:'admin123', name:'Admin', role:'Administrator'},
@@ -875,14 +873,7 @@ function loadDB(){
       {id:9, username:'rahul', password:'rahul123', name:'Rahul Jain', role:'Accountant'},
       {id:10, username:'sunita', password:'sunita123', name:'Sunita Rao', role:'Sales Executive'}
     ],
-    quotations: [
-      {id:1, date:'2026-11-20', customer:'Sharma Traders', employee:'Ravi Sharma', items:[], total:12500, status:'approved'},
-      {id:2, date:'2026-11-25', customer:'Gupta Enterprises', employee:'Ravi Sharma', items:[], total:8200, status:'pending'},
-      {id:3, date:'2026-11-27', customer:'City Mart', employee:'Ravi Sharma', items:[], total:4300, status:'rejected'},
-      {id:4, date:'2026-11-22', customer:'Verma & Sons', employee:'Priya Verma', items:[], total:9600, status:'pending'},
-      {id:5, date:'2026-11-18', customer:'Modern Stationers', employee:'Priya Verma', items:[], total:15200, status:'approved'},
-      {id:6, date:'2026-11-24', customer:'Singh Electronics', employee:'Amit Singh', items:[], total:6700, status:'rejected'}
-    ]
+    quotations: []
   };
   saveDB(seed);
   return seed;
