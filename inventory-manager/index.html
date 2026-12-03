@@ -458,15 +458,20 @@ tbody tr:hover{background:var(--surface2);}
               <div class="sub-section-title">BASIC INFORMATION</div>
               <div class="grid-2">
                 <div class="form-group">
-                  <label>Customer GSTIN</label>
+                  <label>Customer GSTIN (optional)</label>
                   <input type="text" class="form-control" id="quote-gstin" placeholder="e.g. 27ABCDE1234F1Z5" list="customer-gstin-list">
                   <datalist id="customer-gstin-list"></datalist>
                   <div class="help-text" id="gstin-fetch-note" style="text-align:left;"></div>
                 </div>
                 <div class="form-group">
-                  <label>Customer Name</label>
-                  <input type="text" class="form-control" id="quote-customer" placeholder="Customer name">
+                  <label>Customer PAN (agar GST na ho)</label>
+                  <input type="text" class="form-control" id="quote-pan" placeholder="e.g. ABCDE1234F">
                 </div>
+              </div>
+              <div class="form-group">
+                <label>Customer Name</label>
+                <input type="text" class="form-control" id="quote-customer" placeholder="Customer name">
+                <div class="help-text">GST ya PAN na ho to bhi sirf naam daal kar quotation ban sakta hai.</div>
               </div>
             </div>
 
@@ -1060,6 +1065,7 @@ document.getElementById('quote-gstin').addEventListener('change', fetchCustomerB
 document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   const customer = document.getElementById('quote-customer').value.trim();
   const gstin = document.getElementById('quote-gstin').value.trim().toUpperCase();
+  const pan = document.getElementById('quote-pan').value.trim().toUpperCase();
   const address = document.getElementById('quote-customer-address').value.trim();
   const date = document.getElementById('quote-date').value || new Date().toISOString().slice(0,10);
   const validityDays = Number(document.getElementById('quote-validity').value)||15;
@@ -1077,7 +1083,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   db.quotations.push({
     id:newId, number: nextQuoteNumber(), date, reference,
     validityDays, validUntil: validUntil.toISOString().slice(0,10),
-    customer, gstin, address, discount, transport, terms,
+    customer, gstin, pan, address, discount, transport, terms,
     employee: currentUser ? currentUser.name : 'Unknown',
     items: quoteDraftItems, subtotal, total, status:'pending', converted:false
   });
@@ -1090,6 +1096,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   quoteDraftItems = [];
   document.getElementById('quote-customer').value = '';
   document.getElementById('quote-gstin').value = '';
+  document.getElementById('quote-pan').value = '';
   document.getElementById('quote-customer-address').value = '';
   document.getElementById('gstin-fetch-note').textContent = '';
   document.getElementById('quote-discount').value = 0;
@@ -1258,7 +1265,7 @@ function printQuote(id){
           <span class="label">BILL TO</span>
           ${esc(q.customer)}<br>
           ${q.address?esc(q.address)+'<br>':''}
-          ${q.gstin?'GSTIN: '+esc(q.gstin):''}
+          ${q.gstin?'GSTIN: '+esc(q.gstin):(q.pan?'PAN: '+esc(q.pan):'')}
         </div>
         <div>
           <span class="label">SALES EXECUTIVE</span>
