@@ -70,32 +70,43 @@ h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 .nav-icon{font-size:15px;width:20px;text-align:center;}
 .sidebar-footer{margin-top:auto;padding:12px 10px;border-top:1px solid rgba(255,255,255,0.07);}
 .main{flex:1;overflow-y:auto;display:flex;flex-direction:column;}
-.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
-.topbar-title{font-size:16px;font-weight:700;font-family:'Poppins',sans-serif;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:relative;z-index:2;box-shadow:0 1px 2px rgba(15,23,42,0.04);}
+.topbar-title{font-size:16px;font-weight:700;font-family:'Poppins',sans-serif;background:linear-gradient(90deg,#1f3a5e,#e8732a);-webkit-background-clip:text;background-clip:text;color:transparent;}
 .content{padding:20px 24px;flex:1;}
 
 .page{display:none;}.page.active{display:block;}
 
+.dash-welcome{background:linear-gradient(120deg,#1f3a5e 0%,#2c4a6e 55%,#e8732a 130%);border-radius:var(--radius);padding:22px 26px;margin-bottom:18px;color:#fff;position:relative;overflow:hidden;box-shadow:var(--shadow-md);}
+.dash-welcome::after{content:'';position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,0.08);}
+.dash-welcome h2{font-size:19px;font-weight:700;margin-bottom:4px;position:relative;}
+.dash-welcome p{font-size:12.5px;color:rgba(255,255,255,0.82);position:relative;}
+
+.section-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.6px;margin:22px 0 10px;}
+.section-title::before{content:'';width:4px;height:16px;border-radius:2px;background:linear-gradient(180deg,#e8732a,#1f3a5e);}
+
 .stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-bottom:18px;}
-.stat-card{background:var(--surface);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;transition:transform 0.18s,box-shadow 0.18s;border-left:4px solid var(--primary);}
-.stat-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);}
-.stat-card .stat-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:21px;flex-shrink:0;background:rgba(232,115,42,0.1);}
+.stat-card{background:var(--surface);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;transition:transform 0.18s,box-shadow 0.18s;border:1px solid var(--border);border-top:3px solid var(--primary);}
+.stat-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);}
+.stat-card .stat-icon{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;background:linear-gradient(135deg,#f0a469,#e8732a);box-shadow:0 4px 10px rgba(232,115,42,0.3);}
 .stat-card .stat-body{min-width:0;}
 .stat-label{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px;}
-.stat-value{font-size:23px;font-weight:700;font-family:'Poppins',sans-serif;font-variant-numeric:tabular-nums;line-height:1.15;}
+.stat-value{font-size:24px;font-weight:700;font-family:'Poppins',sans-serif;font-variant-numeric:tabular-nums;line-height:1.15;color:var(--primary);}
 .stat-sub{font-size:11px;color:var(--text3);margin-top:2px;}
-.stat-card.green{border-left-color:var(--success);}
+.stat-card.green{border-top-color:var(--success);}
 .stat-card.green .stat-value{color:var(--success);}
-.stat-card.green .stat-icon{background:var(--success-bg);}
-.stat-card.amber{border-left-color:var(--warning);}
+.stat-card.green .stat-icon{background:linear-gradient(135deg,#4ade80,#16a34a);box-shadow:0 4px 10px rgba(22,163,74,0.3);}
+.stat-card.amber{border-top-color:var(--warning);}
 .stat-card.amber .stat-value{color:var(--warning);}
-.stat-card.amber .stat-icon{background:var(--warning-bg);}
-.stat-card.red{border-left-color:var(--danger);}
+.stat-card.amber .stat-icon{background:linear-gradient(135deg,#fbbf24,#d97706);box-shadow:0 4px 10px rgba(217,119,6,0.3);}
+.stat-card.red{border-top-color:var(--danger);}
 .stat-card.red .stat-value{color:var(--danger);}
-.stat-card.red .stat-icon{background:var(--danger-bg);}
+.stat-card.red .stat-icon{background:linear-gradient(135deg,#f87171,#dc2626);box-shadow:0 4px 10px rgba(220,38,38,0.3);}
+.stat-card.blue{border-top-color:#1f3a5e;}
+.stat-card.blue .stat-value{color:#1f3a5e;}
+.stat-card.blue .stat-icon{background:linear-gradient(135deg,#4e7097,#1f3a5e);box-shadow:0 4px 10px rgba(31,58,94,0.3);}
 
-.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;margin-bottom:16px;}
-.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap;}
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;margin-bottom:16px;border:1px solid var(--border);}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--border);}
 .sub-section{background:var(--bg2,#f8fafc);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:16px;}
 .sub-section-title{font-size:13px;font-weight:700;margin-bottom:14px;color:var(--text1);}
 .sub-section-row{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start;}
@@ -109,7 +120,9 @@ h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 
 .table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
 table{width:100%;min-width:560px;border-collapse:collapse;font-size:13px;}
-thead th{text-align:left;padding:10px 12px;color:var(--text2);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:0.4px;border-bottom:2px solid var(--border);white-space:nowrap;}
+thead th{text-align:left;padding:10px 12px;color:#1f3a5e;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:0.4px;border-bottom:2px solid #e8732a;background:var(--surface2);white-space:nowrap;}
+tbody tr{transition:background 0.12s;}
+tbody tr:hover{background:var(--surface2);}
 tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
 tbody tr:hover{background:var(--surface2);}
 .badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;}
@@ -205,11 +218,13 @@ tbody tr:hover{background:var(--surface2);}
 
         <!-- DASHBOARD -->
         <section class="page active" id="page-dashboard">
-          <div id="admin-profit-section">
-          <div class="card">
-            <div class="card-head"><h3>🧮 Orders Profit (Converted Quotations)</h3></div>
-            <p class="help-text">Purchase amount stock se aur sales amount converted orders se automatically fetch hota hai.</p>
+          <div class="dash-welcome">
+            <h2 id="dash-greeting">👋 Welcome back!</h2>
+            <p id="dash-date"></p>
           </div>
+          <div id="admin-profit-section">
+          <div class="section-title">🧮 Orders Profit (Converted Quotations)</div>
+          <p class="help-text" style="margin:-4px 0 10px;">Purchase amount stock se aur sales amount converted orders se automatically fetch hota hai.</p>
           <div class="stat-grid">
             <div class="stat-card blue">
               <div class="stat-icon">🧾</div>
@@ -230,9 +245,7 @@ tbody tr:hover{background:var(--surface2);}
           </div>
           </div>
 
-          <div class="card">
-            <div class="card-head"><h3>📅 Sales (from Proforma Invoices / Orders)</h3></div>
-          </div>
+          <div class="section-title">📅 Sales (from Proforma Invoices / Orders)</div>
           <div class="stat-grid">
             <div class="stat-card blue">
               <div class="stat-icon">📆</div>
@@ -248,11 +261,9 @@ tbody tr:hover{background:var(--surface2);}
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-head"><h3>📋 Quotations Summary</h3></div>
-          </div>
+          <div class="section-title">📋 Quotations Summary</div>
           <div class="stat-grid">
-            <div class="stat-card">
+            <div class="stat-card blue">
               <div class="stat-icon">📄</div>
               <div class="stat-body"><div class="stat-label">Total Quotations</div><div class="stat-value" id="stat-quote-total">0</div></div>
             </div>
@@ -1075,6 +1086,16 @@ function renderAll(){
 }
 
 function renderDashboard(){
+  const greetEl = document.getElementById('dash-greeting');
+  const dateEl = document.getElementById('dash-date');
+  if(greetEl){
+    const hr = new Date().getHours();
+    const greet = hr<12?'Good Morning':hr<17?'Good Afternoon':'Good Evening';
+    greetEl.textContent = `👋 ${greet}, ${esc((currentUser&&currentUser.name)||'Admin')}!`;
+  }
+  if(dateEl){
+    dateEl.textContent = new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  }
   const total = db.products.length;
   const value = db.products.reduce((s,p)=> s + p.qty*Number(p.price)*(1+(Number(p.gst)||0)/100), 0);
   const low = db.products.filter(p=> p.qty>0 && p.qty<=p.min).length;
