@@ -301,7 +301,7 @@ tbody tr:hover{background:var(--surface2);}
               <div class="stat-icon">📦</div>
               <div class="stat-body"><div class="stat-label">Total Products</div><div class="stat-value" id="stat-total">0</div></div>
             </div>
-            <div class="stat-card green">
+            <div class="stat-card green" id="stat-value-card">
               <div class="stat-icon">💰</div>
               <div class="stat-body"><div class="stat-label">Stock Value</div><div class="stat-value" id="stat-value">₹0</div></div>
             </div>
@@ -1013,18 +1013,20 @@ function applyProfitVisibility(){
   const admin = isAdmin();
   const profitSection = document.getElementById('admin-profit-section');
   const empSummarySection = document.getElementById('admin-emp-summary-section');
+  const stockValueCard = document.getElementById('stat-value-card');
   if(profitSection) profitSection.style.display = admin ? 'block' : 'none';
   if(empSummarySection) empSummarySection.style.display = admin ? 'block' : 'none';
+  if(stockValueCard) stockValueCard.style.display = admin ? 'flex' : 'none';
 }
 const ROLE_PAGES = {
   'Administrator': ['dashboard','products','stock','categories','reports','quotations','proforma','orders','users','settings'],
   'Store Manager': ['dashboard','products','stock','categories','orders'],
-  'Sales Executive': ['dashboard','reports','quotations','proforma'],
+  'Sales Executive': ['dashboard','stock','reports','quotations','proforma'],
   'Accountant': ['dashboard','reports','quotations','proforma','orders']
 };
 function applyRolePermissions(role){
   applyProfitVisibility();
-  const allowed = ROLE_PAGES[role] || ['dashboard','reports','quotations','proforma'];
+  const allowed = ROLE_PAGES[role] || ['dashboard','stock','reports','quotations','proforma'];
   document.querySelectorAll('.nav-item').forEach(item=>{
     item.style.display = allowed.includes(item.dataset.page) ? 'flex' : 'none';
   });
