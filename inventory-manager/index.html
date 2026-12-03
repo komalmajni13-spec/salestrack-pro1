@@ -833,15 +833,32 @@ tbody tr:hover{background:var(--surface2);}
           <input type="number" min="0" class="form-control" id="product-qty" required>
         </div>
         <div class="form-group">
-          <label>Min Stock Level</label>
-          <input type="number" min="0" class="form-control" id="product-min" required value="5">
+          <label>Unit</label>
+          <select class="form-control" id="product-unit">
+            <option value="Pcs">Pcs</option>
+            <option value="Pkt">Pkt</option>
+            <option value="Box">Box</option>
+            <option value="Mtr">Mtr</option>
+            <option value="Kg">Kg</option>
+            <option value="Ltr">Ltr</option>
+            <option value="Roll">Roll</option>
+            <option value="Dozen">Dozen</option>
+            <option value="Set">Set</option>
+            <option value="Bag">Bag</option>
+          </select>
         </div>
       </div>
       <div class="grid-2">
         <div class="form-group">
+          <label>Min Stock Level</label>
+          <input type="number" min="0" class="form-control" id="product-min" required value="5">
+        </div>
+        <div class="form-group">
           <label>Purchase Rate per Unit (₹)</label>
           <input type="number" min="0" step="0.01" class="form-control" id="product-price" required>
         </div>
+      </div>
+      <div class="grid-2">
         <div class="form-group">
           <label>GST % (this product)</label>
           <input type="number" min="0" step="0.01" class="form-control" id="product-gst" value="0" required>
@@ -1277,7 +1294,7 @@ function renderQuoteDraft(){
   const body = document.getElementById('quote-draft-body');
   body.innerHTML = quoteDraftItems.length ? quoteDraftItems.map((it,idx)=>
     `<tr><td>${idx+1}</td><td>${esc(it.name)}</td>
-      <td><input type="number" min="1" value="${it.qty}" class="form-control" style="width:70px;" onchange="updateQuoteDraftItem(${idx},'qty',this.value)"></td>
+      <td style="display:flex;align-items:center;gap:4px;"><input type="number" min="1" value="${it.qty}" class="form-control" style="width:70px;" onchange="updateQuoteDraftItem(${idx},'qty',this.value)"><span class="help-text">${esc(it.unit||'Pcs')}</span></td>
       <td><input type="number" min="0" step="0.01" value="${it.price}" class="form-control" style="width:90px;" onchange="updateQuoteDraftItem(${idx},'price',this.value)"></td>
       <td>₹${(it.discount||0).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${it.taxable.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>${it.gst}%</td><td>₹${it.taxAmt.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${it.total.toLocaleString('en-IN',{maximumFractionDigits:2})}</td>
       <td><button type="button" class="btn btn-danger btn-sm" onclick="removeQuoteDraftItem(${idx})">✕</button></td></tr>`
@@ -1329,7 +1346,7 @@ function renderItemPickerList(filter){
   wrap.innerHTML = products.length ? products.map(p=>
     `<div class="item-picker-row" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer;" onclick="pickItemForAdd(${p.id})">
       <div><div style="font-weight:600;">${esc(p.name)}</div><div class="help-text">${p.sku?esc(p.sku):''}</div></div>
-      <div class="help-text">Stock: ${p.qty}</div>
+      <div class="help-text">Stock: ${p.qty} ${esc(p.unit||'Pcs')}</div>
     </div>`
   ).join('') : '<div class="help-text" style="padding:14px;">No products found</div>';
 }
@@ -1379,7 +1396,7 @@ function saveAddItem(){
   const taxable = Math.max(0, rate*qty - discount);
   const taxAmt = taxable * gst/100;
   const total = taxable + taxAmt;
-  quoteDraftItems.push({productId:addItemCurrentProduct.id, name:addItemCurrentProduct.name, qty, price:rate, discount, gst, taxable, taxAmt, total});
+  quoteDraftItems.push({productId:addItemCurrentProduct.id, name:addItemCurrentProduct.name, unit:addItemCurrentProduct.unit||'Pcs', qty, price:rate, discount, gst, taxable, taxAmt, total});
   renderQuoteDraft();
   return true;
 }
@@ -1852,7 +1869,7 @@ function buildDocParts(id, docType){
   const docNo = isProforma ? (q.piNumber || ('PI-' + String(q.id).padStart(5,'0'))) : (q.number||'');
   const company = db.company || {};
   const itemsRows = (q.items||[]).map((it,i)=>
-    `<tr><td>${i+1}</td><td>${esc(it.name)}</td><td>${it.qty}</td><td>₹${Number(it.price).toLocaleString('en-IN')}</td><td>₹${Number(it.discount||0).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>${it.gst}%</td><td>₹${Number(it.taxAmt!==undefined?it.taxAmt:(it.total-it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(it.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>`
+    `<tr><td>${i+1}</td><td>${esc(it.name)}</td><td>${it.qty} ${esc(it.unit||'Pcs')}</td><td>₹${Number(it.price).toLocaleString('en-IN')}</td><td>₹${Number(it.discount||0).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>${it.gst}%</td><td>₹${Number(it.taxAmt!==undefined?it.taxAmt:(it.total-it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(it.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>`
   ).join('');
   const subtotal = Number(q.subtotal || q.total);
   const grand = Number(q.total);
@@ -2038,7 +2055,7 @@ function renderProducts(){
       <td>${esc(p.name)}</td>
       <td>${esc(p.category)}</td>
       <td>${esc(p.sku||'-')}</td>
-      <td>${p.qty}</td>
+      <td>${p.qty} ${esc(p.unit||'Pcs')}</td>
       <td class="purchase-rate-cell">₹${Number(p.price).toLocaleString('en-IN')}</td>
       <td>${gst}%</td>
       <td class="rate-incl-gst-cell">₹${totalRate.toLocaleString('en-IN', {maximumFractionDigits:2})}</td>
@@ -2214,7 +2231,7 @@ function renderStockPage(){
 const productModal = document.getElementById('product-modal');
 document.getElementById('export-excel-btn').addEventListener('click', ()=>{
   const rows = db.products.map(p=>({
-    Name: p.name, Category: p.category, SKU: p.sku||'', Qty: p.qty, MinLevel: p.min,
+    Name: p.name, Category: p.category, SKU: p.sku||'', Qty: p.qty, Unit: p.unit||'Pcs', MinLevel: p.min,
     Price: p.price, GST: p.gst||0, RateInclGST: Number(p.price)*(1+(Number(p.gst)||0)/100)
   }));
   const ws = XLSX.utils.json_to_sheet(rows);
@@ -2245,16 +2262,17 @@ document.getElementById('import-excel-input').addEventListener('change', e=>{
       if(!db.categories.includes(category)) db.categories.push(category);
       const sku = String(r.SKU||r.sku||'').trim();
       const qty = Number(r.Qty||r.qty||0);
+      const unit = String(r.Unit||r.unit||'Pcs').trim() || 'Pcs';
       const min = Number(r.MinLevel||r.min||5);
       const price = Number(r.Price||r.price||0);
       const gst = bulkGst!=null ? bulkGst : Number(r.GST||r.gst||0);
       const existing = db.products.find(p=> p.name.toLowerCase()===name.toLowerCase());
       if(existing){
-        Object.assign(existing, {category, sku, qty, min, price, gst});
+        Object.assign(existing, {category, sku, qty, unit, min, price, gst});
         updated++;
       } else {
         const newId = db.products.length ? Math.max(...db.products.map(p=>p.id))+1 : 1;
-        db.products.push({id:newId, name, category, sku, qty, min, price, gst});
+        db.products.push({id:newId, name, category, sku, qty, unit, min, price, gst});
         added++;
       }
     });
@@ -2273,6 +2291,7 @@ document.getElementById('add-product-btn').addEventListener('click', ()=>{
   document.getElementById('product-id').value = '';
   document.getElementById('product-min').value = 5;
   document.getElementById('product-gst').value = 0;
+  document.getElementById('product-unit').value = 'Pcs';
   renderCategorySelects();
   updateProductTotalPreview();
   productModal.classList.add('active');
@@ -2289,6 +2308,7 @@ function editProduct(id){
   document.getElementById('product-category').value = p.category;
   document.getElementById('product-sku').value = p.sku||'';
   document.getElementById('product-qty').value = p.qty;
+  document.getElementById('product-unit').value = p.unit||'Pcs';
   document.getElementById('product-min').value = p.min;
   document.getElementById('product-price').value = p.price;
   document.getElementById('product-gst').value = p.gst||0;
@@ -2319,6 +2339,7 @@ document.getElementById('product-form').addEventListener('submit', e=>{
     category: document.getElementById('product-category').value,
     sku: document.getElementById('product-sku').value.trim(),
     qty: Number(document.getElementById('product-qty').value),
+    unit: document.getElementById('product-unit').value,
     min: Number(document.getElementById('product-min').value),
     price: Number(document.getElementById('product-price').value),
     gst: Number(document.getElementById('product-gst').value)
