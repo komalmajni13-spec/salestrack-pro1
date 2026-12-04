@@ -46,6 +46,12 @@ h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 #login-screen .btn-full{position:relative;overflow:hidden;}
 #login-screen .btn-full::after{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(120deg,transparent,rgba(255,255,255,0.45),transparent);transform:skewX(-20deg);animation:loginShine 3s ease-in-out infinite;}
 @keyframes loginShine{0%{left:-60%;}50%{left:120%;}100%{left:120%;}}
+.login-card{transition:transform 0.15s ease-out;transform-style:preserve-3d;will-change:transform;}
+.login-card.shake{animation:loginShake 0.45s ease-in-out;}
+@keyframes loginShake{0%,100%{transform:translateX(0);}20%{transform:translateX(-10px);}40%{transform:translateX(9px);}60%{transform:translateX(-6px);}80%{transform:translateX(4px);}}
+.login-field-icon input[type="password"],.login-field-icon input.pwd-as-text{padding-right:38px !important;}
+.login-pwd-toggle{position:absolute;right:12px;top:50%;transform:translateY(calc(-50% + 10px));cursor:pointer;font-size:15px;opacity:0.6;user-select:none;background:none;border:none;}
+.login-pwd-toggle:hover{opacity:1;}
 @keyframes loginBlob{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(40px,30px) scale(1.15);}}
 .login-card{position:relative;z-index:1;background:rgba(255,255,255,0.97);backdrop-filter:blur(10px);border-radius:20px;padding:44px 40px;width:380px;box-shadow:0 20px 60px rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.4);animation:loginCardIn 0.45s ease-out;}
 :root[data-theme="dark"] .login-card{background:rgba(15,35,56,0.92);}
@@ -54,14 +60,15 @@ h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 @keyframes loginPopIn{0%{opacity:0;transform:scale(0.4);}60%{opacity:1;transform:scale(1.08);}100%{opacity:1;transform:scale(1);}}
 .login-pop{opacity:0;animation:loginPopIn 0.55s cubic-bezier(.26,1.4,.4,1) forwards;}
 .login-logo img.login-pop{animation-delay:0.05s;}
-.login-logo h1.login-pop{animation-delay:0.18s;}
+.login-logo h1.login-pop{animation:loginPopIn 0.55s cubic-bezier(.26,1.4,.4,1) 0.18s forwards, loginTitleShift 5s linear 0.18s infinite;}
 .login-logo p.login-pop{animation-delay:0.28s;}
 .login-card form .form-group.login-pop:nth-of-type(1){animation-delay:0.38s;}
 .login-card form .form-group.login-pop:nth-of-type(2){animation-delay:0.48s;}
 .login-card form button.login-pop{animation-delay:0.58s;}
 .login-logo{text-align:center;margin-bottom:28px;}
 .login-logo img{filter:drop-shadow(0 4px 10px rgba(232,115,42,0.3));}
-.login-logo h1{font-size:24px;color:var(--primary);letter-spacing:-0.3px;}
+.login-logo h1{font-size:24px;letter-spacing:-0.3px;background:linear-gradient(90deg,#e8732a,#3a6ea5,#e8732a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;}
+@keyframes loginTitleShift{0%{background-position:0% center;}100%{background-position:200% center;}}
 .login-logo p{color:var(--text2);font-size:12px;margin-top:4px;letter-spacing:0.3px;}
 .login-logo .icon{font-size:40px;margin-bottom:8px;}
 .login-field-icon{position:relative;}
@@ -202,6 +209,7 @@ tbody tr:hover{background:var(--surface2);}
         <label>Password</label>
         <span>🔒</span>
         <input type="password" class="form-control" id="login-pass" autocomplete="current-password" required>
+        <button type="button" class="login-pwd-toggle" id="login-pwd-toggle" tabindex="-1">👁️</button>
       </div>
       <div class="error-msg" id="login-error"></div>
       <button type="submit" class="btn btn-primary btn-full login-pop">Login</button>
@@ -1040,6 +1048,16 @@ tbody tr:hover{background:var(--surface2);}
     p.style.animationDelay = (Math.random()*10)+'s';
     screen.appendChild(p);
   }
+  const card = screen.querySelector('.login-card');
+  if(card){
+    screen.addEventListener('mousemove', e=>{
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left)/r.width - 0.5;
+      const y = (e.clientY - r.top)/r.height - 0.5;
+      card.style.transform = `perspective(900px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`;
+    });
+    screen.addEventListener('mouseleave', ()=>{ card.style.transform = 'perspective(900px) rotateY(0) rotateX(0)'; });
+  }
 })();
 const DB_KEY = 'inv_mgr_data_v1';
 const DEFAULT_HEADER_IMAGE = 'assets/header-logo.jpg';
@@ -1267,7 +1285,19 @@ document.getElementById('login-form').addEventListener('submit', async e=>{
     renderAll();
   } else {
     document.getElementById('login-error').textContent = 'Invalid username or password';
+    const card = document.querySelector('.login-card');
+    if(card){
+      card.classList.remove('shake');
+      void card.offsetWidth;
+      card.classList.add('shake');
+    }
   }
+});
+document.getElementById('login-pwd-toggle').addEventListener('click', ()=>{
+  const inp = document.getElementById('login-pass');
+  const btn = document.getElementById('login-pwd-toggle');
+  if(inp.type === 'password'){ inp.type = 'text'; btn.textContent = '🙈'; }
+  else { inp.type = 'password'; btn.textContent = '👁️'; }
 });
 document.getElementById('logout-btn').addEventListener('click', ()=>{
   document.getElementById('app').style.display = 'none';
