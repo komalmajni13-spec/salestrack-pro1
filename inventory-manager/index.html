@@ -2866,7 +2866,6 @@ function editProduct(id){
   document.getElementById('product-rate-entry-unit').value = 'base';
   document.getElementById('product-unit').value = p.unit||'Pcs';
   document.getElementById('product-min').value = p.min;
-  document.getElementById('product-price').value = p.price;
   document.getElementById('product-gst').value = p.gst||0;
   document.getElementById('product-alt1-unit').value = p.altUnit1||'';
   if(p.altUnit1Size>0 && p.altUnit1Size<1){
@@ -2884,6 +2883,13 @@ function editProduct(id){
     document.getElementById('product-alt2-mode').value = 'multiply';
     document.getElementById('product-alt2-size').value = p.altUnit2Size||'';
   }
+  const candidates = [{which:'base', factor:1}];
+  if(p.altUnit1 && p.altUnit1Size>0) candidates.push({which:'alt1', factor:p.altUnit1Size});
+  if(p.altUnit2 && p.altUnit2Size>0) candidates.push({which:'alt2', factor:p.altUnit2Size});
+  candidates.sort((a,b)=>a.factor-b.factor);
+  const smallest = candidates[0];
+  document.getElementById('product-rate-entry-unit').value = smallest.which;
+  document.getElementById('product-price').value = Number(p.price) * smallest.factor;
   updateProductTotalPreview();
   updateAltUnitPreview(1);
   updateAltUnitPreview(2);
