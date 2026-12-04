@@ -32,12 +32,25 @@
 body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;overflow-x:hidden;}
 h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 
-#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,#1f3a5e 0%,#2c4a6e 55%,#e8732a 100%);}
-.login-card{background:var(--surface);border-radius:16px;padding:40px;width:380px;box-shadow:var(--shadow-lg);}
+#login-screen{position:relative;display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,#0f2338 0%,#1f3a5e 45%,#8a3f14 85%,#e8732a 100%);overflow:hidden;}
+#login-screen::before,#login-screen::after{content:'';position:absolute;border-radius:50%;filter:blur(60px);opacity:0.5;animation:loginBlob 14s ease-in-out infinite;}
+#login-screen::before{width:420px;height:420px;background:#e8732a;top:-120px;left:-120px;}
+#login-screen::after{width:380px;height:380px;background:#3a6ea5;bottom:-140px;right:-100px;animation-delay:-7s;}
+@keyframes loginBlob{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(40px,30px) scale(1.15);}}
+.login-card{position:relative;z-index:1;background:rgba(255,255,255,0.97);backdrop-filter:blur(10px);border-radius:20px;padding:44px 40px;width:380px;box-shadow:0 20px 60px rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.4);animation:loginCardIn 0.5s ease-out;}
+:root[data-theme="dark"] .login-card{background:rgba(15,35,56,0.92);}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .login-card{background:rgba(15,35,56,0.92);}}
+@keyframes loginCardIn{from{opacity:0;transform:translateY(16px) scale(0.98);}to{opacity:1;transform:translateY(0) scale(1);}}
 .login-logo{text-align:center;margin-bottom:28px;}
-.login-logo h1{font-size:22px;color:var(--primary);}
-.login-logo p{color:var(--text2);font-size:12px;margin-top:4px;}
+.login-logo img{filter:drop-shadow(0 4px 10px rgba(232,115,42,0.3));}
+.login-logo h1{font-size:24px;color:var(--primary);letter-spacing:-0.3px;}
+.login-logo p{color:var(--text2);font-size:12px;margin-top:4px;letter-spacing:0.3px;}
 .login-logo .icon{font-size:40px;margin-bottom:8px;}
+.login-field-icon{position:relative;}
+.login-field-icon span{position:absolute;left:13px;top:50%;transform:translateY(calc(-50% + 10px));font-size:15px;opacity:0.55;pointer-events:none;}
+.login-field-icon input{padding-left:38px !important;}
+#login-screen .btn-full{margin-top:6px;box-shadow:0 8px 20px rgba(232,115,42,0.35);transition:transform 0.15s, box-shadow 0.15s;}
+#login-screen .btn-full:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(232,115,42,0.45);}
 
 .form-group{margin-bottom:14px;}
 .form-group label{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.5px;}
@@ -162,12 +175,14 @@ tbody tr:hover{background:var(--surface2);}
       <p>Admin Dashboard Login</p>
     </div>
     <form id="login-form">
-      <div class="form-group">
+      <div class="form-group login-field-icon">
         <label>Username</label>
+        <span>👤</span>
         <input type="text" class="form-control" id="login-user" autocomplete="username" required>
       </div>
-      <div class="form-group">
+      <div class="form-group login-field-icon">
         <label>Password</label>
+        <span>🔒</span>
         <input type="password" class="form-control" id="login-pass" autocomplete="current-password" required>
       </div>
       <div class="error-msg" id="login-error"></div>
