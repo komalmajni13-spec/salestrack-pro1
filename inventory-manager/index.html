@@ -2693,7 +2693,7 @@ function renderStockPage(){
 const productModal = document.getElementById('product-modal');
 document.getElementById('export-excel-btn').addEventListener('click', ()=>{
   const rows = db.products.map(p=>({
-    Name: p.name, Category: p.category, SKU: p.sku||'', Qty: p.qty, Unit: p.unit||'Pcs', MinLevel: p.min,
+    Name: p.name, Category: p.category, SKU: p.sku||'', Qty: p.qty, QtyEnteredIn: 'base', Unit: p.unit||'Pcs', MinLevel: p.min,
     Price: p.price, GST: p.gst||0, RateInclGST: Number(p.price)*(1+(Number(p.gst)||0)/100),
     AltUnit1: p.altUnit1||'', AltUnit1Size: p.altUnit1Size||'', AltUnit2: p.altUnit2||'', AltUnit2Size: p.altUnit2Size||''
   }));
@@ -2706,9 +2706,9 @@ document.getElementById('export-excel-btn').addEventListener('click', ()=>{
 
 document.getElementById('sample-excel-btn').addEventListener('click', ()=>{
   const sampleRows = [
-    {Name:'4mm Cable Clip', Category:'General', SKU:'CP4', Qty:500, Unit:'Pkt', MinLevel:50, Price:7.25, GST:18, AltUnit1:'Bag', AltUnit1Size:100, AltUnit2:'Pcs', AltUnit2Size:0.01},
-    {Name:'PVC Pipe 1 inch', Category:'UPVC/CPVC', SKU:'PVC1', Qty:200, Unit:'Mtr', MinLevel:20, Price:35, GST:18, AltUnit1:'', AltUnit1Size:'', AltUnit2:'', AltUnit2Size:''},
-    {Name:'HDPE Granules', Category:'MDPE/HDPE', SKU:'HD-50', Qty:100, Unit:'Kg', MinLevel:10, Price:85, GST:18, AltUnit1:'', AltUnit1Size:'', AltUnit2:'', AltUnit2Size:''}
+    {Name:'4mm Cable Clip', Category:'General', SKU:'CP4', Qty:19, QtyEnteredIn:'alt1', Unit:'Pkt', MinLevel:50, Price:7.25, GST:18, AltUnit1:'Bag', AltUnit1Size:800, AltUnit2:'', AltUnit2Size:''},
+    {Name:'PVC Pipe 1 inch', Category:'UPVC/CPVC', SKU:'PVC1', Qty:200, QtyEnteredIn:'base', Unit:'Mtr', MinLevel:20, Price:35, GST:18, AltUnit1:'', AltUnit1Size:'', AltUnit2:'', AltUnit2Size:''},
+    {Name:'HDPE Granules', Category:'MDPE/HDPE', SKU:'HD-50', Qty:100, QtyEnteredIn:'base', Unit:'Kg', MinLevel:10, Price:85, GST:18, AltUnit1:'', AltUnit1Size:'', AltUnit2:'', AltUnit2Size:''}
   ];
   const ws = XLSX.utils.json_to_sheet(sampleRows);
   const wb = XLSX.utils.book_new();
@@ -2737,7 +2737,7 @@ document.getElementById('import-excel-input').addEventListener('change', e=>{
       const category = String(r.Category||r.category||db.categories[0]||'General').trim();
       if(!db.categories.includes(category)) db.categories.push(category);
       const sku = String(r.SKU||r.sku||'').trim();
-      const qty = Number(r.Qty||r.qty||0);
+      const rawQty = Number(r.Qty||r.qty||0);
       const unit = String(r.Unit||r.unit||'Pcs').trim() || 'Pcs';
       const min = Number(r.MinLevel||r.min||5);
       const price = Number(r.Price||r.price||0);
@@ -2746,6 +2746,9 @@ document.getElementById('import-excel-input').addEventListener('change', e=>{
       const altUnit1Size = Number(r.AltUnit1Size||r.altUnit1Size||0) || 0;
       const altUnit2 = String(r.AltUnit2||r.altUnit2||'').trim();
       const altUnit2Size = Number(r.AltUnit2Size||r.altUnit2Size||0) || 0;
+      const qtyEnteredIn = String(r.QtyEnteredIn||r.qtyEnteredIn||'base').trim().toLowerCase();
+      const qtyFactor = qtyEnteredIn==='alt1' ? (altUnit1Size||1) : (qtyEnteredIn==='alt2' ? (altUnit2Size||1) : 1);
+      const qty = rawQty * qtyFactor;
       const existing = db.products.find(p=> p.name.toLowerCase()===name.toLowerCase());
       if(existing){
         Object.assign(existing, {category, sku, qty, unit, min, price, gst, altUnit1, altUnit1Size, altUnit2, altUnit2Size});
