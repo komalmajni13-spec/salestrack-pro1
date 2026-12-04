@@ -1359,7 +1359,7 @@ function renderQuoteDraft(){
   const body = document.getElementById('quote-draft-body');
   body.innerHTML = quoteDraftItems.length ? quoteDraftItems.map((it,idx)=>{
     const convNote = itemUnitEquivalentText(it);
-    return `<tr><td>${idx+1}</td><td>${esc(it.name)}${convNote?`<br><span class="help-text" style="font-size:10px;white-space:nowrap;">${convNote}</span>`:''}</td>
+    return `<tr><td>${idx+1}</td><td>${esc(it.name)}${convNote?`<br><span class="help-text" style="font-size:10px;">${convNote}</span>`:''}</td>
       <td style="display:flex;align-items:center;gap:4px;"><input type="number" min="0.01" step="0.01" value="${it.qty}" class="form-control" style="width:70px;" onchange="updateQuoteDraftItem(${idx},'qty',this.value)"><span class="help-text">${esc(it.unit||'Pcs')}</span></td>
       <td><input type="number" min="0" step="0.01" value="${it.price}" class="form-control" style="width:90px;" onchange="updateQuoteDraftItem(${idx},'price',this.value)"></td>
       <td>₹${(it.discount||0).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${it.taxable.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>${it.gst}%</td><td>₹${it.taxAmt.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${it.total.toLocaleString('en-IN',{maximumFractionDigits:2})}</td>
@@ -1444,9 +1444,9 @@ function itemUnitEquivalentText(it){
   if(opts.length<2) return '';
   const parts = opts.filter(o=>o.unit!==it.unit).map(o=>{
     const v = it.qtyBase/o.factor;
-    return `${v.toLocaleString('en-IN',{maximumFractionDigits:2})} ${esc(o.unit)}`;
+    return `=&nbsp;${v.toLocaleString('en-IN',{maximumFractionDigits:2})}&nbsp;${esc(o.unit)}`;
   });
-  return '= ' + parts.join(' = ');
+  return parts.join(' ');
 }
 function pickItemForAdd(productId){
   const p = db.products.find(x=>x.id===productId);
@@ -2027,7 +2027,7 @@ function buildDocParts(id, docType){
   const company = db.company || {};
   const itemsRows = (q.items||[]).map((it,i)=>{
     const convNote = itemUnitEquivalentText(it);
-    return `<tr><td>${i+1}</td><td>${esc(it.name)}</td><td>${it.qty} ${esc(it.unit||'Pcs')}${convNote?`<br><span style="font-size:9px;color:#94a3b8;white-space:nowrap;">${convNote}</span>`:''}</td><td>₹${Number(it.price).toLocaleString('en-IN')}</td><td>₹${Number(it.discount||0).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>${it.gst}%</td><td>₹${Number(it.taxAmt!==undefined?it.taxAmt:(it.total-it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(it.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>`;
+    return `<tr><td>${i+1}</td><td>${esc(it.name)}</td><td>${it.qty} ${esc(it.unit||'Pcs')}${convNote?`<br><span style="font-size:9px;color:#94a3b8;">${convNote}</span>`:''}</td><td>₹${Number(it.price).toLocaleString('en-IN')}</td><td>₹${Number(it.discount||0).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>${it.gst}%</td><td>₹${Number(it.taxAmt!==undefined?it.taxAmt:(it.total-it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(it.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>`;
   }).join('');
   const subtotal = Number(q.subtotal || q.total);
   const grand = Number(q.total);
