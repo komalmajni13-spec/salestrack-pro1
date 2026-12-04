@@ -172,7 +172,6 @@ tbody tr:hover{background:var(--surface2);}
       </div>
       <div class="error-msg" id="login-error"></div>
       <button type="submit" class="btn btn-primary btn-full">Login</button>
-      <p class="help-text"><a href="#" id="reset-demo-link" style="color:var(--primary);">Reset demo data / fix login issue</a></p>
     </form>
   </div>
 </div>
@@ -1197,13 +1196,6 @@ function applyRolePermissions(role){
     document.getElementById('page-title').textContent = 'Dashboard';
   }
 }
-document.getElementById('reset-demo-link').addEventListener('click', async e=>{
-  e.preventDefault();
-  if(!confirm('This will erase ALL saved data for EVERYONE (all devices/browsers, since data is now cloud-synced) and restore default demo data (including admin/admin123). Continue?')) return;
-  try{ if(sbClient) await sbClient.from('app_state').delete().eq('id','main'); }catch(err){ console.warn('Cloud reset failed:', err); }
-  localStorage.removeItem(DB_KEY);
-  location.reload();
-});
 document.getElementById('login-form').addEventListener('submit', async e=>{
   e.preventDefault();
   const u = document.getElementById('login-user').value.trim();
