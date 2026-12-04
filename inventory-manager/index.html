@@ -2090,6 +2090,7 @@ function shareQuoteWhatsApp(id){
   if(!q) return;
   const company = db.company || {};
   const docNo = q.number || ('QT-'+String(q.id).padStart(5,'0'));
+  const docType = q.converted ? 'order' : 'quotation';
   const lines = [
     `*${company.name||'Kalpataru Polyplast'}*`,
     `${q.converted ? 'Order' : 'Quotation'}: ${docNo}`,
@@ -2102,8 +2103,48 @@ function shareQuoteWhatsApp(id){
   ].filter(Boolean).join('\n');
   const mobile = (q.customerMobile||'').replace(/\D/g,'');
   const phone = mobile ? (mobile.length===10 ? '91'+mobile : mobile) : '';
-  const url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(lines);
-  window.open(url, '_blank');
+
+  if(typeof html2pdf === 'undefined'){ toast('PDF library load ho rahi hai, thodi der me try karo'); return; }
+  const parts = buildDocParts(id, docType);
+  if(!parts) return;
+  const customerName = (q.customer||'').trim().replace(/[\\/:*?"<>|]/g,'');
+  const fileBase = [parts.docNo || docNo, customerName].filter(Boolean).join(' - ');
+  const wrap = document.createElement('div');
+  wrap.style.position = 'fixed';
+  wrap.style.left = '-99999px';
+  wrap.style.top = '0';
+  wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__wa_pdf_doc_root">${parts.bodyHtml}</div>`;
+  document.body.appendChild(wrap);
+  const target = wrap.querySelector('#__wa_pdf_doc_root');
+  toast('PDF taiyar ho raha hai...');
+  html2pdf().set({
+    margin: 10,
+    filename: fileBase + '.pdf',
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  }).from(target).outputPdf('blob').then(blob=>{
+    document.body.removeChild(wrap);
+    const file = new File([blob], fileBase + '.pdf', { type: 'application/pdf' });
+    if(navigator.canShare && navigator.canShare({ files: [file] })){
+      navigator.share({ files: [file], title: docNo, text: lines }).catch(()=>{});
+    } else {
+      const dlUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = dlUrl;
+      a.download = fileBase + '.pdf';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(()=> URL.revokeObjectURL(dlUrl), 10000);
+      toast('PDF download ho gaya — WhatsApp me manually attach kar dena');
+      const url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(lines);
+      window.open(url, '_blank');
+    }
+  }).catch(()=>{
+    document.body.removeChild(wrap);
+    toast('PDF banane me dikkat aayi');
+  });
 }
 function renderOrdersList(){
   const body = document.getElementById('orders-list-body');
