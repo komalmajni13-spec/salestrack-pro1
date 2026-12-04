@@ -890,25 +890,25 @@ tbody tr:hover{background:var(--surface2);}
       </div>
       <div class="help-text" id="product-total-preview" style="text-align:left;margin-top:-8px;margin-bottom:14px;"></div>
       <div class="sub-section-title" style="margin-top:4px;">PACK / CASE CONVERSION (OPTIONAL)</div>
-      <div class="help-text" style="margin-bottom:8px;">Stock hamesha base unit (jaise Pcs) me count hoti hai. Agar ye product pack/bag me aata hai, to yaha size bharein — quotation me pack/bag qty daalne par stock khud-ba-khud base unit me minus hogi.</div>
+      <div class="help-text" style="margin-bottom:8px;">Stock hamesha base unit (jaise Pcs) me count hoti hai. Dono niche wale alternate unit ek doosre se independent hain — sirf ek bharein (jaise sirf Bag) ya dono, jo bhi is product pe lagu ho. Size hamesha base unit (Pcs) ke hisab se bharein.</div>
       <div class="grid-2">
         <div class="form-group">
-          <label>Pack Unit Name (e.g. Pkt)</label>
+          <label>Alternate Unit 1 Name (e.g. Pkt)</label>
           <input type="text" class="form-control" id="product-alt1-unit" placeholder="e.g. Pkt">
         </div>
         <div class="form-group">
-          <label id="product-alt1-size-label">Pcs per Pack</label>
+          <label id="product-alt1-size-label">Base Pcs per Unit 1</label>
           <input type="number" min="0" step="0.01" class="form-control" id="product-alt1-size" placeholder="e.g. 100">
         </div>
       </div>
       <div class="grid-2">
         <div class="form-group">
-          <label>Case Unit Name (e.g. Bag)</label>
+          <label>Alternate Unit 2 Name (e.g. Bag)</label>
           <input type="text" class="form-control" id="product-alt2-unit" placeholder="e.g. Bag">
         </div>
         <div class="form-group">
-          <label id="product-alt2-size-label">Packs per Case</label>
-          <input type="number" min="0" step="0.01" class="form-control" id="product-alt2-size" placeholder="e.g. 20">
+          <label id="product-alt2-size-label">Base Pcs per Unit 2</label>
+          <input type="number" min="0" step="0.01" class="form-control" id="product-alt2-size" placeholder="e.g. 2000">
         </div>
       </div>
       <div class="modal-actions">
@@ -1428,8 +1428,8 @@ document.getElementById('item-picker-close-btn').addEventListener('click', close
 function unitOptionsFor(p){
   const opts = [{unit: p.unit||'Pcs', factor:1}];
   if(p.altUnit1 && p.altUnit1Size>0) opts.push({unit:p.altUnit1, factor:p.altUnit1Size});
-  if(p.altUnit2 && p.altUnit2Size>0) opts.push({unit:p.altUnit2, factor:(p.altUnit1Size||1)*p.altUnit2Size});
-  return opts;
+  if(p.altUnit2 && p.altUnit2Size>0) opts.push({unit:p.altUnit2, factor:p.altUnit2Size});
+  return opts.sort((a,b)=>a.factor-b.factor);
 }
 function stockDisplayText(p){
   const opts = unitOptionsFor(p);
