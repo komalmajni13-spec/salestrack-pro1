@@ -2140,8 +2140,8 @@ function buildDocParts(id, docType){
       .totals-box tr.grand td{font-weight:bold;font-size:11px;color:#1f3a5e;background:#fdf1e7;}
       .words{margin-top:10px;font-size:12px;text-align:right;}
       .doc-footer{margin-top:50px;display:flex;justify-content:space-between;align-items:flex-end;font-size:12px;}
-      .signature-box{text-align:right;}
-      .signature-line{margin-top:40px;border-top:1px solid #1f3a5e;padding-top:4px;width:200px;text-align:center;}
+      .signature-box{text-align:center;width:260px;}
+      .signature-line{margin-top:10px;border-top:1px solid #1f3a5e;padding-top:4px;width:200px;margin-left:auto;margin-right:auto;text-align:center;}
       .page-footer-note{margin-top:30px;border-top:1px solid #cdd8e4;padding-top:8px;font-size:11px;color:#94a3b8;text-align:center;}
   `;
 
@@ -2213,7 +2213,7 @@ function buildDocParts(id, docType){
       <div class="doc-footer">
         <div>This is a system-generated ${isProforma?'proforma invoice':'quotation'}.</div>
         <div class="signature-box">
-          ${company.signatureImage ? `<img src="${company.signatureImage}" style="max-width:160px;max-height:90px;">` : ''}
+          ${company.signatureImage ? `<img src="${company.signatureImage}" style="display:block;margin:0 auto;max-width:260px;max-height:150px;">` : ''}
           <div class="signature-line">Authorized Signatory<br>${esc(company.name||'Your Company Name')}</div>
         </div>
       </div>
