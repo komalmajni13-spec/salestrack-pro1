@@ -2200,6 +2200,10 @@ function downloadDocumentPDF(id, docType){
   const parts = buildDocParts(id, docType);
   if(!parts) return;
   if(typeof html2pdf === 'undefined'){ toast('PDF library load ho rahi hai, thodi der me try karo'); return; }
+  const q = db.quotations.find(x=>x.id===id);
+  const customerName = (q && q.customer) ? String(q.customer).trim() : '';
+  const safeCustomerName = customerName.replace(/[\\/:*?"<>|]/g,'').trim();
+  const fileBase = [parts.docNo || 'document', safeCustomerName].filter(Boolean).join(' - ');
   const wrap = document.createElement('div');
   wrap.style.position = 'fixed';
   wrap.style.left = '-99999px';
@@ -2210,7 +2214,7 @@ function downloadDocumentPDF(id, docType){
   toast('PDF taiyar ho raha hai...');
   html2pdf().set({
     margin: 10,
-    filename: (parts.docNo || 'document') + '.pdf',
+    filename: fileBase + '.pdf',
     image: { type: 'jpeg', quality: 0.98 },
     html2canvas: { scale: 2, useCORS: true },
     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
