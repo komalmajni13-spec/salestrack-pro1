@@ -2126,9 +2126,7 @@ function shareQuoteWhatsApp(id){
   }).from(target).outputPdf('blob').then(blob=>{
     document.body.removeChild(wrap);
     const file = new File([blob], fileBase + '.pdf', { type: 'application/pdf' });
-    if(navigator.canShare && navigator.canShare({ files: [file] })){
-      navigator.share({ files: [file], title: docNo, text: lines }).catch(()=>{});
-    } else {
+    const downloadAndOpenWhatsapp = ()=>{
       const dlUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = dlUrl;
@@ -2140,6 +2138,17 @@ function shareQuoteWhatsApp(id){
       toast('PDF download ho gaya — WhatsApp me manually attach kar dena');
       const url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(lines);
       window.open(url, '_blank');
+    };
+    if(navigator.canShare && navigator.canShare({ files: [file] })){
+      toast('PDF taiyar — WhatsApp share khul raha hai...');
+      navigator.share({ files: [file], title: docNo, text: lines }).then(()=>{
+        toast('✔ Shared');
+      }).catch(err=>{
+        if(err && err.name==='AbortError') return;
+        downloadAndOpenWhatsapp();
+      });
+    } else {
+      downloadAndOpenWhatsapp();
     }
   }).catch(()=>{
     document.body.removeChild(wrap);
