@@ -647,11 +647,39 @@ tbody tr:hover{background:var(--surface2);}
               <input type="text" class="form-control" id="customer-search" placeholder="Search customer..." style="width:220px;">
             </div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Name</th><th>Mobile</th><th>GSTIN</th><th>Address</th><th>Total Quotations</th><th>Total Orders</th><th>Total Amount (₹)</th></tr></thead>
+              <thead><tr><th>Name</th><th>Mobile</th><th>GSTIN</th><th>Address</th><th>Total Quotations</th><th>Total Orders</th><th>Total Amount (₹)</th><th>Actions</th></tr></thead>
               <tbody id="customers-body"></tbody>
             </table></div>
           </div>
         </section>
+
+        <!-- CUSTOMER SPECIAL RATES MODAL -->
+        <div class="modal-overlay" id="customer-rates-modal">
+          <div class="modal" style="max-width:600px;">
+            <div class="modal-head">
+              <h3>💰 Special Rates — <span id="customer-rates-name"></span></h3>
+              <button class="modal-close" id="customer-rates-close-btn">✕</button>
+            </div>
+            <div class="modal-body">
+              <p class="help-text" style="margin-bottom:10px;">Is customer ke liye kisi product ka alag rate set karo. Quotation banate waqt yeh customer select hone par yeh rate automatically aa jayega.</p>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label>Product</label>
+                  <select class="form-control" id="customer-rate-product"></select>
+                </div>
+                <div class="form-group">
+                  <label>Special Rate (₹, excl. GST)</label>
+                  <input type="number" min="0" step="0.01" class="form-control" id="customer-rate-value" placeholder="e.g. 7.00">
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="customer-rate-add-btn">+ Add / Update Rate</button>
+              <div class="table-wrap" style="margin-top:14px;"><table>
+                <thead><tr><th>Product</th><th>Normal Rate</th><th>Special Rate</th><th>Actions</th></tr></thead>
+                <tbody id="customer-rates-body"></tbody>
+              </table></div>
+            </div>
+          </div>
+        </div>
 
         <!-- USERS -->
         <section class="page" id="page-users">
@@ -1290,10 +1318,59 @@ function renderCustomers(){
     const related = quotes.filter(q=> q.customer===c.name);
     const orders = related.filter(q=>q.converted);
     const totalAmt = orders.reduce((s,q)=> s + Number(q.total||0), 0);
-    return `<tr><td>${esc(c.name)}</td><td>${esc(c.phone||'-')}</td><td>${esc(c.gstin||'-')}</td><td>${esc(c.address||'-')}</td><td>${related.length}</td><td>${orders.length}</td><td>₹${totalAmt.toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>`;
-  }).join('') : '<tr><td colspan="7" class="empty-row">No customers yet</td></tr>';
+    return `<tr><td>${esc(c.name)}</td><td>${esc(c.phone||'-')}</td><td>${esc(c.gstin||'-')}</td><td>${esc(c.address||'-')}</td><td>${related.length}</td><td>${orders.length}</td><td>₹${totalAmt.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td><button type="button" class="btn btn-outline btn-sm" onclick="openCustomerRates('${esc(c.name).replace(/'/g,"\\'")}')">💰 Special Rates</button></td></tr>`;
+  }).join('') : '<tr><td colspan="8" class="empty-row">No customers yet</td></tr>';
 }
 document.getElementById('customer-search').addEventListener('input', renderCustomers);
+
+let currentRatesCustomerName = null;
+function openCustomerRates(name){
+  currentRatesCustomerName = name;
+  const customer = (db.customers||[]).find(c=>c.name===name);
+  if(!customer) return;
+  document.getElementById('customer-rates-name').textContent = customer.name;
+  const sel = document.getElementById('customer-rate-product');
+  sel.innerHTML = db.products.map(p=>`<option value="${p.id}">${esc(p.name)} (₹${Number(p.price).toLocaleString('en-IN')})</option>`).join('');
+  document.getElementById('customer-rate-value').value = '';
+  renderCustomerRatesTable();
+  document.getElementById('customer-rates-modal').classList.add('active');
+}
+document.getElementById('customer-rates-close-btn').addEventListener('click', ()=>{
+  document.getElementById('customer-rates-modal').classList.remove('active');
+});
+function renderCustomerRatesTable(){
+  const customer = (db.customers||[]).find(c=>c.name===currentRatesCustomerName);
+  const body = document.getElementById('customer-rates-body');
+  if(!customer){ body.innerHTML=''; return; }
+  const rates = customer.customPrices||[];
+  body.innerHTML = rates.length ? rates.map(r=>{
+    const p = db.products.find(x=>x.id===r.productId);
+    if(!p) return '';
+    return `<tr><td>${esc(p.name)}</td><td>₹${Number(p.price).toLocaleString('en-IN')}</td><td>₹${Number(r.price).toLocaleString('en-IN')}</td><td><button type="button" class="btn btn-danger btn-sm" onclick="removeCustomerRate(${r.productId})">✕ Remove</button></td></tr>`;
+  }).join('') : '<tr><td colspan="4" class="empty-row">Koi special rate set nahi hai</td></tr>';
+}
+document.getElementById('customer-rate-add-btn').addEventListener('click', ()=>{
+  const customer = (db.customers||[]).find(c=>c.name===currentRatesCustomerName);
+  if(!customer) return;
+  const productId = Number(document.getElementById('customer-rate-product').value);
+  const price = Number(document.getElementById('customer-rate-value').value);
+  if(!productId || !(price>0)){ toast('Product aur valid rate daalo'); return; }
+  customer.customPrices = customer.customPrices || [];
+  const existing = customer.customPrices.find(r=>r.productId===productId);
+  if(existing) existing.price = price;
+  else customer.customPrices.push({productId, price});
+  saveDB(db);
+  document.getElementById('customer-rate-value').value = '';
+  renderCustomerRatesTable();
+  toast('Special rate saved');
+});
+function removeCustomerRate(productId){
+  const customer = (db.customers||[]).find(c=>c.name===currentRatesCustomerName);
+  if(!customer) return;
+  customer.customPrices = (customer.customPrices||[]).filter(r=>r.productId!==productId);
+  saveDB(db);
+  renderCustomerRatesTable();
+}
 
 function renderDashboard(){
   const greetEl = document.getElementById('dash-greeting');
@@ -1482,7 +1559,11 @@ function pickItemForAdd(productId){
   document.getElementById('add-item-name').value = p.name;
   document.getElementById('add-item-code').textContent = p.sku ? ('Code: '+p.sku) : '';
   document.getElementById('add-item-qty').value = 1;
-  document.getElementById('add-item-rate').value = p.price;
+  const quoteCustomerName = document.getElementById('quote-customer').value.trim();
+  const quoteCustomer = quoteCustomerName ? (db.customers||[]).find(c=>c.name.toLowerCase()===quoteCustomerName.toLowerCase()) : null;
+  const customRate = quoteCustomer && (quoteCustomer.customPrices||[]).find(r=>r.productId===p.id);
+  document.getElementById('add-item-rate').value = customRate ? customRate.price : p.price;
+  if(customRate){ toast(`✔ ${quoteCustomer.name} ke liye special rate ₹${customRate.price} apply hua`); }
   document.getElementById('add-item-discount').value = 0;
   document.getElementById('add-item-gst').value = p.gst||0;
   const unitSel = document.getElementById('add-item-unit');
