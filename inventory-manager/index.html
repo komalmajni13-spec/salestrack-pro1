@@ -1857,7 +1857,7 @@ function calcQuoteProfit(q){
   (q.items||[]).forEach(it=>{
     const p = db.products.find(x=>x.id===it.productId);
     const costInclGst = p ? Number(p.price) * (1 + (Number(p.gst)||0)/100) : 0;
-    costTotal += costInclGst * it.qty;
+    costTotal += costInclGst * (it.qtyBase!=null ? it.qtyBase : it.qty);
     saleTotal += it.total;
   });
   const profitAmt = saleTotal - costTotal;
@@ -1875,7 +1875,7 @@ function renderQuotationsList(){
   const badgeCls = s=> s==='approved' ? 'ok' : s==='rejected' ? 'out' : 'low';
   const admin = isAdmin();
   body.innerHTML = list.length ? list.map(q=>{
-    const profit = q.converted ? calcQuoteProfit(q) : null;
+    const profit = admin ? calcQuoteProfit(q) : null;
     const taxable = (q.items||[]).reduce((s,it)=> s + Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)), 0);
     const statusLabel = q.converted ? '<span class="badge ok">Converted</span>' : (q.status==='rejected' ? '<span class="badge out">Rejected</span>' : '<span class="badge low">Open</span>');
     return `<tr><td>${esc(q.customer)}</td><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.gstin||'-')}</td><td>${esc(q.date)}</td><td>${esc(q.validUntil||'-')}</td><td>₹${taxable.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(q.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td>
