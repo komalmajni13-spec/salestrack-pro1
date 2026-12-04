@@ -36,6 +36,16 @@ h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 #login-screen::before,#login-screen::after{content:'';position:absolute;border-radius:50%;filter:blur(60px);opacity:0.5;animation:loginBlob 14s ease-in-out infinite;}
 #login-screen::before{width:420px;height:420px;background:#e8732a;top:-120px;left:-120px;}
 #login-screen::after{width:380px;height:380px;background:#3a6ea5;bottom:-140px;right:-100px;animation-delay:-7s;}
+.login-particle{position:absolute;border-radius:50%;background:rgba(255,255,255,0.55);pointer-events:none;animation:loginFloat linear infinite;}
+@keyframes loginFloat{0%{transform:translateY(0) translateX(0);opacity:0;}10%{opacity:0.7;}90%{opacity:0.5;}100%{transform:translateY(-110vh) translateX(20px);opacity:0;}}
+.login-logo .logo-glow{position:relative;display:inline-block;}
+.login-logo .logo-glow::after{content:'';position:absolute;inset:-10px;border-radius:50%;background:radial-gradient(circle,rgba(232,115,42,0.35),transparent 70%);animation:loginPulseGlow 2.6s ease-in-out infinite;z-index:-1;}
+@keyframes loginPulseGlow{0%,100%{opacity:0.5;transform:scale(0.92);}50%{opacity:1;transform:scale(1.1);}}
+.login-field-icon input{transition:border-color 0.25s, box-shadow 0.25s;}
+.login-field-icon input:focus{border-color:#e8732a !important;box-shadow:0 0 0 3px rgba(232,115,42,0.18) !important;}
+#login-screen .btn-full{position:relative;overflow:hidden;}
+#login-screen .btn-full::after{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(120deg,transparent,rgba(255,255,255,0.45),transparent);transform:skewX(-20deg);animation:loginShine 3s ease-in-out infinite;}
+@keyframes loginShine{0%{left:-60%;}50%{left:120%;}100%{left:120%;}}
 @keyframes loginBlob{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(40px,30px) scale(1.15);}}
 .login-card{position:relative;z-index:1;background:rgba(255,255,255,0.97);backdrop-filter:blur(10px);border-radius:20px;padding:44px 40px;width:380px;box-shadow:0 20px 60px rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.4);animation:loginCardIn 0.45s ease-out;}
 :root[data-theme="dark"] .login-card{background:rgba(15,35,56,0.92);}
@@ -178,7 +188,7 @@ tbody tr:hover{background:var(--surface2);}
 <div id="login-screen">
   <div class="login-card">
     <div class="login-logo">
-      <img class="login-pop" src="assets/logo-icon.png" alt="Kalpataru Polyplast" style="height:64px;margin-bottom:8px;">
+      <span class="logo-glow"><img class="login-pop" src="assets/logo-icon.png" alt="Kalpataru Polyplast" style="height:64px;margin-bottom:8px;"></span>
       <h1 class="login-pop">Inventory Manager</h1>
       <p class="login-pop">Admin Dashboard Login</p>
     </div>
@@ -1015,6 +1025,22 @@ tbody tr:hover{background:var(--surface2);}
 <div class="toast" id="toast"></div>
 
 <script>
+(function(){
+  const screen = document.getElementById('login-screen');
+  if(!screen) return;
+  for(let i=0;i<18;i++){
+    const p = document.createElement('div');
+    p.className = 'login-particle';
+    const size = 3 + Math.random()*5;
+    p.style.width = size+'px';
+    p.style.height = size+'px';
+    p.style.left = Math.random()*100+'%';
+    p.style.bottom = '-20px';
+    p.style.animationDuration = (10 + Math.random()*10)+'s';
+    p.style.animationDelay = (Math.random()*10)+'s';
+    screen.appendChild(p);
+  }
+})();
 const DB_KEY = 'inv_mgr_data_v1';
 const DEFAULT_HEADER_IMAGE = 'assets/header-logo.jpg';
 const DEFAULT_FOOTER_IMAGE = 'assets/footer-banner.jpg';
