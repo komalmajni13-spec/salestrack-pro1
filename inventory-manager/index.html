@@ -1147,7 +1147,12 @@ document.getElementById('login-form').addEventListener('submit', async e=>{
   e.preventDefault();
   const u = document.getElementById('login-user').value.trim();
   const p = document.getElementById('login-pass').value;
+  const loginBtn = e.target.querySelector('button[type="submit"]');
+  const origBtnText = loginBtn ? loginBtn.textContent : '';
+  if(loginBtn){ loginBtn.disabled = true; loginBtn.textContent = 'Logging in...'; }
+  document.getElementById('login-error').textContent = '';
   try{ await Promise.race([pullFromCloud(), new Promise(r=>setTimeout(r,2500))]); }catch(err){}
+  if(loginBtn){ loginBtn.disabled = false; loginBtn.textContent = origBtnText; }
   const match = (db.users||[]).find(x=> x.username.toLowerCase()===u.toLowerCase() && x.password===p);
   if(match){
     currentUser = match;
