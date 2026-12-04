@@ -37,10 +37,18 @@ h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 #login-screen::before{width:420px;height:420px;background:#e8732a;top:-120px;left:-120px;}
 #login-screen::after{width:380px;height:380px;background:#3a6ea5;bottom:-140px;right:-100px;animation-delay:-7s;}
 @keyframes loginBlob{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(40px,30px) scale(1.15);}}
-.login-card{position:relative;z-index:1;background:rgba(255,255,255,0.97);backdrop-filter:blur(10px);border-radius:20px;padding:44px 40px;width:380px;box-shadow:0 20px 60px rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.4);animation:loginCardIn 0.5s ease-out;}
+.login-card{position:relative;z-index:1;background:rgba(255,255,255,0.97);backdrop-filter:blur(10px);border-radius:20px;padding:44px 40px;width:380px;box-shadow:0 20px 60px rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.4);animation:loginCardIn 0.45s ease-out;}
 :root[data-theme="dark"] .login-card{background:rgba(15,35,56,0.92);}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .login-card{background:rgba(15,35,56,0.92);}}
 @keyframes loginCardIn{from{opacity:0;transform:translateY(16px) scale(0.98);}to{opacity:1;transform:translateY(0) scale(1);}}
+@keyframes loginPopIn{0%{opacity:0;transform:scale(0.4);}60%{opacity:1;transform:scale(1.08);}100%{opacity:1;transform:scale(1);}}
+.login-pop{opacity:0;animation:loginPopIn 0.55s cubic-bezier(.26,1.4,.4,1) forwards;}
+.login-logo img.login-pop{animation-delay:0.05s;}
+.login-logo h1.login-pop{animation-delay:0.18s;}
+.login-logo p.login-pop{animation-delay:0.28s;}
+.login-card form .form-group.login-pop:nth-of-type(1){animation-delay:0.38s;}
+.login-card form .form-group.login-pop:nth-of-type(2){animation-delay:0.48s;}
+.login-card form button.login-pop{animation-delay:0.58s;}
 .login-logo{text-align:center;margin-bottom:28px;}
 .login-logo img{filter:drop-shadow(0 4px 10px rgba(232,115,42,0.3));}
 .login-logo h1{font-size:24px;color:var(--primary);letter-spacing:-0.3px;}
@@ -170,23 +178,23 @@ tbody tr:hover{background:var(--surface2);}
 <div id="login-screen">
   <div class="login-card">
     <div class="login-logo">
-      <img src="assets/logo-icon.png" alt="Kalpataru Polyplast" style="height:64px;margin-bottom:8px;">
-      <h1>Inventory Manager</h1>
-      <p>Admin Dashboard Login</p>
+      <img class="login-pop" src="assets/logo-icon.png" alt="Kalpataru Polyplast" style="height:64px;margin-bottom:8px;">
+      <h1 class="login-pop">Inventory Manager</h1>
+      <p class="login-pop">Admin Dashboard Login</p>
     </div>
     <form id="login-form">
-      <div class="form-group login-field-icon">
+      <div class="form-group login-field-icon login-pop">
         <label>Username</label>
         <span>👤</span>
         <input type="text" class="form-control" id="login-user" autocomplete="username" required>
       </div>
-      <div class="form-group login-field-icon">
+      <div class="form-group login-field-icon login-pop">
         <label>Password</label>
         <span>🔒</span>
         <input type="password" class="form-control" id="login-pass" autocomplete="current-password" required>
       </div>
       <div class="error-msg" id="login-error"></div>
-      <button type="submit" class="btn btn-primary btn-full">Login</button>
+      <button type="submit" class="btn btn-primary btn-full login-pop">Login</button>
     </form>
   </div>
 </div>
