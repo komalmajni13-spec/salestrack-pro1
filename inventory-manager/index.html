@@ -572,6 +572,7 @@ tbody tr:hover{background:var(--surface2);}
                   <input type="text" class="form-control" id="quote-term-input" placeholder="Type a term / condition and click Add">
                 </div>
                 <button type="button" class="btn btn-ghost btn-sm" id="quote-add-term-btn" style="margin-top:8px;">+ Add Term / Condition</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="quote-save-default-terms-btn" style="margin-top:8px;">💾 Save as Default Template</button>
                 <div class="sub-section-title" style="margin-top:14px;">NOTES</div>
                 <textarea class="form-control" id="quote-notes" rows="2" placeholder="Koi extra instruction / note likhein (quotation print me dikhega)"></textarea>
               </div>
@@ -1451,7 +1452,12 @@ function renderEmpQuoteSummary(){
 /* ---------- QUOTATIONS ---------- */
 let quoteDraftItems = [];
 let editingQuoteId = null;
-let quoteDraftTerms = ['Prices valid as per validity period.', 'Goods once sold will not be taken back.'];
+function defaultTermsTemplate(){
+  return (db.company && Array.isArray(db.company.defaultTerms) && db.company.defaultTerms.length)
+    ? [...db.company.defaultTerms]
+    : ['Prices valid as per validity period.', 'Goods once sold will not be taken back.'];
+}
+let quoteDraftTerms = defaultTermsTemplate();
 function renderQuoteTerms(){
   const wrap = document.getElementById('quote-terms-list');
   wrap.innerHTML = quoteDraftTerms.length ? quoteDraftTerms.map((t,idx)=>
@@ -1934,7 +1940,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   document.getElementById('quote-transport-details-row').style.display = 'none';
   document.getElementById('quote-reference').value = '';
   document.getElementById('quote-notes').value = '';
-  quoteDraftTerms = ['Prices valid as per validity period.', 'Goods once sold will not be taken back.'];
+  quoteDraftTerms = defaultTermsTemplate();
   renderQuoteTerms();
   renderQuoteDraft();
   renderQuotations();
@@ -1988,7 +1994,19 @@ function editQuote(id){
   document.getElementById('new-quotation-card').style.display = 'block';
   window.scrollTo({top:0, behavior:'smooth'});
 }
-document.getElementById('create-quote-toggle-btn').addEventListener('click', ()=>{ editingQuoteId = null; openNewQuotationPage(); });
+document.getElementById('create-quote-toggle-btn').addEventListener('click', ()=>{
+  editingQuoteId = null;
+  quoteDraftTerms = defaultTermsTemplate();
+  openNewQuotationPage();
+});
+document.getElementById('quote-save-default-terms-btn').addEventListener('click', ()=>{
+  const terms = quoteDraftTerms.filter(t=>t.trim());
+  if(!terms.length){ toast('Pehle kam se kam ek term add karo'); return; }
+  db.company = db.company || {};
+  db.company.defaultTerms = [...terms];
+  saveDB(db);
+  toast('Default template saved — ab naye quotations me yeh terms automatically aayenge');
+});
 document.getElementById('new-quote-cancel-btn').addEventListener('click', closeNewQuotationPage);
 function renderQuotations(){
   renderGstinDatalist();
