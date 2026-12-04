@@ -415,8 +415,8 @@ tbody tr:hover{background:var(--surface2);}
             <div class="card-head">
               <h3>🏷️ Categories</h3>
               <div class="toolbar">
-                <input type="text" class="form-control" id="category-input" placeholder="New category name">
-                <button class="btn btn-primary btn-sm" id="add-category-btn">+ Add</button>
+                <input type="text" class="form-control" id="category-input" placeholder="New category name" inputmode="text">
+                <button type="button" class="btn btn-primary btn-sm" id="add-category-btn">+ Add</button>
               </div>
             </div>
             <div class="table-wrap"><table>
@@ -2548,16 +2548,20 @@ document.getElementById('product-form').addEventListener('submit', e=>{
 });
 
 /* ---------- CATEGORIES ---------- */
-document.getElementById('add-category-btn').addEventListener('click', ()=>{
+function addCategoryFromInput(){
   const input = document.getElementById('category-input');
   const val = input.value.trim();
-  if(!val) return;
-  if(db.categories.includes(val)){ toast('Category already exists'); return; }
+  if(!val){ toast('Category name likhein'); return; }
+  if(db.categories.some(c=>c.toLowerCase()===val.toLowerCase())){ toast('Category already exists'); return; }
   db.categories.push(val);
   saveDB(db);
   input.value='';
   renderAll();
   toast('Category added');
+}
+document.getElementById('add-category-btn').addEventListener('click', addCategoryFromInput);
+document.getElementById('category-input').addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter'){ e.preventDefault(); addCategoryFromInput(); }
 });
 function deleteCategory(name){
   if(db.products.some(p=>p.category===name)){ toast('Cannot delete: products exist in this category'); return; }
