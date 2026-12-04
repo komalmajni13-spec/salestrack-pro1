@@ -934,8 +934,14 @@ tbody tr:hover{background:var(--surface2);}
           <input type="number" min="0" class="form-control" id="product-min" required value="5">
         </div>
         <div class="form-group">
-          <label>Purchase Rate per Unit (₹)</label>
+          <label>Purchase Rate (₹)</label>
           <input type="number" min="0" step="0.01" class="form-control" id="product-price" required>
+          <select class="form-control" id="product-rate-entry-unit" style="margin-top:6px;">
+            <option value="base">Base unit ke liye</option>
+            <option value="alt1">Alt Unit 1 ke liye</option>
+            <option value="alt2">Alt Unit 2 ke liye</option>
+          </select>
+          <div class="help-text" id="product-rate-entry-preview" style="margin-top:4px;font-weight:bold;"></div>
         </div>
       </div>
       <div class="grid-2">
@@ -2832,9 +2838,11 @@ document.getElementById('add-product-btn').addEventListener('click', ()=>{
   document.getElementById('product-alt2-mode').value = 'multiply';
   document.getElementById('product-alt2-size').value = '';
   document.getElementById('product-qty-entry-unit').value = 'base';
+  document.getElementById('product-rate-entry-unit').value = 'base';
   renderCategorySelects();
   updateProductTotalPreview();
   updateQtyEntryPreview();
+  updateRateEntryPreview();
   productModal.classList.add('active');
 });
 document.getElementById('product-cancel-btn').addEventListener('click', ()=> productModal.classList.remove('active'));
@@ -2850,6 +2858,7 @@ function editProduct(id){
   document.getElementById('product-sku').value = p.sku||'';
   document.getElementById('product-qty').value = p.qty;
   document.getElementById('product-qty-entry-unit').value = 'base';
+  document.getElementById('product-rate-entry-unit').value = 'base';
   document.getElementById('product-unit').value = p.unit||'Pcs';
   document.getElementById('product-min').value = p.min;
   document.getElementById('product-price').value = p.price;
@@ -2873,6 +2882,8 @@ function editProduct(id){
   updateProductTotalPreview();
   updateAltUnitPreview(1);
   updateAltUnitPreview(2);
+  updateQtyEntryPreview();
+  updateRateEntryPreview();
   productModal.classList.add('active');
 }
 function updateProductTotalPreview(){
@@ -2926,6 +2937,27 @@ function updateQtyEntryPreview(){
   document.getElementById(id).addEventListener('input', updateQtyEntryPreview);
   document.getElementById(id).addEventListener('change', updateQtyEntryPreview);
 });
+function updateRateEntryPreview(){
+  const el = document.getElementById('product-rate-entry-preview');
+  const which = document.getElementById('product-rate-entry-unit').value;
+  const baseUnit = document.getElementById('product-unit').value || 'Base Unit';
+  const rate = Number(document.getElementById('product-price').value)||0;
+  if(which==='base' || !rate){ el.textContent=''; return; }
+  const factor = qtyEntryFactorFor(which);
+  const unitName = which==='alt1' ? document.getElementById('product-alt1-unit').value.trim() : document.getElementById('product-alt2-unit').value.trim();
+  if(!unitName || !factor){ el.textContent=''; return; }
+  const basePrice = rate/factor;
+  el.textContent = `✅ ₹${rate} per ${unitName} = ₹${basePrice.toLocaleString('en-IN',{maximumFractionDigits:4})} per ${baseUnit} (isi se cost/profit calculate hoga)`;
+}
+function qtyEntryFactorFor(which){
+  if(which==='alt1') return altFactorFromForm(1);
+  if(which==='alt2') return altFactorFromForm(2);
+  return 1;
+}
+['product-price','product-rate-entry-unit','product-alt1-size','product-alt1-mode','product-alt1-unit','product-alt2-size','product-alt2-mode','product-alt2-unit','product-unit'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', updateRateEntryPreview);
+  document.getElementById(id).addEventListener('change', updateRateEntryPreview);
+});
 function deleteProduct(id){
   if(!confirm('Delete this product?')) return;
   db.products = db.products.filter(p=>p.id!==id);
@@ -2941,6 +2973,12 @@ document.getElementById('product-form').addEventListener('submit', e=>{
     toast('Pehle Alt Unit ka naam aur size bharo, ya "Base unit me entered" select karo');
     return;
   }
+  const rateEntryUnit = document.getElementById('product-rate-entry-unit').value;
+  const rateFactor = rateEntryUnit==='alt1' ? altFactorFromForm(1) : (rateEntryUnit==='alt2' ? altFactorFromForm(2) : 1);
+  if(rateEntryUnit!=='base' && !rateFactor){
+    toast('Pehle Alt Unit ka naam aur size bharo, ya "Base unit ke liye" select karo');
+    return;
+  }
   const data = {
     name: document.getElementById('product-name').value.trim(),
     category: document.getElementById('product-category').value,
@@ -2948,7 +2986,7 @@ document.getElementById('product-form').addEventListener('submit', e=>{
     qty: Number(document.getElementById('product-qty').value) * qtyEntryFactor(),
     unit: document.getElementById('product-unit').value,
     min: Number(document.getElementById('product-min').value),
-    price: Number(document.getElementById('product-price').value),
+    price: Number(document.getElementById('product-price').value) / rateFactor,
     gst: Number(document.getElementById('product-gst').value),
     altUnit1: document.getElementById('product-alt1-unit').value.trim(),
     altUnit1Size: (()=>{ const v=Number(document.getElementById('product-alt1-size').value)||0; return v>0 ? (document.getElementById('product-alt1-mode').value==='divide' ? 1/v : v) : 0; })(),
