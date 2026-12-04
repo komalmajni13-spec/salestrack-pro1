@@ -2058,7 +2058,7 @@ function renderQuotationsList(){
   body.innerHTML = list.length ? list.map(q=>{
     const profit = admin ? calcQuoteProfit(q) : null;
     const taxable = (q.items||[]).reduce((s,it)=> s + Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)), 0);
-    const statusLabel = q.converted ? '<span class="badge ok">Converted</span>' : (q.status==='rejected' ? '<span class="badge out">Rejected</span>' : '<span class="badge low">Open</span>');
+    const statusLabel = q.converted ? '<span class="badge ok">Converted</span>' : (q.status==='rejected' ? `<span class="badge out" title="${esc(q.rejectReason||'')}">Rejected</span>${q.rejectReason ? `<div class="help-text" style="margin-top:4px;">Reason: ${esc(q.rejectReason)}</div>` : ''}` : '<span class="badge low">Open</span>');
     return `<tr><td>${esc(q.customer)}</td><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.gstin||'-')}</td><td>${esc(q.date)}</td><td>${esc(q.validUntil||'-')}</td><td>₹${taxable.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(q.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td>
       <td>${q.converted ? 'Order' : 'Quotation'}</td>
       <td>${esc(q.employee||'-')}</td>
@@ -2398,6 +2398,12 @@ function downloadDocumentPDF(id, docType){
 function setQuoteStatus(id, status){
   const q = db.quotations.find(x=>x.id===id);
   if(!q || q.converted) return;
+  if(status==='rejected'){
+    const reason = prompt('Reject karne ki wajah likho (zaroori hai):', q.rejectReason||'');
+    if(reason===null) return;
+    if(!reason.trim()){ toast('Reject karne ke liye reason likhna zaroori hai'); return; }
+    q.rejectReason = reason.trim();
+  }
   q.status = status;
   saveDB(db);
   renderQuotations();
