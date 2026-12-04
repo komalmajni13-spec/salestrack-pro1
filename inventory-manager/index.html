@@ -903,6 +903,7 @@ tbody tr:hover{background:var(--surface2);}
             <option value="divide">Yeh chhota unit hai (X Unit1 = 1 Base)</option>
           </select>
           <input type="number" min="0" step="0.01" class="form-control" id="product-alt1-size" placeholder="e.g. 100">
+          <div class="help-text" id="product-alt1-preview" style="margin-top:4px;font-weight:bold;"></div>
         </div>
       </div>
       <div class="grid-2">
@@ -917,6 +918,7 @@ tbody tr:hover{background:var(--surface2);}
             <option value="divide">Yeh chhota unit hai (X Unit2 = 1 Base)</option>
           </select>
           <input type="number" min="0" step="0.01" class="form-control" id="product-alt2-size" placeholder="e.g. 2000">
+          <div class="help-text" id="product-alt2-preview" style="margin-top:4px;font-weight:bold;"></div>
         </div>
       </div>
       <div class="modal-actions">
@@ -2619,6 +2621,8 @@ function editProduct(id){
     document.getElementById('product-alt2-size').value = p.altUnit2Size||'';
   }
   updateProductTotalPreview();
+  updateAltUnitPreview(1);
+  updateAltUnitPreview(2);
   productModal.classList.add('active');
 }
 function updateProductTotalPreview(){
@@ -2629,6 +2633,22 @@ function updateProductTotalPreview(){
 }
 document.getElementById('product-price').addEventListener('input', updateProductTotalPreview);
 document.getElementById('product-gst').addEventListener('input', updateProductTotalPreview);
+function updateAltUnitPreview(n){
+  const baseUnit = document.getElementById('product-unit').value || 'Base Unit';
+  const altUnit = document.getElementById(`product-alt${n}-unit`).value.trim();
+  const mode = document.getElementById(`product-alt${n}-mode`).value;
+  const v = Number(document.getElementById(`product-alt${n}-size`).value)||0;
+  const el = document.getElementById(`product-alt${n}-preview`);
+  if(!altUnit || !v){ el.textContent=''; return; }
+  if(mode==='divide'){
+    el.textContent = `✅ ${v} ${altUnit} = 1 ${baseUnit}`;
+  } else {
+    el.textContent = `✅ 1 ${altUnit} = ${v} ${baseUnit}`;
+  }
+}
+['alt1-unit','alt1-mode','alt1-size'].forEach(id=>{ const el=document.getElementById(`product-${id}`); el.addEventListener('input', ()=>updateAltUnitPreview(1)); el.addEventListener('change', ()=>updateAltUnitPreview(1)); });
+['alt2-unit','alt2-mode','alt2-size'].forEach(id=>{ const el=document.getElementById(`product-${id}`); el.addEventListener('input', ()=>updateAltUnitPreview(2)); el.addEventListener('change', ()=>updateAltUnitPreview(2)); });
+document.getElementById('product-unit').addEventListener('change', ()=>{ updateAltUnitPreview(1); updateAltUnitPreview(2); });
 function deleteProduct(id){
   if(!confirm('Delete this product?')) return;
   db.products = db.products.filter(p=>p.id!==id);
