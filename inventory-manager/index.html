@@ -646,6 +646,22 @@ tbody tr:hover{background:var(--surface2);}
           </div>
         </section>
 
+        <!-- PRODUCT RATE HISTORY MODAL -->
+        <div class="modal-overlay" id="rate-history-modal">
+          <div class="modal" style="max-width:600px;">
+            <div class="modal-head">
+              <h3>📈 Rate History — <span id="rate-history-name"></span></h3>
+              <button class="modal-close" id="rate-history-close-btn">✕</button>
+            </div>
+            <div class="modal-body">
+              <div class="table-wrap"><table>
+                <thead><tr><th>Date</th><th>Old Rate</th><th>New Rate</th><th>Change</th><th>Changed By</th></tr></thead>
+                <tbody id="rate-history-body"></tbody>
+              </table></div>
+            </div>
+          </div>
+        </div>
+
         <!-- CUSTOMER SPECIAL RATES MODAL -->
         <div class="modal-overlay" id="customer-rates-modal">
           <div class="modal" style="max-width:600px;">
@@ -1315,6 +1331,25 @@ function renderCustomers(){
   }).join('') : '<tr><td colspan="8" class="empty-row">No customers yet</td></tr>';
 }
 document.getElementById('customer-search').addEventListener('input', renderCustomers);
+
+function openRateHistory(productId){
+  const p = db.products.find(x=>x.id===productId);
+  if(!p) return;
+  document.getElementById('rate-history-name').textContent = p.name;
+  const body = document.getElementById('rate-history-body');
+  const hist = [...(p.priceHistory||[])].reverse();
+  body.innerHTML = hist.length ? hist.map(h=>{
+    const diff = Number(h.newPrice) - Number(h.oldPrice);
+    const pct = h.oldPrice ? (diff/h.oldPrice*100) : 0;
+    const sign = diff>=0 ? '+' : '';
+    const cls = diff>0 ? 'var(--danger)' : (diff<0 ? 'var(--success)' : 'inherit');
+    return `<tr><td>${esc(h.date)}</td><td>₹${Number(h.oldPrice).toLocaleString('en-IN')}</td><td>₹${Number(h.newPrice).toLocaleString('en-IN')}</td><td style="color:${cls};">${sign}₹${diff.toLocaleString('en-IN',{maximumFractionDigits:2})} (${sign}${pct.toFixed(1)}%)</td><td>${esc(h.changedBy||'-')}</td></tr>`;
+  }).join('') : '<tr><td colspan="5" class="empty-row">Abhi tak rate change nahi hua</td></tr>';
+  document.getElementById('rate-history-modal').classList.add('active');
+}
+document.getElementById('rate-history-close-btn').addEventListener('click', ()=>{
+  document.getElementById('rate-history-modal').classList.remove('active');
+});
 
 let currentRatesCustomerName = null;
 function openCustomerRates(name){
@@ -2379,6 +2414,7 @@ function renderProducts(){
       <td><span class="badge ${st.cls}">${st.label}</span></td>
       <td class="row-actions">
         <button class="btn btn-ghost btn-sm" onclick="editProduct(${p.id})">Edit</button>
+        ${isAdmin() ? `<button class="btn btn-ghost btn-sm" onclick="openRateHistory(${p.id})">📈 Rate History</button>` : ''}
         <button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">Delete</button>
       </td>
     </tr>`;
@@ -2804,6 +2840,15 @@ document.getElementById('product-form').addEventListener('submit', e=>{
   };
   if(id){
     const p = db.products.find(x=>x.id===Number(id));
+    if(Number(p.price)!==data.price){
+      p.priceHistory = p.priceHistory || [];
+      p.priceHistory.push({
+        date: new Date().toLocaleString('en-IN'),
+        oldPrice: p.price,
+        newPrice: data.price,
+        changedBy: currentUser ? currentUser.name : 'Unknown'
+      });
+    }
     Object.assign(p, data);
     toast('Product updated');
   } else {
