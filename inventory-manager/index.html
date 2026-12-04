@@ -2488,15 +2488,17 @@ function renderProducts(){
   body.innerHTML = items.length ? items.map(p=>{
     const st = stockStatus(p);
     const gst = Number(p.gst)||0;
-    const totalRate = Number(p.price) * (1 + gst/100);
+    const smallestUnit = unitOptionsFor(p)[0];
+    const displayRate = Number(p.price) * smallestUnit.factor;
+    const totalRate = displayRate * (1 + gst/100);
     return `<tr>
       <td>${esc(p.name)}</td>
       <td>${esc(p.category)}</td>
       <td>${esc(p.sku||'-')}</td>
       <td>${stockDisplayText(p)}</td>
-      <td class="purchase-rate-cell">₹${Number(p.price).toLocaleString('en-IN')}</td>
+      <td class="purchase-rate-cell">₹${displayRate.toLocaleString('en-IN',{maximumFractionDigits:4})} / ${esc(smallestUnit.unit)}</td>
       <td>${gst}%</td>
-      <td class="rate-incl-gst-cell">₹${totalRate.toLocaleString('en-IN', {maximumFractionDigits:2})}</td>
+      <td class="rate-incl-gst-cell">₹${totalRate.toLocaleString('en-IN', {maximumFractionDigits:2})} / ${esc(smallestUnit.unit)}</td>
       <td><span class="badge ${st.cls}">${st.label}</span></td>
       <td class="row-actions">
         <button class="btn btn-ghost btn-sm" onclick="editProduct(${p.id})">Edit</button>
