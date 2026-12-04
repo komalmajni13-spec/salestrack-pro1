@@ -1602,7 +1602,7 @@ function pickItemForAdd(productId){
   const quoteCustomerName = document.getElementById('quote-customer').value.trim();
   const quoteCustomer = quoteCustomerName ? (db.customers||[]).find(c=>c.name.toLowerCase()===quoteCustomerName.toLowerCase()) : null;
   const customRate = quoteCustomer && (quoteCustomer.customPrices||[]).find(r=>r.productId===p.id);
-  document.getElementById('add-item-rate').value = customRate ? customRate.price : p.price;
+  document.getElementById('add-item-rate').value = customRate ? customRate.price : '';
   if(customRate){ toast(`✔ ${quoteCustomer.name} ke liye special rate ₹${customRate.price} apply hua`); }
   document.getElementById('add-item-discount').value = 0;
   document.getElementById('add-item-gst').value = p.gst||0;
