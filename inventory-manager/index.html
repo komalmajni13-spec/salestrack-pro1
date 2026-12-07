@@ -2221,7 +2221,7 @@ function shareQuoteWhatsApp(id){
   const target = wrap.querySelector('#__wa_pdf_doc_root');
   toast('PDF taiyar ho raha hai...');
   html2pdf().set({
-    margin: [26, 10, 10, 10],
+    margin: [48, 10, 10, 10],
     filename: fileBase + '.pdf',
     image: { type: 'jpeg', quality: 0.98 },
     html2canvas: { scale: 2, useCORS: true },
@@ -2565,7 +2565,7 @@ function buildDocParts(id, docType){
       </div>
   `;
 
-  return {styleCss, bodyHtml, docNo, docLabel, accent, accentDark, companyName: company.name||'Your Company Name', headerImage: company.headerImage||''};
+  return {styleCss, bodyHtml, docNo, docLabel, accent, accentDark, companyName: company.name||'Your Company Name', headerImage: company.headerImage||'', date: q.date||'', validUntil: q.validUntil||''};
 }
 function loadImageAsDataURL(src){
   return new Promise(resolve=>{
@@ -2609,6 +2609,20 @@ async function stampPdfHeaderFooter(pdf, parts){
         pdf.setFontSize(8);
         pdf.text(parts.docLabel + ' - ' + (parts.docNo||''), pageW-10, 9, {align:'right'});
       }
+      pdf.setFillColor(ar,ag,ab);
+      pdf.roundedRect(10, 25, 44, 7, 2, 2, 'F');
+      pdf.setTextColor(255,255,255);
+      pdf.setFont(undefined, 'bold');
+      pdf.setFontSize(9);
+      pdf.text(parts.docLabel, 13, 29.8);
+      pdf.setFont(undefined, 'normal');
+      pdf.setFillColor(31,58,94);
+      pdf.rect(10, 34, pageW-20, 8, 'F');
+      pdf.setFontSize(8);
+      pdf.setTextColor(255,255,255);
+      pdf.text(`${parts.docLabel.indexOf('PROFORMA')!==-1?'Proforma Invoice No.':'Quotation No.'}: ${parts.docNo||''}`, 13, 39.2);
+      if(parts.date) pdf.text(`Date: ${parts.date}`, pageW/2, 39.2, {align:'center'});
+      if(parts.validUntil) pdf.text(`Valid Until: ${parts.validUntil}`, pageW-13, 39.2, {align:'right'});
     }
     pdf.setFillColor(ar,ag,ab);
     pdf.rect(0,pageH-2.5,pageW,2.5,'F');
@@ -2649,7 +2663,7 @@ function downloadDocumentPDF(id, docType){
   const target = wrap.querySelector('#__pdf_doc_root');
   toast('PDF taiyar ho raha hai...');
   html2pdf().set({
-    margin: [26, 10, 10, 10],
+    margin: [48, 10, 10, 10],
     filename: fileBase + '.pdf',
     image: { type: 'jpeg', quality: 0.98 },
     html2canvas: { scale: 2, useCORS: true },
