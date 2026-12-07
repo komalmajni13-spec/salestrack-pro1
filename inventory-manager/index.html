@@ -2225,8 +2225,12 @@ function shareQuoteWhatsApp(id){
     filename: fileBase + '.pdf',
     image: { type: 'jpeg', quality: 0.98 },
     html2canvas: { scale: 2, useCORS: true },
-    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-  }).from(target).outputPdf('blob').then(blob=>{
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+    pagebreak: { mode: ['avoid-all', 'css', 'legacy'], avoid: ['tr', '.totals-wrap', '.doc-footer', '.signature-box'] }
+  }).from(target).toPdf().get('pdf').then(pdf=>{
+    stampPdfHeaderFooter(pdf, parts);
+    return pdf.output('blob');
+  }).then(blob=>{
     document.body.removeChild(wrap);
     const file = new File([blob], fileBase + '.pdf', { type: 'application/pdf' });
     const downloadAndOpenWhatsapp = ()=>{
@@ -2432,7 +2436,7 @@ function buildDocParts(id, docType){
       th{background:linear-gradient(135deg,#1f3a5e,#2c4a6e);color:#fff;font-weight:600;letter-spacing:0.3px;}
       tbody tr:nth-child(even){background:#f8fafc;}
       tbody tr:hover{background:#fdf1e7;}
-      @media print{ body{padding:0;width:auto;margin:0;} }
+      @media print{ body{padding:0;width:auto;margin:0;} tr,.totals-wrap,.doc-footer,.signature-box{page-break-inside:avoid;} thead{display:table-header-group;} }
       .terms{margin-top:20px;font-size:12px;color:#475569;}
       .notes-box{margin-top:14px;font-size:12px;color:#475569;border:1px solid #cdd8e4;border-left:4px solid ${accent};border-radius:6px;padding:10px 12px;background:#fbfcfe;}
       .notes-box .label{font-weight:bold;display:block;margin-bottom:4px;color:${accent};letter-spacing:0.5px;}
@@ -2562,7 +2566,32 @@ function buildDocParts(id, docType){
       </div>
   `;
 
-  return {styleCss, bodyHtml, docNo, docLabel};
+  return {styleCss, bodyHtml, docNo, docLabel, accent, accentDark, companyName: company.name||'Your Company Name'};
+}
+function stampPdfHeaderFooter(pdf, parts){
+  const pageW = pdf.internal.pageSize.getWidth();
+  const pageH = pdf.internal.pageSize.getHeight();
+  const total = pdf.internal.getNumberOfPages();
+  const hex2rgb = h=>{ h=h.replace('#',''); return [parseInt(h.substring(0,2),16), parseInt(h.substring(2,4),16), parseInt(h.substring(4,6),16)]; };
+  const [ar,ag,ab] = hex2rgb(parts.accent);
+  for(let i=1;i<=total;i++){
+    pdf.setPage(i);
+    if(i>1){
+      pdf.setFillColor(ar,ag,ab);
+      pdf.rect(0,0,pageW,2.5,'F');
+      pdf.setFontSize(9);
+      pdf.setTextColor(ar,ag,ab);
+      pdf.text(parts.companyName, 10, 9);
+      pdf.setTextColor(120,120,120);
+      pdf.setFontSize(8);
+      pdf.text(parts.docLabel + ' - ' + (parts.docNo||''), pageW-10, 9, {align:'right'});
+    }
+    pdf.setFillColor(ar,ag,ab);
+    pdf.rect(0,pageH-2.5,pageW,2.5,'F');
+    pdf.setFontSize(8);
+    pdf.setTextColor(150,150,150);
+    pdf.text(`Page ${i} of ${total}`, pageW/2, pageH-5, {align:'center'});
+  }
 }
 function printDocument(id, docType){
   const parts = buildDocParts(id, docType);
@@ -2600,8 +2629,11 @@ function downloadDocumentPDF(id, docType){
     filename: fileBase + '.pdf',
     image: { type: 'jpeg', quality: 0.98 },
     html2canvas: { scale: 2, useCORS: true },
-    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-  }).from(target).save().then(()=>{
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+    pagebreak: { mode: ['avoid-all', 'css', 'legacy'], avoid: ['tr', '.totals-wrap', '.doc-footer', '.signature-box'] }
+  }).from(target).toPdf().get('pdf').then(pdf=>{
+    stampPdfHeaderFooter(pdf, parts);
+    pdf.save(fileBase + '.pdf');
     document.body.removeChild(wrap);
   }).catch(()=>{
     document.body.removeChild(wrap);
