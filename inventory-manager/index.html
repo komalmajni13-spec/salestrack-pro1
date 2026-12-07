@@ -2615,7 +2615,7 @@ async function captureHeaderSnapshot(parts){
   let result = null;
   try{
     await waitForImagesToLoad(target);
-    const canvas = await html2pdf().set({ html2canvas: { scale: 2, useCORS: true, windowWidth: PDF_PX_WIDTH_210MM } }).from(target).toCanvas().get('canvas');
+    const canvas = await html2pdf().set({ html2canvas: { scale: 2, useCORS: true } }).from(target).toCanvas().get('canvas');
     result = { dataUrl: canvas.toDataURL('image/jpeg', 0.95), w: canvas.width, h: canvas.height };
   }catch(e){ result = null; }
   document.body.removeChild(wrap);
