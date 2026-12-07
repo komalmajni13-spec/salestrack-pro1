@@ -2224,6 +2224,7 @@ function shareQuoteWhatsApp(id){
   toast('PDF taiyar ho raha hai...');
   Promise.all([captureHeaderSnapshot(parts), waitForImagesToLoad(target)]).then(([headerSnap])=>{
     const topMarginMM = headerSnap ? computeHeaderDims(headerSnap, 210).h + 4 : 48;
+    fitContentToPages(target);
     return html2pdf().set({
       margin: [topMarginMM, 10, 10, 10],
       filename: fileBase + '.pdf',
@@ -2599,6 +2600,9 @@ function waitForImagesToLoad(root){
     img.addEventListener('error', res, {once:true});
   })));
 }
+function fitContentToPages(target){
+  target.style.width = '210mm';
+}
 async function captureHeaderSnapshot(parts){
   const wrap = document.createElement('div');
   wrap.style.position = 'fixed';
@@ -2683,6 +2687,7 @@ function downloadDocumentPDF(id, docType){
   toast('PDF taiyar ho raha hai...');
   Promise.all([captureHeaderSnapshot(parts), waitForImagesToLoad(target)]).then(([headerSnap])=>{
     const topMarginMM = headerSnap ? computeHeaderDims(headerSnap, 210).h + 4 : 48;
+    fitContentToPages(target);
     return html2pdf().set({
       margin: [topMarginMM, 10, 10, 10],
       filename: fileBase + '.pdf',
