@@ -2221,7 +2221,7 @@ function shareQuoteWhatsApp(id){
   const target = wrap.querySelector('#__wa_pdf_doc_root');
   toast('PDF taiyar ho raha hai...');
   html2pdf().set({
-    margin: 10,
+    margin: [26, 10, 10, 10],
     filename: fileBase + '.pdf',
     image: { type: 'jpeg', quality: 0.98 },
     html2canvas: { scale: 2, useCORS: true },
@@ -2597,10 +2597,10 @@ async function stampPdfHeaderFooter(pdf, parts){
       pdf.setFillColor(ar,ag,ab);
       pdf.rect(0,0,pageW,2.5,'F');
       if(headerImg){
-        const maxW = pageW - 20, maxH = 22;
+        const maxW = pageW - 20, maxH = 18;
         let w = maxW, h = w * (headerImg.h/headerImg.w);
         if(h > maxH){ h = maxH; w = h * (headerImg.w/headerImg.h); }
-        pdf.addImage(headerImg.dataUrl, 'JPEG', 10, 6, w, h);
+        pdf.addImage(headerImg.dataUrl, 'JPEG', 10, 5, w, h);
       } else {
         pdf.setFontSize(9);
         pdf.setTextColor(ar,ag,ab);
@@ -2649,7 +2649,7 @@ function downloadDocumentPDF(id, docType){
   const target = wrap.querySelector('#__pdf_doc_root');
   toast('PDF taiyar ho raha hai...');
   html2pdf().set({
-    margin: 10,
+    margin: [26, 10, 10, 10],
     filename: fileBase + '.pdf',
     image: { type: 'jpeg', quality: 0.98 },
     html2canvas: { scale: 2, useCORS: true },
