@@ -2404,8 +2404,8 @@ function buildDocParts(id, docType){
   }
   const accent = isProforma ? '#0f766e' : '#e8732a';
   const accentDark = isProforma ? '#0a5047' : '#c25a19';
-  const statusLabel = q.status ? String(q.status).toUpperCase() : (isProforma ? '' : 'PENDING');
-  const statusColor = {ACCEPTED:'#15803d', REJECTED:'#dc2626', PENDING:'#b45309'}[statusLabel] || '#b45309';
+  const statusLabel = (q.status && q.status.toLowerCase()!=='pending') ? String(q.status).toUpperCase() : '';
+  const statusColor = {ACCEPTED:'#15803d', REJECTED:'#dc2626'}[statusLabel] || '#b45309';
   const statusStamp = statusLabel ? `<div class="status-stamp" style="color:${statusColor};border-color:${statusColor};">${statusLabel}</div>` : '';
   const initials = (q.customer||'').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
   const itemCount = (q.items||[]).length;
