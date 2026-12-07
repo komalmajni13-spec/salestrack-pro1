@@ -2219,6 +2219,8 @@ function shareQuoteWhatsApp(id){
   wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__wa_pdf_doc_root">${parts.bodyHtml}</div>`;
   document.body.appendChild(wrap);
   const target = wrap.querySelector('#__wa_pdf_doc_root');
+  const inlineHeaderEl = target.querySelector('.pdf-inline-header');
+  if(inlineHeaderEl) inlineHeaderEl.style.display = 'none';
   toast('PDF taiyar ho raha hai...');
   Promise.all([captureHeaderSnapshot(parts), waitForImagesToLoad(target)]).then(([headerSnap])=>{
     const topMarginMM = headerSnap ? (headerSnap.h/headerSnap.w)*210 + 4 : 48;
@@ -2508,7 +2510,7 @@ function buildDocParts(id, docType){
       <div style="position:relative;">
       <div class="doc-body-pad" style="position:relative;z-index:1;">
       ${statusStamp}
-      ${headerBlockHtml}
+      <div class="pdf-inline-header">${headerBlockHtml}</div>
       <div class="parties">
         <div>
           <span class="label">BILL TO</span>
@@ -2624,7 +2626,7 @@ async function stampPdfHeaderFooter(pdf, parts, headerSnap){
   const headerHeightMM = headerSnap ? (headerSnap.h/headerSnap.w) * pageW : 0;
   for(let i=1;i<=total;i++){
     pdf.setPage(i);
-    if(i>1 && headerSnap){
+    if(headerSnap){
       pdf.addImage(headerSnap.dataUrl, 'JPEG', 0, 0, pageW, headerHeightMM);
     }
     pdf.setFillColor(ar,ag,ab);
@@ -2667,6 +2669,8 @@ function downloadDocumentPDF(id, docType){
   wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__pdf_doc_root">${parts.bodyHtml}</div>`;
   document.body.appendChild(wrap);
   const target = wrap.querySelector('#__pdf_doc_root');
+  const inlineHeaderEl2 = target.querySelector('.pdf-inline-header');
+  if(inlineHeaderEl2) inlineHeaderEl2.style.display = 'none';
   toast('PDF taiyar ho raha hai...');
   Promise.all([captureHeaderSnapshot(parts), waitForImagesToLoad(target)]).then(([headerSnap])=>{
     const topMarginMM = headerSnap ? (headerSnap.h/headerSnap.w)*210 + 4 : 48;
