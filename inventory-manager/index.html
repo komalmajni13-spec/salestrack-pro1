@@ -2216,7 +2216,7 @@ function shareQuoteWhatsApp(id){
   wrap.style.position = 'fixed';
   wrap.style.left = '-99999px';
   wrap.style.top = '0';
-  wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__wa_pdf_doc_root">${parts.bodyHtml}</div>`;
+  wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__wa_pdf_doc_root" style="width:${PDF_RENDER_PX_WIDTH}px;">${parts.bodyHtml}</div>`;
   document.body.appendChild(wrap);
   const target = wrap.querySelector('#__wa_pdf_doc_root');
   const inlineHeaderEl = target.querySelector('.pdf-inline-header');
@@ -2228,7 +2228,7 @@ function shareQuoteWhatsApp(id){
       margin: [topMarginMM, 10, 10, 10],
       filename: fileBase + '.pdf',
       image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true },
+      html2canvas: { scale: 2, useCORS: true, windowWidth: PDF_RENDER_PX_WIDTH, width: PDF_RENDER_PX_WIDTH },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
       pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.totals-wrap'] }
     }).from(target).toPdf().get('pdf').then(pdf=> stampPdfHeaderFooter(pdf, parts, headerSnap).then(()=>pdf));
@@ -2600,6 +2600,7 @@ function waitForImagesToLoad(root){
   })));
 }
 const PDF_PX_WIDTH_210MM = Math.round(210 * 96/25.4);
+const PDF_RENDER_PX_WIDTH = PDF_PX_WIDTH_210MM + 60;
 async function captureHeaderSnapshot(parts){
   const wrap = document.createElement('div');
   wrap.style.position = 'fixed';
@@ -2679,7 +2680,7 @@ function downloadDocumentPDF(id, docType){
   wrap.style.position = 'fixed';
   wrap.style.left = '-99999px';
   wrap.style.top = '0';
-  wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__pdf_doc_root">${parts.bodyHtml}</div>`;
+  wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__pdf_doc_root" style="width:${PDF_RENDER_PX_WIDTH}px;">${parts.bodyHtml}</div>`;
   document.body.appendChild(wrap);
   const target = wrap.querySelector('#__pdf_doc_root');
   const inlineHeaderEl2 = target.querySelector('.pdf-inline-header');
@@ -2691,7 +2692,7 @@ function downloadDocumentPDF(id, docType){
       margin: [topMarginMM, 10, 10, 10],
       filename: fileBase + '.pdf',
       image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true },
+      html2canvas: { scale: 2, useCORS: true, windowWidth: PDF_RENDER_PX_WIDTH, width: PDF_RENDER_PX_WIDTH },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
       pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.totals-wrap'] }
     }).from(target).toPdf().get('pdf').then(pdf=> stampPdfHeaderFooter(pdf, parts, headerSnap).then(()=>pdf));
