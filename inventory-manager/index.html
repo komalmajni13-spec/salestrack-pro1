@@ -2224,7 +2224,14 @@ function shareQuoteWhatsApp(id){
     const target = wrap.querySelector('#__wa_pdf_doc_root');
     const inlineHeaderEl = target.querySelector('.pdf-inline-header');
     if(inlineHeaderEl) inlineHeaderEl.style.display = 'none';
-    const topMarginMM = headerSnap ? computeHeaderDims(headerSnap, 210).h + 4 : 48;
+    const fullHeaderMM = headerSnap ? computeHeaderDims(headerSnap, 210).h : 48;
+    const topMarginMM = PDF_COMPACT_HEADER_MM + 4;
+    const spacerMM = Math.max(0, fullHeaderMM - PDF_COMPACT_HEADER_MM);
+    if(spacerMM > 0){
+      const spacer = document.createElement('div');
+      spacer.style.height = (spacerMM * 96/25.4) + 'px';
+      target.insertBefore(spacer, target.firstChild);
+    }
     return waitForImagesToLoad(target).then(()=> html2pdf().set({
       margin: [topMarginMM, 10, 10, 10],
       filename: fileBase + '.pdf',
@@ -2624,6 +2631,7 @@ async function captureHeaderSnapshot(parts){
   return result;
 }
 const PDF_HEADER_MAX_PAGE_FRACTION = 0.26;
+const PDF_COMPACT_HEADER_MM = 22;
 function computeHeaderDims(headerSnap, pageW, pageH){
   if(!headerSnap) return { w:0, h:0, x:0 };
   pageH = pageH || (pageW * 297/210);
@@ -2635,6 +2643,13 @@ function computeHeaderDims(headerSnap, pageW, pageH){
   const x = (pageW - w) / 2;
   return { w, h, x };
 }
+function computeCompactHeaderDims(headerSnap, pageW, compactMM){
+  if(!headerSnap) return { w:0, h:0, x:0 };
+  const h = compactMM;
+  const w = (headerSnap.w/headerSnap.h) * h;
+  const x = (pageW - w) / 2;
+  return { w, h, x };
+}
 async function stampPdfHeaderFooter(pdf, parts, headerSnap){
   const pageW = pdf.internal.pageSize.getWidth();
   const pageH = pdf.internal.pageSize.getHeight();
@@ -2642,10 +2657,12 @@ async function stampPdfHeaderFooter(pdf, parts, headerSnap){
   const hex2rgb = h=>{ h=h.replace('#',''); return [parseInt(h.substring(0,2),16), parseInt(h.substring(2,4),16), parseInt(h.substring(4,6),16)]; };
   const [ar,ag,ab] = hex2rgb(parts.accent);
   const headerDims = computeHeaderDims(headerSnap, pageW, pageH);
+  const compactDims = computeCompactHeaderDims(headerSnap, pageW, PDF_COMPACT_HEADER_MM);
   for(let i=1;i<=total;i++){
     pdf.setPage(i);
     if(headerSnap){
-      pdf.addImage(headerSnap.dataUrl, 'JPEG', headerDims.x, 0, headerDims.w, headerDims.h);
+      const dims = (i===1) ? headerDims : compactDims;
+      pdf.addImage(headerSnap.dataUrl, 'JPEG', dims.x, 0, dims.w, dims.h);
     }
     pdf.setFillColor(ar,ag,ab);
     pdf.rect(0,pageH-2.5,pageW,2.5,'F');
@@ -2689,7 +2706,14 @@ function downloadDocumentPDF(id, docType){
     const target = wrap.querySelector('#__pdf_doc_root');
     const inlineHeaderEl2 = target.querySelector('.pdf-inline-header');
     if(inlineHeaderEl2) inlineHeaderEl2.style.display = 'none';
-    const topMarginMM = headerSnap ? computeHeaderDims(headerSnap, 210).h + 4 : 48;
+    const fullHeaderMM2 = headerSnap ? computeHeaderDims(headerSnap, 210).h : 48;
+    const topMarginMM = PDF_COMPACT_HEADER_MM + 4;
+    const spacerMM2 = Math.max(0, fullHeaderMM2 - PDF_COMPACT_HEADER_MM);
+    if(spacerMM2 > 0){
+      const spacer2 = document.createElement('div');
+      spacer2.style.height = (spacerMM2 * 96/25.4) + 'px';
+      target.insertBefore(spacer2, target.firstChild);
+    }
     return waitForImagesToLoad(target).then(()=> html2pdf().set({
       margin: [topMarginMM, 10, 10, 10],
       filename: fileBase + '.pdf',
