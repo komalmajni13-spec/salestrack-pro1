@@ -2229,7 +2229,7 @@ function shareQuoteWhatsApp(id){
       margin: [topMarginMM, 10, 10, 10],
       filename: fileBase + '.pdf',
       image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, windowWidth: pdfWindowWidth },
+      html2canvas: { scale: 2, useCORS: true, windowWidth: pdfWindowWidth, width: pdfWindowWidth },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
       pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.totals-wrap'] }
     }).from(target).toPdf().get('pdf').then(pdf=> stampPdfHeaderFooter(pdf, parts, headerSnap).then(()=>pdf));
@@ -2696,7 +2696,7 @@ function downloadDocumentPDF(id, docType){
       margin: [topMarginMM, 10, 10, 10],
       filename: fileBase + '.pdf',
       image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, windowWidth: pdfWindowWidth },
+      html2canvas: { scale: 2, useCORS: true, windowWidth: pdfWindowWidth, width: pdfWindowWidth },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
       pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.totals-wrap'] }
     }).from(target).toPdf().get('pdf').then(pdf=> stampPdfHeaderFooter(pdf, parts, headerSnap).then(()=>pdf));
