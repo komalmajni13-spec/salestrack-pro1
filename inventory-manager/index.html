@@ -2620,7 +2620,7 @@ async function captureHeaderSnapshot(parts){
   document.body.removeChild(wrap);
   return result;
 }
-const PDF_HEADER_MAX_MM = 40;
+const PDF_HEADER_MAX_MM = 55;
 function computeHeaderDims(headerSnap, pageW){
   if(!headerSnap) return { w:0, h:0, x:0 };
   const naturalH = (headerSnap.h/headerSnap.w) * pageW;
