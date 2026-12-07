@@ -2227,8 +2227,7 @@ function shareQuoteWhatsApp(id){
     html2canvas: { scale: 2, useCORS: true },
     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
     pagebreak: { mode: ['avoid-all', 'css', 'legacy'], avoid: ['tr', '.totals-wrap', '.doc-footer', '.signature-box'] }
-  }).from(target).toPdf().get('pdf').then(pdf=>{
-    stampPdfHeaderFooter(pdf, parts);
+  }).from(target).toPdf().get('pdf').then(pdf=> stampPdfHeaderFooter(pdf, parts).then(()=>pdf)).then(pdf=>{
     return pdf.output('blob');
   }).then(blob=>{
     document.body.removeChild(wrap);
@@ -2566,25 +2565,50 @@ function buildDocParts(id, docType){
       </div>
   `;
 
-  return {styleCss, bodyHtml, docNo, docLabel, accent, accentDark, companyName: company.name||'Your Company Name'};
+  return {styleCss, bodyHtml, docNo, docLabel, accent, accentDark, companyName: company.name||'Your Company Name', headerImage: company.headerImage||''};
 }
-function stampPdfHeaderFooter(pdf, parts){
+function loadImageAsDataURL(src){
+  return new Promise(resolve=>{
+    if(!src){ resolve(null); return; }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = ()=>{
+      try{
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        c.getContext('2d').drawImage(img,0,0);
+        resolve({dataUrl: c.toDataURL('image/jpeg',0.92), w: img.naturalWidth, h: img.naturalHeight});
+      }catch(e){ resolve(null); }
+    };
+    img.onerror = ()=> resolve(null);
+    img.src = src;
+  });
+}
+async function stampPdfHeaderFooter(pdf, parts){
   const pageW = pdf.internal.pageSize.getWidth();
   const pageH = pdf.internal.pageSize.getHeight();
   const total = pdf.internal.getNumberOfPages();
   const hex2rgb = h=>{ h=h.replace('#',''); return [parseInt(h.substring(0,2),16), parseInt(h.substring(2,4),16), parseInt(h.substring(4,6),16)]; };
   const [ar,ag,ab] = hex2rgb(parts.accent);
+  const headerImg = parts.headerImage ? await loadImageAsDataURL(parts.headerImage) : null;
   for(let i=1;i<=total;i++){
     pdf.setPage(i);
     if(i>1){
       pdf.setFillColor(ar,ag,ab);
       pdf.rect(0,0,pageW,2.5,'F');
-      pdf.setFontSize(9);
-      pdf.setTextColor(ar,ag,ab);
-      pdf.text(parts.companyName, 10, 9);
-      pdf.setTextColor(120,120,120);
-      pdf.setFontSize(8);
-      pdf.text(parts.docLabel + ' - ' + (parts.docNo||''), pageW-10, 9, {align:'right'});
+      if(headerImg){
+        const maxW = pageW - 20, maxH = 22;
+        let w = maxW, h = w * (headerImg.h/headerImg.w);
+        if(h > maxH){ h = maxH; w = h * (headerImg.w/headerImg.h); }
+        pdf.addImage(headerImg.dataUrl, 'JPEG', 10, 6, w, h);
+      } else {
+        pdf.setFontSize(9);
+        pdf.setTextColor(ar,ag,ab);
+        pdf.text(parts.companyName, 10, 9);
+        pdf.setTextColor(120,120,120);
+        pdf.setFontSize(8);
+        pdf.text(parts.docLabel + ' - ' + (parts.docNo||''), pageW-10, 9, {align:'right'});
+      }
     }
     pdf.setFillColor(ar,ag,ab);
     pdf.rect(0,pageH-2.5,pageW,2.5,'F');
@@ -2631,8 +2655,7 @@ function downloadDocumentPDF(id, docType){
     html2canvas: { scale: 2, useCORS: true },
     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
     pagebreak: { mode: ['avoid-all', 'css', 'legacy'], avoid: ['tr', '.totals-wrap', '.doc-footer', '.signature-box'] }
-  }).from(target).toPdf().get('pdf').then(pdf=>{
-    stampPdfHeaderFooter(pdf, parts);
+  }).from(target).toPdf().get('pdf').then(pdf=> stampPdfHeaderFooter(pdf, parts).then(()=>pdf)).then(pdf=>{
     pdf.save(fileBase + '.pdf');
     document.body.removeChild(wrap);
   }).catch(()=>{
