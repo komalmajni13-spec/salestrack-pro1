@@ -2224,12 +2224,12 @@ function shareQuoteWhatsApp(id){
   toast('PDF taiyar ho raha hai...');
   Promise.all([captureHeaderSnapshot(parts), waitForImagesToLoad(target)]).then(([headerSnap])=>{
     const topMarginMM = headerSnap ? computeHeaderDims(headerSnap, 210).h + 4 : 48;
-    fitContentToPages(target);
+    const pdfWindowWidth = fitContentToPages(target);
     return html2pdf().set({
       margin: [topMarginMM, 10, 10, 10],
       filename: fileBase + '.pdf',
       image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true },
+      html2canvas: { scale: 2, useCORS: true, windowWidth: pdfWindowWidth },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
       pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.totals-wrap'] }
     }).from(target).toPdf().get('pdf').then(pdf=> stampPdfHeaderFooter(pdf, parts, headerSnap).then(()=>pdf));
@@ -2600,22 +2600,23 @@ function waitForImagesToLoad(root){
     img.addEventListener('error', res, {once:true});
   })));
 }
+const PDF_PX_WIDTH_210MM = Math.round(210 * 96/25.4);
 function fitContentToPages(target){
-  target.style.width = Math.round(210 * 96/25.4) + 'px';
+  target.style.width = PDF_PX_WIDTH_210MM + 'px';
+  return PDF_PX_WIDTH_210MM;
 }
 async function captureHeaderSnapshot(parts){
   const wrap = document.createElement('div');
   wrap.style.position = 'fixed';
   wrap.style.left = '-99999px';
   wrap.style.top = '0';
-  const pxWidth210mm = Math.round(210 * 96/25.4);
-  wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__hdr_snap" style="width:${pxWidth210mm}px;background:#fff;"><div class="letterhead-bar"></div><div class="doc-body-pad" style="padding-bottom:0;">${parts.headerBlockHtml}</div></div>`;
+  wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__hdr_snap" style="width:${PDF_PX_WIDTH_210MM}px;background:#fff;"><div class="letterhead-bar"></div><div class="doc-body-pad" style="padding-bottom:0;">${parts.headerBlockHtml}</div></div>`;
   document.body.appendChild(wrap);
   const target = wrap.querySelector('#__hdr_snap');
   let result = null;
   try{
     await waitForImagesToLoad(target);
-    const canvas = await html2pdf().set({ html2canvas: { scale: 2, useCORS: true } }).from(target).toCanvas().get('canvas');
+    const canvas = await html2pdf().set({ html2canvas: { scale: 2, useCORS: true, windowWidth: PDF_PX_WIDTH_210MM } }).from(target).toCanvas().get('canvas');
     result = { dataUrl: canvas.toDataURL('image/jpeg', 0.95), w: canvas.width, h: canvas.height };
   }catch(e){ result = null; }
   document.body.removeChild(wrap);
@@ -2690,12 +2691,12 @@ function downloadDocumentPDF(id, docType){
   toast('PDF taiyar ho raha hai...');
   Promise.all([captureHeaderSnapshot(parts), waitForImagesToLoad(target)]).then(([headerSnap])=>{
     const topMarginMM = headerSnap ? computeHeaderDims(headerSnap, 210).h + 4 : 48;
-    fitContentToPages(target);
+    const pdfWindowWidth = fitContentToPages(target);
     return html2pdf().set({
       margin: [topMarginMM, 10, 10, 10],
       filename: fileBase + '.pdf',
       image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true },
+      html2canvas: { scale: 2, useCORS: true, windowWidth: pdfWindowWidth },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
       pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.totals-wrap'] }
     }).from(target).toPdf().get('pdf').then(pdf=> stampPdfHeaderFooter(pdf, parts, headerSnap).then(()=>pdf));
