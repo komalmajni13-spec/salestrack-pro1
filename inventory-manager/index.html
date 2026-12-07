@@ -2369,7 +2369,9 @@ function buildDocParts(id, docType){
     const convNote = itemUnitEquivalentText(it);
     const discVal = Number(it.discount||0);
     const discCell = discVal>0 ? `₹${discVal.toLocaleString('en-IN',{maximumFractionDigits:2})}<br><span class="saved-badge">Saved ₹${discVal.toLocaleString('en-IN',{maximumFractionDigits:2})}</span>` : `₹${discVal.toLocaleString('en-IN',{maximumFractionDigits:2})}`;
-    return `<tr><td><span class="sr-badge">${i+1}</span></td><td>${esc(it.name)}</td><td>${it.qty} ${esc(it.unit||'Pcs')}${convNote?`<br><span style="font-size:9px;color:#94a3b8;">${convNote}</span>`:''}</td><td>₹${Number(it.price).toLocaleString('en-IN')}</td><td>${discCell}</td><td>₹${Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>${it.gst}%</td><td>₹${Number(it.taxAmt!==undefined?it.taxAmt:(it.total-it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(it.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>`;
+    const gstNum = Number(it.gst)||0;
+    const gstCls = gstNum>=18 ? 'gst-chip-high' : (gstNum>=12 ? 'gst-chip-mid' : 'gst-chip-low');
+    return `<tr><td><span class="sr-badge">${i+1}</span></td><td>${esc(it.name)}</td><td>${it.qty} ${esc(it.unit||'Pcs')}${convNote?`<br><span style="font-size:9px;color:#94a3b8;">${convNote}</span>`:''}</td><td>₹${Number(it.price).toLocaleString('en-IN')}</td><td>${discCell}</td><td>₹${Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td><span class="gst-chip ${gstCls}">${gstNum}%</span></td><td>₹${Number(it.taxAmt!==undefined?it.taxAmt:(it.total-it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(it.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>`;
   }).join('');
   const subtotal = Number(q.subtotal || q.total);
   const grand = Number(q.total);
@@ -2435,7 +2437,7 @@ function buildDocParts(id, docType){
       .notes-box{margin-top:14px;font-size:12px;color:#475569;border:1px solid #cdd8e4;border-left:4px solid ${accent};border-radius:6px;padding:10px 12px;background:#fbfcfe;}
       .notes-box .label{font-weight:bold;display:block;margin-bottom:4px;color:${accent};letter-spacing:0.5px;}
       .doc-header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1f3a5e;padding-bottom:14px;margin-top:2px;}
-      .doc-header h2{font-size:22px;margin:0 0 6px;color:#1f3a5e;font-weight:800;}
+      .doc-header h2{font-size:24px;margin:0 0 6px;color:#1f3a5e;font-weight:800;font-family:Georgia,'Times New Roman',serif;letter-spacing:0.3px;}
       .doc-header .company-meta{font-size:12px;color:#475569;line-height:1.6;}
       .quote-bar{display:flex;justify-content:space-between;background:linear-gradient(135deg,#1f3a5e,#2c4a6e);color:#fff;padding:10px 16px;margin-top:10px;font-size:13px;border-radius:6px;border-left:4px solid ${accent};}
       .parties{display:flex;justify-content:space-between;margin-top:16px;font-size:13px;gap:20px;}
@@ -2450,8 +2452,12 @@ function buildDocParts(id, docType){
       .totals-box tr.grand td{font-weight:bold;font-size:17px;color:#fff;background:linear-gradient(135deg,${accent},${accentDark});border-color:${accentDark};padding:8px 8px;}
       .words{margin-top:10px;font-size:12px;text-align:right;}
       .doc-footer{margin-top:50px;display:flex;justify-content:space-between;align-items:flex-end;font-size:12px;}
-      .signature-box{text-align:center;width:260px;}
+      .signature-box{text-align:center;width:260px;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;background:#f8fafc;}
       .signature-line{margin-top:10px;border-top:1px solid #1f3a5e;padding-top:4px;width:200px;margin-left:auto;margin-right:auto;text-align:center;}
+      .gst-chip{display:inline-block;font-size:10px;font-weight:bold;padding:2px 6px;border-radius:999px;}
+      .gst-chip-high{background:#fee2e2;color:#991b1b;}
+      .gst-chip-mid{background:#fef3c7;color:#92400e;}
+      .gst-chip-low{background:#dcfce7;color:#15803d;}
       .page-footer-note{margin-top:30px;border-top:2px solid ${accent};padding-top:8px;font-size:11px;color:#94a3b8;text-align:center;}
       .footer-bar{height:6px;background:linear-gradient(90deg,${accent} 0%,#3a6ea5 50%,#1f3a5e 100%);margin-top:18px;}
       .thank-you{text-align:center;font-size:12px;color:${accent};font-weight:bold;letter-spacing:0.5px;margin-top:6px;}
