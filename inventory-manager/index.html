@@ -2643,9 +2643,6 @@ async function stampPdfHeaderFooter(pdf, parts, headerSnap){
   const headerDims = computeHeaderDims(headerSnap, pageW, pageH);
   for(let i=1;i<=total;i++){
     pdf.setPage(i);
-    pdf.setDrawColor(ar,ag,ab);
-    pdf.setLineWidth(0.6);
-    pdf.roundedRect(3, 3, pageW-6, pageH-6, 2, 2, 'S');
     if(headerSnap){
       pdf.addImage(headerSnap.dataUrl, 'JPEG', headerDims.x, 0, headerDims.w, headerDims.h);
     }
