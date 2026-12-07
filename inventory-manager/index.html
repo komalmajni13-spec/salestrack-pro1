@@ -2460,9 +2460,8 @@ function buildDocParts(id, docType){
       .totals-box td:first-child{text-align:left;color:#475569;}
       .totals-box tr.grand td{font-weight:bold;font-size:17px;color:#fff;background:linear-gradient(135deg,${accent},${accentDark});border-color:${accentDark};padding:8px 8px;}
       .words{margin-top:10px;font-size:12px;text-align:right;}
-      .doc-footer{margin-top:50px;font-size:12px;}
-      .doc-footer::after{content:'';display:block;clear:both;}
-      .signature-box{text-align:center;width:260px;margin-left:auto;border:1px solid #dde4ec;border-radius:10px;padding:14px 16px;background:linear-gradient(135deg,#fff,#f8fafc);box-shadow:0 1px 3px rgba(0,0,0,0.04);break-inside:avoid;page-break-inside:avoid;}
+      .doc-footer{margin-top:50px;display:flex;justify-content:space-between;align-items:flex-end;font-size:12px;}
+      .signature-box{text-align:center;width:260px;border:1px solid #dde4ec;border-radius:10px;padding:14px 16px;background:linear-gradient(135deg,#fff,#f8fafc);box-shadow:0 1px 3px rgba(0,0,0,0.04);break-inside:avoid;page-break-inside:avoid;}
       .signature-line{margin-top:10px;border-top:1px solid #1f3a5e;padding-top:4px;width:200px;margin-left:auto;margin-right:auto;text-align:center;}
       .gst-chip{display:inline-block;font-size:10px;font-weight:bold;padding:2px 6px;border-radius:999px;}
       .gst-chip-high{background:#fee2e2;color:#991b1b;}
@@ -2560,9 +2559,11 @@ function buildDocParts(id, docType){
       ${q.notes ? `<div class="notes-box"><span class="label">NOTES</span>${esc(q.notes).replace(/\n/g,'<br>')}</div>` : ''}
       <div class="doc-footer">
         <div>This is a system-generated ${isProforma?'proforma invoice':'quotation'}.</div>
-        <div class="signature-box">
-          ${company.signatureImage ? `<img src="${company.signatureImage}" style="display:block;margin:0 auto;max-width:260px;max-height:150px;">` : ''}
-          <div class="signature-line">Authorized Signatory<br>${esc(company.name||'Your Company Name')}</div>
+        <div class="sig-wrap">
+          <div class="signature-box">
+            ${company.signatureImage ? `<img src="${company.signatureImage}" style="display:block;margin:0 auto;max-width:260px;max-height:150px;">` : ''}
+            <div class="signature-line">Authorized Signatory<br>${esc(company.name||'Your Company Name')}</div>
+          </div>
         </div>
       </div>
       <div class="thank-you">Thank you for your business!</div>
