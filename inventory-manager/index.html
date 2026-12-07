@@ -2594,10 +2594,13 @@ function loadImageAsDataURL(src){
 }
 function waitForImagesToLoad(root){
   const imgs = Array.from(root.querySelectorAll('img'));
-  return Promise.all(imgs.map(img=> (img.complete && img.naturalWidth>0) ? Promise.resolve() : new Promise(res=>{
-    img.addEventListener('load', res, {once:true});
-    img.addEventListener('error', res, {once:true});
-  })));
+  return Promise.all(imgs.map(img=>{
+    const loaded = (img.complete && img.naturalWidth>0) ? Promise.resolve() : new Promise(res=>{
+      img.addEventListener('load', res, {once:true});
+      img.addEventListener('error', res, {once:true});
+    });
+    return loaded.then(()=> (typeof img.decode==='function') ? img.decode().catch(()=>{}) : Promise.resolve());
+  }));
 }
 const PDF_PX_WIDTH_210MM = Math.round(210 * 96/25.4);
 async function captureHeaderSnapshot(parts){
