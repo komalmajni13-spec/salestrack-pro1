@@ -2867,12 +2867,22 @@ function renderStockPage(){
 
 /* ---------- PRODUCT CRUD ---------- */
 const productModal = document.getElementById('product-modal');
+function factorToPlain(factor){
+  if(!factor || factor<=0) return {size:'', mode:'divide'};
+  if(factor < 1) return {size: Math.round((1/factor)*100)/100, mode:'divide'};
+  return {size: Math.round(factor*100)/100, mode:'multiply'};
+}
 document.getElementById('export-excel-btn').addEventListener('click', ()=>{
-  const rows = db.products.map(p=>({
-    Name: p.name, Category: p.category, SKU: p.sku||'', Qty: p.qty, QtyEnteredIn: 'base', Unit: p.unit||'Pcs', MinLevel: p.min,
-    Price: p.price, RateEnteredFor: 'base', GST: p.gst||0, RateInclGST: Number(p.price)*(1+(Number(p.gst)||0)/100),
-    AltUnit1: p.altUnit1||'', AltUnit1Size: p.altUnit1Size||'', AltUnit2: p.altUnit2||'', AltUnit2Size: p.altUnit2Size||''
-  }));
+  const rows = db.products.map(p=>{
+    const alt1 = factorToPlain(p.altUnit1Size);
+    const alt2 = factorToPlain(p.altUnit2Size);
+    return {
+      Name: p.name, Category: p.category, SKU: p.sku||'', Qty: p.qty, QtyEnteredIn: 'base', Unit: p.unit||'Pcs', MinLevel: p.min,
+      Price: p.price, RateEnteredFor: 'base', GST: p.gst||0, RateInclGST: Number(p.price)*(1+(Number(p.gst)||0)/100),
+      AltUnit1: p.altUnit1||'', AltUnit1Size: alt1.size, AltUnit1Mode: p.altUnit1 ? alt1.mode : '',
+      AltUnit2: p.altUnit2||'', AltUnit2Size: alt2.size, AltUnit2Mode: p.altUnit2 ? alt2.mode : ''
+    };
+  });
   const ws = XLSX.utils.json_to_sheet(rows);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Products');
@@ -2882,15 +2892,15 @@ document.getElementById('export-excel-btn').addEventListener('click', ()=>{
 
 document.getElementById('sample-excel-btn').addEventListener('click', ()=>{
   const sampleRows = [
-    {Name:'4mm Cable Clip', Category:'General', SKU:'CP4', Qty:18, QtyEnteredIn:'base', Unit:'Bag', MinLevel:2, Price:7.25, RateEnteredFor:'alt1', GST:18, AltUnit1:'Pkt', AltUnit1Size:0.00125, AltUnit2:'', AltUnit2Size:''},
-    {Name:'PVC Pipe 1 inch', Category:'UPVC/CPVC', SKU:'PVC1', Qty:200, QtyEnteredIn:'base', Unit:'Mtr', MinLevel:20, Price:35, RateEnteredFor:'base', GST:18, AltUnit1:'', AltUnit1Size:'', AltUnit2:'', AltUnit2Size:''},
-    {Name:'HDPE Granules', Category:'MDPE/HDPE', SKU:'HD-50', Qty:100, QtyEnteredIn:'base', Unit:'Kg', MinLevel:10, Price:85, RateEnteredFor:'base', GST:18, AltUnit1:'', AltUnit1Size:'', AltUnit2:'', AltUnit2Size:''}
+    {Name:'4mm Cable Clip', Category:'General', SKU:'CP4', Qty:18, QtyEnteredIn:'base', Unit:'Bag', MinLevel:2, Price:7.25, RateEnteredFor:'alt1', GST:18, AltUnit1:'Pkt', AltUnit1Size:800, AltUnit1Mode:'divide', AltUnit2:'', AltUnit2Size:'', AltUnit2Mode:''},
+    {Name:'PVC Pipe 1 inch', Category:'UPVC/CPVC', SKU:'PVC1', Qty:200, QtyEnteredIn:'base', Unit:'Mtr', MinLevel:20, Price:35, RateEnteredFor:'base', GST:18, AltUnit1:'', AltUnit1Size:'', AltUnit1Mode:'', AltUnit2:'', AltUnit2Size:'', AltUnit2Mode:''},
+    {Name:'HDPE Granules', Category:'MDPE/HDPE', SKU:'HD-50', Qty:100, QtyEnteredIn:'base', Unit:'Kg', MinLevel:10, Price:85, RateEnteredFor:'base', GST:18, AltUnit1:'', AltUnit1Size:'', AltUnit1Mode:'', AltUnit2:'', AltUnit2Size:'', AltUnit2Mode:''}
   ];
   const ws = XLSX.utils.json_to_sheet(sampleRows);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Sample');
   XLSX.writeFile(wb, 'products-import-sample-format.xlsx');
-  toast('Sample format downloaded — isi column headers ke saath apni file banayein');
+  toast('Sample format downloaded — AltUnitSize mein seedha number (jaise 800) likho, AltUnitMode mein "divide" (chhota unit) ya "multiply" (bada unit) chuno');
 });
 
 document.getElementById('import-excel-btn').addEventListener('click', ()=>{
@@ -2919,9 +2929,13 @@ document.getElementById('import-excel-input').addEventListener('change', e=>{
       const rawPrice = Number(r.Price||r.price||0);
       const gst = bulkGst!=null ? bulkGst : Number(r.GST||r.gst||0);
       const altUnit1 = String(r.AltUnit1||r.altUnit1||'').trim();
-      const altUnit1Size = Number(r.AltUnit1Size||r.altUnit1Size||0) || 0;
+      const altUnit1SizeRaw = Number(r.AltUnit1Size||r.altUnit1Size||0) || 0;
+      const altUnit1Mode = String(r.AltUnit1Mode||r.altUnit1Mode||'divide').trim().toLowerCase();
+      const altUnit1Size = altUnit1SizeRaw>0 ? (altUnit1Mode==='multiply' ? altUnit1SizeRaw : 1/altUnit1SizeRaw) : 0;
       const altUnit2 = String(r.AltUnit2||r.altUnit2||'').trim();
-      const altUnit2Size = Number(r.AltUnit2Size||r.altUnit2Size||0) || 0;
+      const altUnit2SizeRaw = Number(r.AltUnit2Size||r.altUnit2Size||0) || 0;
+      const altUnit2Mode = String(r.AltUnit2Mode||r.altUnit2Mode||'divide').trim().toLowerCase();
+      const altUnit2Size = altUnit2SizeRaw>0 ? (altUnit2Mode==='multiply' ? altUnit2SizeRaw : 1/altUnit2SizeRaw) : 0;
       const qtyEnteredIn = String(r.QtyEnteredIn||r.qtyEnteredIn||'base').trim().toLowerCase();
       const qtyFactor = qtyEnteredIn==='alt1' ? (altUnit1Size||1) : (qtyEnteredIn==='alt2' ? (altUnit2Size||1) : 1);
       const qty = rawQty * qtyFactor;
