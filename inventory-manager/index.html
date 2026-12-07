@@ -2367,7 +2367,9 @@ function buildDocParts(id, docType){
   const company = db.company || {};
   const itemsRows = (q.items||[]).map((it,i)=>{
     const convNote = itemUnitEquivalentText(it);
-    return `<tr><td>${i+1}</td><td>${esc(it.name)}</td><td>${it.qty} ${esc(it.unit||'Pcs')}${convNote?`<br><span style="font-size:9px;color:#94a3b8;">${convNote}</span>`:''}</td><td>₹${Number(it.price).toLocaleString('en-IN')}</td><td>₹${Number(it.discount||0).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>${it.gst}%</td><td>₹${Number(it.taxAmt!==undefined?it.taxAmt:(it.total-it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(it.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>`;
+    const discVal = Number(it.discount||0);
+    const discCell = discVal>0 ? `₹${discVal.toLocaleString('en-IN',{maximumFractionDigits:2})}<br><span class="saved-badge">Saved ₹${discVal.toLocaleString('en-IN',{maximumFractionDigits:2})}</span>` : `₹${discVal.toLocaleString('en-IN',{maximumFractionDigits:2})}`;
+    return `<tr><td><span class="sr-badge">${i+1}</span></td><td>${esc(it.name)}</td><td>${it.qty} ${esc(it.unit||'Pcs')}${convNote?`<br><span style="font-size:9px;color:#94a3b8;">${convNote}</span>`:''}</td><td>₹${Number(it.price).toLocaleString('en-IN')}</td><td>${discCell}</td><td>₹${Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>${it.gst}%</td><td>₹${Number(it.taxAmt!==undefined?it.taxAmt:(it.total-it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(it.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>`;
   }).join('');
   const subtotal = Number(q.subtotal || q.total);
   const grand = Number(q.total);
@@ -2392,7 +2394,14 @@ function buildDocParts(id, docType){
       </div>`;
   }
   const termsArr = Array.isArray(q.terms) ? q.terms : (q.terms ? [q.terms] : []);
-  const termsHtml = termsArr.length ? '<ol style="margin:4px 0 0 18px;padding:0;">' + termsArr.map(t=>`<li>${esc(t)}</li>`).join('') + '</ol>' : '-';
+  const termsHtml = termsArr.length ? '<ul class="terms-list">' + termsArr.map(t=>`<li>${esc(t)}</li>`).join('') + '</ul>' : '-';
+  let expiryBadge = '';
+  if(q.validUntil){
+    const daysLeft = Math.ceil((new Date(q.validUntil) - new Date()) / (1000*60*60*24));
+    if(!isNaN(daysLeft) && daysLeft<=3 && daysLeft>=0){
+      expiryBadge = `<span class="expiry-chip">Expires soon</span>`;
+    }
+  }
 
   const styleCss = `
       @page{size:A4;margin:12mm;}
@@ -2437,6 +2446,14 @@ function buildDocParts(id, docType){
       .thank-you{text-align:center;font-size:12px;color:#e8732a;font-weight:bold;letter-spacing:0.5px;margin-top:6px;}
       .scan-pay-card{margin-top:12px;border:1px solid #cdd8e4;border-radius:8px;padding:10px 12px;background:linear-gradient(135deg,#fff,#f8fafc);display:flex;align-items:center;gap:12px;}
       .scan-pay-card .scan-label{font-size:11px;font-weight:bold;color:#e8732a;letter-spacing:1px;margin-bottom:2px;}
+      .sr-badge{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#1f3a5e;color:#fff;font-size:10px;font-weight:bold;}
+      .saved-badge{display:inline-block;font-size:9px;font-weight:bold;color:#15803d;background:#dcfce7;padding:1px 5px;border-radius:999px;margin-top:2px;}
+      .expiry-chip{display:inline-block;font-size:10px;font-weight:bold;color:#fff;background:#dc2626;padding:2px 8px;border-radius:999px;margin-left:8px;letter-spacing:0.3px;}
+      .gstin-tick{color:#15803d;font-weight:bold;margin-left:3px;}
+      .terms-list{margin:4px 0 0;padding:0;list-style:none;}
+      .terms-list li{position:relative;padding-left:16px;margin-bottom:3px;}
+      .terms-list li::before{content:'✓';position:absolute;left:0;color:#e8732a;font-weight:bold;font-size:11px;}
+      .page-num{text-align:center;font-size:10px;color:#94a3b8;margin-top:6px;}
   `;
 
   const bodyHtml = `
@@ -2461,7 +2478,7 @@ function buildDocParts(id, docType){
         ${isProforma ? `<div><b>Against Quotation:</b> ${esc(q.number||'')}</div>` : ''}
         ${q.reference?`<div><b>Reference:</b> ${esc(q.reference)}</div>`:''}
         <div><b>Date:</b> ${esc(q.date)}</div>
-        <div><b>Valid Until:</b> ${esc(q.validUntil||'-')}</div>
+        <div><b>Valid Until:</b> ${esc(q.validUntil||'-')}${expiryBadge}</div>
       </div>
       <div class="parties">
         <div>
@@ -2469,7 +2486,7 @@ function buildDocParts(id, docType){
           ${esc(q.customer)}<br>
           ${q.address?esc(q.address)+'<br>':''}
           ${q.customerMobile?'Mobile: '+esc(q.customerMobile)+'<br>':''}
-          ${q.gstin?'GSTIN: '+esc(q.gstin):(q.pan?'PAN: '+esc(q.pan):'')}
+          ${q.gstin?'GSTIN: '+esc(q.gstin)+'<span class="gstin-tick">✓</span>':(q.pan?'PAN: '+esc(q.pan):'')}
         </div>
         ${q.shippingAddress && q.shippingAddress!==q.address ? `<div>
           <span class="label">SHIP TO</span>
@@ -2515,6 +2532,7 @@ function buildDocParts(id, docType){
         </div>
       </div>
       <div class="thank-you">Thank you for your business!</div>
+      <div class="page-num">Page 1</div>
       ${company.footerImage
         ? `<div style="margin-top:30px;"><img src="${company.footerImage}" style="max-width:100%;max-height:120px;"></div>`
         : `<div class="page-footer-note">${esc(company.name||'Your Company Name')} ${company.contact?'· '+esc(company.contact):''} ${company.gstin?'· GSTIN: '+esc(company.gstin):''}</div>`}
