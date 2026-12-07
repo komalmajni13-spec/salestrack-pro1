@@ -53,7 +53,7 @@ h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 .login-pwd-toggle{position:absolute;right:12px;top:50%;transform:translateY(calc(-50% + 10px));cursor:pointer;font-size:15px;opacity:0.6;user-select:none;background:none;border:none;}
 .login-pwd-toggle:hover{opacity:1;}
 @keyframes loginBlob{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(40px,30px) scale(1.15);}}
-.login-card{position:relative;z-index:1;background:rgba(255,255,255,0.97);backdrop-filter:blur(10px);border-radius:20px;padding:44px 40px;width:380px;box-shadow:0 20px 60px rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.4);animation:loginCardIn 0.45s ease-out;}
+.login-card{position:relative;z-index:1;background:rgba(255,255,255,0.97);backdrop-filter:blur(10px);border-radius:24px;padding:56px 52px;width:460px;box-shadow:0 20px 60px rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.4);animation:loginCardIn 0.45s ease-out;}
 :root[data-theme="dark"] .login-card{background:rgba(15,35,56,0.92);}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .login-card{background:rgba(15,35,56,0.92);}}
 @keyframes loginCardIn{from{opacity:0;transform:translateY(16px) scale(0.98);}to{opacity:1;transform:translateY(0) scale(1);}}
@@ -67,7 +67,7 @@ h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 .login-card form button.login-pop{animation-delay:0.58s;}
 .login-logo{text-align:center;margin-bottom:28px;}
 .login-logo img{filter:drop-shadow(0 4px 10px rgba(232,115,42,0.3));}
-.login-logo h1{font-size:24px;letter-spacing:-0.3px;background:linear-gradient(90deg,#e8732a,#3a6ea5,#e8732a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;}
+.login-logo h1{font-size:28px;letter-spacing:-0.3px;background:linear-gradient(90deg,#e8732a,#3a6ea5,#e8732a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;}
 @keyframes loginTitleShift{0%{background-position:0% center;}100%{background-position:200% center;}}
 .login-logo p{color:var(--text2);font-size:12px;margin-top:4px;letter-spacing:0.3px;}
 .login-logo .icon{font-size:40px;margin-bottom:8px;}
@@ -209,7 +209,7 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
 <div id="login-screen">
   <div class="login-card">
     <div class="login-logo">
-      <span class="logo-glow"><img class="login-pop" src="assets/logo-icon.png" alt="Kalpataru Polyplast" style="height:64px;margin-bottom:8px;"></span>
+      <span class="logo-glow"><img class="login-pop" src="assets/logo-icon.png" alt="Kalpataru Polyplast" style="height:78px;margin-bottom:8px;"></span>
       <h1 class="login-pop">Inventory Manager</h1>
       <p class="login-pop">Admin Dashboard Login</p>
     </div>
