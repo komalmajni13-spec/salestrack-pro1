@@ -411,11 +411,12 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
                 <input type="number" min="0" step="0.01" class="form-control" id="import-gst-all" placeholder="GST % for all (optional)" style="width:170px;">
                 <button class="btn btn-ghost btn-sm" id="import-excel-btn">⬆️ Import Excel</button>
                 <input type="file" id="import-excel-input" accept=".xlsx,.xls,.csv" style="display:none;">
+                <button class="btn btn-danger btn-sm" id="delete-selected-products-btn" style="display:none;">🗑️ Delete Selected (<span id="selected-products-count">0</span>)</button>
                 <button class="btn btn-primary btn-sm" id="add-product-btn">+ Add Product</button>
               </div>
             </div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Name</th><th>Category</th><th>SKU</th><th>Qty</th><th id="th-purchase-rate">Purchase Rate</th><th>GST %</th><th id="th-rate-incl-gst">Rate incl. GST</th><th>Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th><input type="checkbox" id="select-all-products"></th><th>Name</th><th>Category</th><th>SKU</th><th>Qty</th><th id="th-purchase-rate">Purchase Rate</th><th>GST %</th><th id="th-rate-incl-gst">Rate incl. GST</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody id="products-body"></tbody>
             </table></div>
           </div>
@@ -2583,6 +2584,7 @@ function renderProducts(){
     const displayRate = Number(p.price) * smallestUnit.factor;
     const totalRate = displayRate * (1 + gst/100);
     return `<tr>
+      <td><input type="checkbox" class="product-select-checkbox" value="${p.id}"></td>
       <td>${highlightMatch(p.name, search)}</td>
       <td>${esc(p.category)}</td>
       <td>${highlightMatch(p.sku||'-', search)}</td>
@@ -2597,10 +2599,35 @@ function renderProducts(){
         <button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">Delete</button>
       </td>
     </tr>`;
-  }).join('') : '<tr><td colspan="9" class="empty-row">No products found</td></tr>';
+  }).join('') : '<tr><td colspan="10" class="empty-row">No products found</td></tr>';
   applyProfitVisibility();
+  document.getElementById('select-all-products').checked = false;
+  updateSelectedProductsCount();
 }
 document.getElementById('product-search').addEventListener('input', renderProducts);
+
+function updateSelectedProductsCount(){
+  const checked = document.querySelectorAll('.product-select-checkbox:checked');
+  const btn = document.getElementById('delete-selected-products-btn');
+  document.getElementById('selected-products-count').textContent = checked.length;
+  btn.style.display = checked.length ? 'inline-flex' : 'none';
+}
+document.getElementById('select-all-products').addEventListener('change', e=>{
+  document.querySelectorAll('.product-select-checkbox').forEach(cb=> cb.checked = e.target.checked);
+  updateSelectedProductsCount();
+});
+document.getElementById('products-body').addEventListener('change', e=>{
+  if(e.target.classList.contains('product-select-checkbox')) updateSelectedProductsCount();
+});
+document.getElementById('delete-selected-products-btn').addEventListener('click', ()=>{
+  const ids = [...document.querySelectorAll('.product-select-checkbox:checked')].map(cb=>Number(cb.value));
+  if(!ids.length) return;
+  if(!confirm(`${ids.length} product(s) delete karein? Ye wapas nahi hoga.`)) return;
+  db.products = db.products.filter(p=>!ids.includes(p.id));
+  saveDB(db);
+  renderAll();
+  toast(`${ids.length} product(s) deleted`);
+});
 
 function renderCategorySelects(){
   const selects = [document.getElementById('product-category')];
