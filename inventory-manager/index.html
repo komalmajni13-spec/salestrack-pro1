@@ -53,7 +53,12 @@ h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 .login-pwd-toggle{position:absolute;right:12px;top:50%;transform:translateY(calc(-50% + 10px));cursor:pointer;font-size:15px;opacity:0.6;user-select:none;background:none;border:none;}
 .login-pwd-toggle:hover{opacity:1;}
 @keyframes loginBlob{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(40px,30px) scale(1.15);}}
-.login-card{position:relative;z-index:1;background:rgba(255,255,255,0.97);backdrop-filter:blur(10px);border-radius:24px;padding:56px 52px;width:460px;box-shadow:0 20px 60px rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.4);animation:loginCardIn 0.45s ease-out;}
+.login-card{position:relative;z-index:1;background:rgba(255,255,255,0.97);backdrop-filter:blur(10px);border-radius:24px;width:820px;max-width:92vw;box-shadow:0 20px 60px rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.4);animation:loginCardIn 0.45s ease-out;display:flex;overflow:hidden;}
+.login-brand-panel{flex:0 0 40%;background:linear-gradient(135deg,#0a1f33 0%,#1f3a5e 35%,#3a6ea5 60%,#d9731f 90%,#f08a3c 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 28px;position:relative;}
+.login-brand-panel h1{color:#fff !important;background:none !important;-webkit-text-fill-color:#fff;}
+.login-brand-panel p{color:rgba(255,255,255,0.75) !important;}
+.login-form-panel{flex:1;padding:52px 46px;min-width:0;}
+@media(max-width:720px){.login-card{flex-direction:column;width:420px;}.login-brand-panel{padding:32px 20px;}.login-form-panel{padding:36px 32px;}}
 :root[data-theme="dark"] .login-card{background:rgba(15,35,56,0.92);}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .login-card{background:rgba(15,35,56,0.92);}}
 @keyframes loginCardIn{from{opacity:0;transform:translateY(16px) scale(0.98);}to{opacity:1;transform:translateY(0) scale(1);}}
@@ -82,7 +87,7 @@ h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 .form-control{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;font-family:'Inter',sans-serif;background:var(--surface2);color:var(--text);outline:none;transition:border-color 0.2s,box-shadow 0.2s;}
 .form-control:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(232,115,42,0.15);}
 .btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;font-family:'Inter',sans-serif;border:none;cursor:pointer;transition:all 0.2s;}
-.btn-primary{background:var(--primary);color:#fff;}.btn-primary:hover{background:var(--primary-hover);}
+.btn-primary{background:linear-gradient(135deg,#f0a469,var(--primary));color:#fff;box-shadow:0 2px 8px rgba(232,115,42,0.3);transition:transform 0.15s,box-shadow 0.15s;}.btn-primary:hover{background:linear-gradient(135deg,#f0a469,var(--primary-hover));transform:translateY(-1px);box-shadow:0 4px 12px rgba(232,115,42,0.4);}
 .btn-success{background:var(--success);color:#fff;}
 .btn-danger{background:var(--danger);color:#fff;}
 .btn-ghost{background:transparent;color:var(--text2);border:1.5px solid var(--border);}.btn-ghost:hover{background:var(--surface2);}
@@ -163,7 +168,8 @@ h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 .totals-box-ui{min-width:260px;}
 .totals-box-ui .trow{display:flex;justify-content:space-between;padding:6px 0;font-size:14px;}
 .totals-box-ui .trow.grand{border-top:2px solid var(--text1);margin-top:6px;padding-top:10px;font-weight:700;font-size:16px;}
-.card-head h3{font-size:15px;font-weight:700;}
+.card-head h3{font-size:15px;font-weight:700;display:flex;align-items:center;gap:10px;}
+.card-head h3::before{content:'';width:4px;height:18px;background:linear-gradient(180deg,#e8732a,#3a6ea5);border-radius:3px;}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
 .toolbar .form-control{width:auto;min-width:160px;}
 
@@ -208,26 +214,32 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
 
 <div id="login-screen">
   <div class="login-card">
-    <div class="login-logo">
-      <span class="logo-glow"><img class="login-pop" src="assets/logo-icon.png" alt="Kalpataru Polyplast" style="height:78px;margin-bottom:8px;"></span>
-      <h1 class="login-pop">Inventory Manager</h1>
-      <p class="login-pop">Admin Dashboard Login</p>
+    <div class="login-brand-panel">
+      <div class="login-logo">
+        <span class="logo-glow"><img class="login-pop" src="assets/logo-icon.png" alt="Kalpataru Polyplast" style="height:84px;margin-bottom:10px;"></span>
+        <h1 class="login-pop">Inventory Manager</h1>
+        <p class="login-pop">Kalpataru Polyplast</p>
+      </div>
     </div>
-    <form id="login-form">
-      <div class="form-group login-field-icon login-pop">
-        <label>Username</label>
-        <span>👤</span>
-        <input type="text" class="form-control" id="login-user" autocomplete="username" required>
-      </div>
-      <div class="form-group login-field-icon login-pop">
-        <label>Password</label>
-        <span>🔒</span>
-        <input type="password" class="form-control" id="login-pass" autocomplete="current-password" required>
-        <button type="button" class="login-pwd-toggle" id="login-pwd-toggle" tabindex="-1">👁️</button>
-      </div>
-      <div class="error-msg" id="login-error"></div>
-      <button type="submit" class="btn btn-primary btn-full login-pop">Login</button>
-    </form>
+    <div class="login-form-panel">
+      <h2 class="login-pop" style="font-size:20px;margin-bottom:4px;">Welcome back</h2>
+      <p class="login-pop" style="color:var(--text2,#64748b);font-size:13px;margin-bottom:22px;">Admin Dashboard Login</p>
+      <form id="login-form">
+        <div class="form-group login-field-icon login-pop">
+          <label>Username</label>
+          <span>👤</span>
+          <input type="text" class="form-control" id="login-user" autocomplete="username" required>
+        </div>
+        <div class="form-group login-field-icon login-pop">
+          <label>Password</label>
+          <span>🔒</span>
+          <input type="password" class="form-control" id="login-pass" autocomplete="current-password" required>
+          <button type="button" class="login-pwd-toggle" id="login-pwd-toggle" tabindex="-1">👁️</button>
+        </div>
+        <div class="error-msg" id="login-error"></div>
+        <button type="submit" class="btn btn-primary btn-full login-pop">Login</button>
+      </form>
+    </div>
   </div>
 </div>
 
