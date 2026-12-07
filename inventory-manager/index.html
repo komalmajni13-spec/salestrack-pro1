@@ -2226,7 +2226,7 @@ function shareQuoteWhatsApp(id){
     image: { type: 'jpeg', quality: 0.98 },
     html2canvas: { scale: 2, useCORS: true },
     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-    pagebreak: { mode: ['avoid-all', 'css', 'legacy'], avoid: ['tr', '.totals-wrap', '.doc-footer', '.signature-box'] }
+    pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.totals-wrap', '.doc-footer', '.signature-box'] }
   }).from(target).toPdf().get('pdf').then(pdf=> stampPdfHeaderFooter(pdf, parts).then(()=>pdf)).then(pdf=>{
     return pdf.output('blob');
   }).then(blob=>{
@@ -2654,7 +2654,7 @@ function downloadDocumentPDF(id, docType){
     image: { type: 'jpeg', quality: 0.98 },
     html2canvas: { scale: 2, useCORS: true },
     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-    pagebreak: { mode: ['avoid-all', 'css', 'legacy'], avoid: ['tr', '.totals-wrap', '.doc-footer', '.signature-box'] }
+    pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.totals-wrap', '.doc-footer', '.signature-box'] }
   }).from(target).toPdf().get('pdf').then(pdf=> stampPdfHeaderFooter(pdf, parts).then(()=>pdf)).then(pdf=>{
     pdf.save(fileBase + '.pdf');
     document.body.removeChild(wrap);
