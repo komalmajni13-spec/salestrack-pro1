@@ -2601,14 +2601,15 @@ function waitForImagesToLoad(root){
   })));
 }
 function fitContentToPages(target){
-  target.style.width = '210mm';
+  target.style.width = Math.round(210 * 96/25.4) + 'px';
 }
 async function captureHeaderSnapshot(parts){
   const wrap = document.createElement('div');
   wrap.style.position = 'fixed';
   wrap.style.left = '-99999px';
   wrap.style.top = '0';
-  wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__hdr_snap" style="width:210mm;background:#fff;"><div class="letterhead-bar"></div><div class="doc-body-pad" style="padding-bottom:0;">${parts.headerBlockHtml}</div></div>`;
+  const pxWidth210mm = Math.round(210 * 96/25.4);
+  wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__hdr_snap" style="width:${pxWidth210mm}px;background:#fff;"><div class="letterhead-bar"></div><div class="doc-body-pad" style="padding-bottom:0;">${parts.headerBlockHtml}</div></div>`;
   document.body.appendChild(wrap);
   const target = wrap.querySelector('#__hdr_snap');
   let result = null;
