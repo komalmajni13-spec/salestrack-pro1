@@ -176,8 +176,10 @@ tbody tr:hover{background:rgba(232,115,42,0.08) !important;transform:translateX(
 tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
 .badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;}
 .badge.ok{background:var(--success-bg);color:var(--success);}
-.badge.low{background:var(--warning-bg);color:var(--warning);}
-.badge.out{background:var(--danger-bg);color:var(--danger);}
+.badge.low{background:var(--warning-bg);color:var(--warning);animation:badgePulse 1.6s ease-in-out infinite;}
+.badge.out{background:var(--danger-bg);color:var(--danger);animation:badgePulse 1.6s ease-in-out infinite;}
+@keyframes badgePulse{0%,100%{box-shadow:0 0 0 0 rgba(0,0,0,0.12);}50%{box-shadow:0 0 0 4px rgba(0,0,0,0.04);}}
+mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px;}
 .row-actions{display:flex;gap:6px;flex-wrap:wrap;}
 .row-actions .btn{min-width:100px;justify-content:center;}
 .empty-row{text-align:center;color:var(--text3);padding:30px;}
@@ -187,10 +189,12 @@ tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:
 .day-report-card .table-wrap{padding:0 2px 2px;}
 .report-period-btn.active{background:var(--primary);color:#fff;}
 
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;}
-.modal-overlay.active{display:flex;}
-.modal{background:var(--surface);border-radius:var(--radius);padding:24px;width:420px;max-width:100%;box-shadow:var(--shadow-lg);max-height:90vh;overflow-y:auto;}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;}
+.modal-overlay.active{display:flex;animation:modalFadeIn 0.2s ease-out;}
+.modal{background:var(--surface);border-radius:14px;padding:24px;width:420px;max-width:100%;box-shadow:var(--shadow-lg);max-height:90vh;overflow-y:auto;border-top:4px solid #e8732a;animation:modalPopIn 0.25s cubic-bezier(.26,1.4,.4,1);}
 .modal h3{font-size:16px;margin-bottom:16px;}
+@keyframes modalFadeIn{from{opacity:0;}to{opacity:1;}}
+@keyframes modalPopIn{from{opacity:0;transform:scale(0.95) translateY(8px);}to{opacity:1;transform:scale(1) translateY(0);}}
 .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;}
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
 
@@ -2561,6 +2565,13 @@ function deleteQuote(id){
   toast('Quotation deleted');
 }
 
+function highlightMatch(text, search){
+  const safe = esc(text||'');
+  if(!search) return safe;
+  const idx = safe.toLowerCase().indexOf(esc(search).toLowerCase());
+  if(idx===-1) return safe;
+  return safe.slice(0,idx) + '<mark class="search-hit">' + safe.slice(idx, idx+search.length) + '</mark>' + safe.slice(idx+search.length);
+}
 function renderProducts(){
   const search = (document.getElementById('product-search').value||'').toLowerCase();
   const body = document.getElementById('products-body');
@@ -2572,9 +2583,9 @@ function renderProducts(){
     const displayRate = Number(p.price) * smallestUnit.factor;
     const totalRate = displayRate * (1 + gst/100);
     return `<tr>
-      <td>${esc(p.name)}</td>
+      <td>${highlightMatch(p.name, search)}</td>
       <td>${esc(p.category)}</td>
-      <td>${esc(p.sku||'-')}</td>
+      <td>${highlightMatch(p.sku||'-', search)}</td>
       <td>${stockDisplayText(p)}</td>
       <td class="purchase-rate-cell">₹${displayRate.toLocaleString('en-IN',{maximumFractionDigits:4})} / ${esc(smallestUnit.unit)}</td>
       <td>${gst}%</td>
