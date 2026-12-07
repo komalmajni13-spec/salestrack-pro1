@@ -2223,7 +2223,7 @@ function shareQuoteWhatsApp(id){
   if(inlineHeaderEl) inlineHeaderEl.style.display = 'none';
   toast('PDF taiyar ho raha hai...');
   Promise.all([captureHeaderSnapshot(parts), waitForImagesToLoad(target)]).then(([headerSnap])=>{
-    const topMarginMM = headerSnap ? (headerSnap.h/headerSnap.w)*210 + 4 : 48;
+    const topMarginMM = headerSnap ? computeHeaderDims(headerSnap, 210).h + 4 : 48;
     return html2pdf().set({
       margin: [topMarginMM, 10, 10, 10],
       filename: fileBase + '.pdf',
@@ -2617,17 +2617,27 @@ async function captureHeaderSnapshot(parts){
   document.body.removeChild(wrap);
   return result;
 }
+const PDF_HEADER_MAX_MM = 40;
+function computeHeaderDims(headerSnap, pageW){
+  if(!headerSnap) return { w:0, h:0, x:0 };
+  const naturalH = (headerSnap.h/headerSnap.w) * pageW;
+  if(naturalH <= PDF_HEADER_MAX_MM) return { w: pageW, h: naturalH, x: 0 };
+  const h = PDF_HEADER_MAX_MM;
+  const w = (headerSnap.w/headerSnap.h) * h;
+  const x = (pageW - w) / 2;
+  return { w, h, x };
+}
 async function stampPdfHeaderFooter(pdf, parts, headerSnap){
   const pageW = pdf.internal.pageSize.getWidth();
   const pageH = pdf.internal.pageSize.getHeight();
   const total = pdf.internal.getNumberOfPages();
   const hex2rgb = h=>{ h=h.replace('#',''); return [parseInt(h.substring(0,2),16), parseInt(h.substring(2,4),16), parseInt(h.substring(4,6),16)]; };
   const [ar,ag,ab] = hex2rgb(parts.accent);
-  const headerHeightMM = headerSnap ? (headerSnap.h/headerSnap.w) * pageW : 0;
+  const headerDims = computeHeaderDims(headerSnap, pageW);
   for(let i=1;i<=total;i++){
     pdf.setPage(i);
     if(headerSnap){
-      pdf.addImage(headerSnap.dataUrl, 'JPEG', 0, 0, pageW, headerHeightMM);
+      pdf.addImage(headerSnap.dataUrl, 'JPEG', headerDims.x, 0, headerDims.w, headerDims.h);
     }
     pdf.setFillColor(ar,ag,ab);
     pdf.rect(0,pageH-2.5,pageW,2.5,'F');
@@ -2673,7 +2683,7 @@ function downloadDocumentPDF(id, docType){
   if(inlineHeaderEl2) inlineHeaderEl2.style.display = 'none';
   toast('PDF taiyar ho raha hai...');
   Promise.all([captureHeaderSnapshot(parts), waitForImagesToLoad(target)]).then(([headerSnap])=>{
-    const topMarginMM = headerSnap ? (headerSnap.h/headerSnap.w)*210 + 4 : 48;
+    const topMarginMM = headerSnap ? computeHeaderDims(headerSnap, 210).h + 4 : 48;
     return html2pdf().set({
       margin: [topMarginMM, 10, 10, 10],
       filename: fileBase + '.pdf',
