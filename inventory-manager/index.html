@@ -2435,7 +2435,6 @@ function buildDocParts(id, docType){
       .page-footer-note{margin-top:30px;border-top:2px solid #e8732a;padding-top:8px;font-size:11px;color:#94a3b8;text-align:center;}
       .footer-bar{height:6px;background:linear-gradient(90deg,#e8732a 0%,#3a6ea5 50%,#1f3a5e 100%);margin-top:18px;}
       .thank-you{text-align:center;font-size:12px;color:#e8732a;font-weight:bold;letter-spacing:0.5px;margin-top:6px;}
-      .doc-watermark{position:absolute;top:300px;left:50%;transform:translate(-50%,-50%) rotate(-28deg);font-size:92px;font-weight:800;color:rgba(31,58,94,0.06);letter-spacing:6px;white-space:nowrap;z-index:0;pointer-events:none;}
       .scan-pay-card{margin-top:12px;border:1px solid #cdd8e4;border-radius:8px;padding:10px 12px;background:linear-gradient(135deg,#fff,#f8fafc);display:flex;align-items:center;gap:12px;}
       .scan-pay-card .scan-label{font-size:11px;font-weight:bold;color:#e8732a;letter-spacing:1px;margin-bottom:2px;}
   `;
@@ -2443,7 +2442,6 @@ function buildDocParts(id, docType){
   const bodyHtml = `
       <div class="letterhead-bar"></div>
       <div style="position:relative;">
-      <div class="doc-watermark">${isProforma?'PROFORMA':'QUOTATION'}</div>
       <div class="doc-body-pad" style="position:relative;z-index:1;">
       <div class="tag">${docLabel}</div>
       ${company.headerImage
