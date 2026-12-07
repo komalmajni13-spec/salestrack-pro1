@@ -2658,6 +2658,7 @@ function printDocument(id, docType){
   if(!win){ toast('Please allow popups to print the document'); return; }
   win.document.write(`
     <html><head><title>${esc(parts.docNo)} - ${parts.docLabel}</title>
+    <base href="${location.origin}${location.pathname}">
     <style>${parts.styleCss}</style></head>
     <body>
       ${parts.bodyHtml}
