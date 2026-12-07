@@ -2896,11 +2896,34 @@ document.getElementById('sample-excel-btn').addEventListener('click', ()=>{
     {Name:'PVC Pipe 1 inch', Category:'UPVC/CPVC', SKU:'PVC1', Qty:200, QtyEnteredIn:'base', Unit:'Mtr', MinLevel:20, Price:35, RateEnteredFor:'base', GST:18, AltUnit1:'', AltUnit1Size:'', AltUnit1Mode:'', AltUnit2:'', AltUnit2Size:'', AltUnit2Mode:''},
     {Name:'HDPE Granules', Category:'MDPE/HDPE', SKU:'HD-50', Qty:100, QtyEnteredIn:'base', Unit:'Kg', MinLevel:10, Price:85, RateEnteredFor:'base', GST:18, AltUnit1:'', AltUnit1Size:'', AltUnit1Mode:'', AltUnit2:'', AltUnit2Size:'', AltUnit2Mode:''}
   ];
+  const instructionRows = [
+    {Column:'Name', 'Kya likhna hai':'Product ka naam', Example:'4mm Cable Clips'},
+    {Column:'Category', 'Kya likhna hai':'Konsi category mein aata hai', Example:'Cable Clip'},
+    {Column:'SKU', 'Kya likhna hai':'Product code (khaali bhi chal jayega)', Example:'KP001'},
+    {Column:'Qty', 'Kya likhna hai':'Opening stock number', Example:19},
+    {Column:'QtyEnteredIn', 'Kya likhna hai':'Qty kis unit mein di hai: base / alt1 / alt2', Example:'base'},
+    {Column:'Unit', 'Kya likhna hai':'Base (bada/mool) unit ka naam', Example:'Bag'},
+    {Column:'MinLevel', 'Kya likhna hai':'Kitna stock bachne par Low Stock alert aaye', Example:5},
+    {Column:'Price', 'Kya likhna hai':'Rate - jitna number pata hai', Example:7.25},
+    {Column:'RateEnteredFor', 'Kya likhna hai':'Price kis unit ke hisaab se di hai: base / alt1 / alt2', Example:'alt1'},
+    {Column:'GST', 'Kya likhna hai':'GST percentage', Example:18},
+    {Column:'AltUnit1', 'Kya likhna hai':'Dusre/chhote unit ka naam (agar hai to, warna khaali)', Example:'Pkt'},
+    {Column:'AltUnit1Size', 'Kya likhna hai':'1 Base Unit mein kitne AltUnit1 aate hain - seedha number', Example:800},
+    {Column:'AltUnit1Mode', 'Kya likhna hai':'divide = AltUnit1 chhota hai (jaise Pkt) | multiply = AltUnit1 bada hai (jaise Dozen)', Example:'divide'},
+    {Column:'AltUnit2', 'Kya likhna hai':'Teesra unit (zarurat ho to, warna khaali)', Example:''},
+    {Column:'AltUnit2Size', 'Kya likhna hai':'Same jaisa AltUnit1Size, AltUnit2 ke liye', Example:''},
+    {Column:'AltUnit2Mode', 'Kya likhna hai':'Same jaisa AltUnit1Mode, AltUnit2 ke liye', Example:''},
+    {Column:'', 'Kya likhna hai':'', Example:''},
+    {Column:'Simple Rule', 'Kya likhna hai':'Agar product ka sirf ek hi unit hai (jaise Mtr, Kg, Pcs): QtyEnteredIn=base, RateEnteredFor=base, AltUnit columns khaali chhodo', Example:''}
+  ];
+  const wsInstructions = XLSX.utils.json_to_sheet(instructionRows);
+  wsInstructions['!cols'] = [{wch:16},{wch:70},{wch:14}];
   const ws = XLSX.utils.json_to_sheet(sampleRows);
   const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, wsInstructions, 'Instructions (Padhein)');
   XLSX.utils.book_append_sheet(wb, ws, 'Sample');
   XLSX.writeFile(wb, 'products-import-sample-format.xlsx');
-  toast('Sample format downloaded — AltUnitSize mein seedha number (jaise 800) likho, AltUnitMode mein "divide" (chhota unit) ya "multiply" (bada unit) chuno');
+  toast('Sample format downloaded — pehle "Instructions" sheet padh lo, phir "Sample" sheet mein apne products bharo');
 });
 
 document.getElementById('import-excel-btn').addEventListener('click', ()=>{
