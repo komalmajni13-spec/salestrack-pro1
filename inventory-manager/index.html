@@ -2620,7 +2620,7 @@ async function captureHeaderSnapshot(parts){
   document.body.removeChild(wrap);
   return result;
 }
-const PDF_HEADER_MAX_PAGE_FRACTION = 0.185;
+const PDF_HEADER_MAX_PAGE_FRACTION = 0.26;
 function computeHeaderDims(headerSnap, pageW, pageH){
   if(!headerSnap) return { w:0, h:0, x:0 };
   pageH = pageH || (pageW * 297/210);
