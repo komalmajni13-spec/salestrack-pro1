@@ -2220,14 +2220,17 @@ function shareQuoteWhatsApp(id){
   document.body.appendChild(wrap);
   const target = wrap.querySelector('#__wa_pdf_doc_root');
   toast('PDF taiyar ho raha hai...');
-  html2pdf().set({
-    margin: [48, 10, 10, 10],
-    filename: fileBase + '.pdf',
-    image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true },
-    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-    pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.totals-wrap', '.doc-footer', '.signature-box'] }
-  }).from(target).toPdf().get('pdf').then(pdf=> stampPdfHeaderFooter(pdf, parts).then(()=>pdf)).then(pdf=>{
+  captureHeaderSnapshot(parts).then(headerSnap=>{
+    const topMarginMM = headerSnap ? (headerSnap.h/headerSnap.w)*210 + 4 : 48;
+    return html2pdf().set({
+      margin: [topMarginMM, 10, 10, 10],
+      filename: fileBase + '.pdf',
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+      pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.totals-wrap', '.doc-footer'] }
+    }).from(target).toPdf().get('pdf').then(pdf=> stampPdfHeaderFooter(pdf, parts, headerSnap).then(()=>pdf));
+  }).then(pdf=>{
     return pdf.output('blob');
   }).then(blob=>{
     document.body.removeChild(wrap);
@@ -2476,12 +2479,7 @@ function buildDocParts(id, docType){
       .page-num{text-align:center;font-size:10px;color:#94a3b8;margin-top:6px;}
   `;
 
-  const bodyHtml = `
-      <div class="page-border">
-      <div class="letterhead-bar"></div>
-      <div style="position:relative;">
-      <div class="doc-body-pad" style="position:relative;z-index:1;">
-      ${statusStamp}
+  const headerBlockHtml = `
       <div class="tag">${docLabel}</div>
       ${company.headerImage
         ? `<div class="doc-header" style="display:block;"><img src="${company.headerImage}" style="max-width:100%;max-height:150px;"></div>`
@@ -2502,6 +2500,15 @@ function buildDocParts(id, docType){
         <div><b>Date:</b> ${esc(q.date)}</div>
         <div><b>Valid Until:</b> ${esc(q.validUntil||'-')}${expiryBadge}</div>
       </div>
+  `;
+
+  const bodyHtml = `
+      <div class="page-border">
+      <div class="letterhead-bar"></div>
+      <div style="position:relative;">
+      <div class="doc-body-pad" style="position:relative;z-index:1;">
+      ${statusStamp}
+      ${headerBlockHtml}
       <div class="parties">
         <div>
           <span class="label">BILL TO</span>
@@ -2565,7 +2572,7 @@ function buildDocParts(id, docType){
       </div>
   `;
 
-  return {styleCss, bodyHtml, docNo, docLabel, accent, accentDark, companyName: company.name||'Your Company Name', headerImage: company.headerImage||'', date: q.date||'', validUntil: q.validUntil||''};
+  return {styleCss, bodyHtml, docNo, docLabel, accent, accentDark, companyName: company.name||'Your Company Name', headerImage: company.headerImage||'', date: q.date||'', validUntil: q.validUntil||'', headerBlockHtml};
 }
 function loadImageAsDataURL(src){
   return new Promise(resolve=>{
@@ -2584,45 +2591,33 @@ function loadImageAsDataURL(src){
     img.src = src;
   });
 }
-async function stampPdfHeaderFooter(pdf, parts){
+async function captureHeaderSnapshot(parts){
+  const wrap = document.createElement('div');
+  wrap.style.position = 'fixed';
+  wrap.style.left = '-99999px';
+  wrap.style.top = '0';
+  wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__hdr_snap" style="width:210mm;background:#fff;"><div class="letterhead-bar"></div><div class="doc-body-pad" style="padding-bottom:0;">${parts.headerBlockHtml}</div></div>`;
+  document.body.appendChild(wrap);
+  const target = wrap.querySelector('#__hdr_snap');
+  let result = null;
+  try{
+    const canvas = await html2pdf().set({ html2canvas: { scale: 2, useCORS: true } }).from(target).toCanvas().get('canvas');
+    result = { dataUrl: canvas.toDataURL('image/jpeg', 0.95), w: canvas.width, h: canvas.height };
+  }catch(e){ result = null; }
+  document.body.removeChild(wrap);
+  return result;
+}
+async function stampPdfHeaderFooter(pdf, parts, headerSnap){
   const pageW = pdf.internal.pageSize.getWidth();
   const pageH = pdf.internal.pageSize.getHeight();
   const total = pdf.internal.getNumberOfPages();
   const hex2rgb = h=>{ h=h.replace('#',''); return [parseInt(h.substring(0,2),16), parseInt(h.substring(2,4),16), parseInt(h.substring(4,6),16)]; };
   const [ar,ag,ab] = hex2rgb(parts.accent);
-  const headerImg = parts.headerImage ? await loadImageAsDataURL(parts.headerImage) : null;
+  const headerHeightMM = headerSnap ? (headerSnap.h/headerSnap.w) * pageW : 0;
   for(let i=1;i<=total;i++){
     pdf.setPage(i);
-    if(i>1){
-      pdf.setFillColor(ar,ag,ab);
-      pdf.rect(0,0,pageW,2.5,'F');
-      if(headerImg){
-        const maxW = pageW - 20, maxH = 18;
-        let w = maxW, h = w * (headerImg.h/headerImg.w);
-        if(h > maxH){ h = maxH; w = h * (headerImg.w/headerImg.h); }
-        pdf.addImage(headerImg.dataUrl, 'JPEG', 10, 5, w, h);
-      } else {
-        pdf.setFontSize(9);
-        pdf.setTextColor(ar,ag,ab);
-        pdf.text(parts.companyName, 10, 9);
-        pdf.setTextColor(120,120,120);
-        pdf.setFontSize(8);
-        pdf.text(parts.docLabel + ' - ' + (parts.docNo||''), pageW-10, 9, {align:'right'});
-      }
-      pdf.setFillColor(ar,ag,ab);
-      pdf.roundedRect(10, 25, 44, 7, 2, 2, 'F');
-      pdf.setTextColor(255,255,255);
-      pdf.setFont(undefined, 'bold');
-      pdf.setFontSize(9);
-      pdf.text(parts.docLabel, 13, 29.8);
-      pdf.setFont(undefined, 'normal');
-      pdf.setFillColor(31,58,94);
-      pdf.rect(10, 34, pageW-20, 8, 'F');
-      pdf.setFontSize(8);
-      pdf.setTextColor(255,255,255);
-      pdf.text(`${parts.docLabel.indexOf('PROFORMA')!==-1?'Proforma Invoice No.':'Quotation No.'}: ${parts.docNo||''}`, 13, 39.2);
-      if(parts.date) pdf.text(`Date: ${parts.date}`, pageW/2, 39.2, {align:'center'});
-      if(parts.validUntil) pdf.text(`Valid Until: ${parts.validUntil}`, pageW-13, 39.2, {align:'right'});
+    if(i>1 && headerSnap){
+      pdf.addImage(headerSnap.dataUrl, 'JPEG', 0, 0, pageW, headerHeightMM);
     }
     pdf.setFillColor(ar,ag,ab);
     pdf.rect(0,pageH-2.5,pageW,2.5,'F');
@@ -2662,14 +2657,17 @@ function downloadDocumentPDF(id, docType){
   document.body.appendChild(wrap);
   const target = wrap.querySelector('#__pdf_doc_root');
   toast('PDF taiyar ho raha hai...');
-  html2pdf().set({
-    margin: [48, 10, 10, 10],
-    filename: fileBase + '.pdf',
-    image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true },
-    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-    pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.totals-wrap', '.doc-footer', '.signature-box'] }
-  }).from(target).toPdf().get('pdf').then(pdf=> stampPdfHeaderFooter(pdf, parts).then(()=>pdf)).then(pdf=>{
+  captureHeaderSnapshot(parts).then(headerSnap=>{
+    const topMarginMM = headerSnap ? (headerSnap.h/headerSnap.w)*210 + 4 : 48;
+    return html2pdf().set({
+      margin: [topMarginMM, 10, 10, 10],
+      filename: fileBase + '.pdf',
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+      pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.totals-wrap', '.doc-footer'] }
+    }).from(target).toPdf().get('pdf').then(pdf=> stampPdfHeaderFooter(pdf, parts, headerSnap).then(()=>pdf));
+  }).then(pdf=>{
     pdf.save(fileBase + '.pdf');
     document.body.removeChild(wrap);
   }).catch(()=>{
