@@ -2220,7 +2220,7 @@ function shareQuoteWhatsApp(id){
   document.body.appendChild(wrap);
   const target = wrap.querySelector('#__wa_pdf_doc_root');
   toast('PDF taiyar ho raha hai...');
-  captureHeaderSnapshot(parts).then(headerSnap=>{
+  Promise.all([captureHeaderSnapshot(parts), waitForImagesToLoad(target)]).then(([headerSnap])=>{
     const topMarginMM = headerSnap ? (headerSnap.h/headerSnap.w)*210 + 4 : 48;
     return html2pdf().set({
       margin: [topMarginMM, 10, 10, 10],
@@ -2591,6 +2591,13 @@ function loadImageAsDataURL(src){
     img.src = src;
   });
 }
+function waitForImagesToLoad(root){
+  const imgs = Array.from(root.querySelectorAll('img'));
+  return Promise.all(imgs.map(img=> (img.complete && img.naturalWidth>0) ? Promise.resolve() : new Promise(res=>{
+    img.addEventListener('load', res, {once:true});
+    img.addEventListener('error', res, {once:true});
+  })));
+}
 async function captureHeaderSnapshot(parts){
   const wrap = document.createElement('div');
   wrap.style.position = 'fixed';
@@ -2601,6 +2608,7 @@ async function captureHeaderSnapshot(parts){
   const target = wrap.querySelector('#__hdr_snap');
   let result = null;
   try{
+    await waitForImagesToLoad(target);
     const canvas = await html2pdf().set({ html2canvas: { scale: 2, useCORS: true } }).from(target).toCanvas().get('canvas');
     result = { dataUrl: canvas.toDataURL('image/jpeg', 0.95), w: canvas.width, h: canvas.height };
   }catch(e){ result = null; }
@@ -2657,7 +2665,7 @@ function downloadDocumentPDF(id, docType){
   document.body.appendChild(wrap);
   const target = wrap.querySelector('#__pdf_doc_root');
   toast('PDF taiyar ho raha hai...');
-  captureHeaderSnapshot(parts).then(headerSnap=>{
+  Promise.all([captureHeaderSnapshot(parts), waitForImagesToLoad(target)]).then(([headerSnap])=>{
     const topMarginMM = headerSnap ? (headerSnap.h/headerSnap.w)*210 + 4 : 48;
     return html2pdf().set({
       margin: [topMarginMM, 10, 10, 10],
