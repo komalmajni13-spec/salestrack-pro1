@@ -2383,13 +2383,13 @@ function buildDocParts(id, docType){
   if(company.upi){
     const upiLink = `upi://pay?pa=${encodeURIComponent(company.upi)}&pn=${encodeURIComponent(company.bankAccName||company.name||'')}&cu=INR`;
     const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent(upiLink)}`;
-    qrHtml = `<div style="margin-top:12px;">
-      <span class="label">PAYMENT QR CODE</span>
-      <div style="display:flex;align-items:center;gap:10px;">
-        <img src="${qrSrc}" style="width:90px;height:90px;border:1px solid #cdd8e4;">
-        <div>UPI ID:<br><b>${esc(company.upi)}</b></div>
-      </div>
-    </div>`;
+    qrHtml = `<div class="scan-pay-card">
+        <img src="${qrSrc}" style="width:80px;height:80px;border:1px solid #cdd8e4;border-radius:4px;">
+        <div>
+          <div class="scan-label">SCAN &amp; PAY</div>
+          <div style="font-size:12px;">UPI ID:<br><b>${esc(company.upi)}</b></div>
+        </div>
+      </div>`;
   }
   const termsArr = Array.isArray(q.terms) ? q.terms : (q.terms ? [q.terms] : []);
   const termsHtml = termsArr.length ? '<ol style="margin:4px 0 0 18px;padding:0;">' + termsArr.map(t=>`<li>${esc(t)}</li>`).join('') + '</ol>' : '-';
@@ -2433,11 +2433,18 @@ function buildDocParts(id, docType){
       .signature-box{text-align:center;width:260px;}
       .signature-line{margin-top:10px;border-top:1px solid #1f3a5e;padding-top:4px;width:200px;margin-left:auto;margin-right:auto;text-align:center;}
       .page-footer-note{margin-top:30px;border-top:2px solid #e8732a;padding-top:8px;font-size:11px;color:#94a3b8;text-align:center;}
+      .footer-bar{height:6px;background:linear-gradient(90deg,#e8732a 0%,#3a6ea5 50%,#1f3a5e 100%);margin-top:18px;}
+      .thank-you{text-align:center;font-size:12px;color:#e8732a;font-weight:bold;letter-spacing:0.5px;margin-top:6px;}
+      .doc-watermark{position:absolute;top:300px;left:50%;transform:translate(-50%,-50%) rotate(-28deg);font-size:92px;font-weight:800;color:rgba(31,58,94,0.06);letter-spacing:6px;white-space:nowrap;z-index:0;pointer-events:none;}
+      .scan-pay-card{margin-top:12px;border:1px solid #cdd8e4;border-radius:8px;padding:10px 12px;background:linear-gradient(135deg,#fff,#f8fafc);display:flex;align-items:center;gap:12px;}
+      .scan-pay-card .scan-label{font-size:11px;font-weight:bold;color:#e8732a;letter-spacing:1px;margin-bottom:2px;}
   `;
 
   const bodyHtml = `
       <div class="letterhead-bar"></div>
-      <div class="doc-body-pad">
+      <div style="position:relative;">
+      <div class="doc-watermark">${isProforma?'PROFORMA':'QUOTATION'}</div>
+      <div class="doc-body-pad" style="position:relative;z-index:1;">
       <div class="tag">${docLabel}</div>
       ${company.headerImage
         ? `<div class="doc-header" style="display:block;"><img src="${company.headerImage}" style="max-width:100%;max-height:150px;"></div>`
@@ -2509,10 +2516,13 @@ function buildDocParts(id, docType){
           <div class="signature-line">Authorized Signatory<br>${esc(company.name||'Your Company Name')}</div>
         </div>
       </div>
+      <div class="thank-you">Thank you for your business!</div>
       ${company.footerImage
         ? `<div style="margin-top:30px;"><img src="${company.footerImage}" style="max-width:100%;max-height:120px;"></div>`
         : `<div class="page-footer-note">${esc(company.name||'Your Company Name')} ${company.contact?'· '+esc(company.contact):''} ${company.gstin?'· GSTIN: '+esc(company.gstin):''}</div>`}
       </div>
+      </div>
+      <div class="footer-bar"></div>
   `;
 
   return {styleCss, bodyHtml, docNo, docLabel};
