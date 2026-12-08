@@ -2540,8 +2540,6 @@ function buildDocParts(id, docType){
       </div>
       <div class="meta-row">
         <span><span class="label">SALES EXECUTIVE</span>${esc(q.employee||'-')}</span>
-        ${q.transportName ? `<span><span class="label">TRANSPORT</span>${esc(q.transportName)}</span>` : ''}
-        ${q.placeOfSupply ? `<span><span class="label">PLACE OF SUPPLY</span>${esc(q.placeOfSupply)}</span>` : ''}
       </div>
       <div class="item-count">Total Items: ${itemCount}</div>
       <table>
@@ -2552,6 +2550,10 @@ function buildDocParts(id, docType){
         <div class="bank-box">
           ${bankRows ? `<span class="label">BANK DETAILS</span>${bankRows}` : ''}
           ${qrHtml}
+          ${(q.transportName || q.placeOfSupply) ? `<div class="meta-row" style="margin-top:10px;">
+            ${q.transportName ? `<span><span class="label">TRANSPORT</span>${esc(q.transportName)}</span>` : ''}
+            ${q.placeOfSupply ? `<span><span class="label">PLACE OF SUPPLY</span>${esc(q.placeOfSupply)}</span>` : ''}
+          </div>` : ''}
         </div>
         <table class="totals-box">
           <tbody>
