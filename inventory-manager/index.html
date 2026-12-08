@@ -607,15 +607,9 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
                   <label>Reference</label>
                   <input type="text" class="form-control" id="quote-reference" placeholder="Optional PO / reference no.">
                 </div>
-                <div class="grid-2">
-                  <div class="form-group">
-                    <label>Special Mark on Bags</label>
-                    <input type="text" class="form-control" id="quote-special-mark" placeholder="Optional">
-                  </div>
-                  <div class="form-group">
-                    <label>Place of Supply</label>
-                    <input type="text" class="form-control" id="quote-place-of-supply" placeholder="Optional">
-                  </div>
+                <div class="form-group">
+                  <label>Place of Supply</label>
+                  <input type="text" class="form-control" id="quote-place-of-supply" placeholder="Optional">
                 </div>
                 <div class="grid-2">
                   <div class="form-group">
@@ -666,10 +660,6 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
                   <div class="form-group">
                     <label>Transport Name</label>
                     <input type="text" class="form-control" id="quote-transport-name" placeholder="e.g. ABC Transport">
-                  </div>
-                  <div class="form-group">
-                    <label>Booking Branch</label>
-                    <input type="text" class="form-control" id="quote-booking-branch" placeholder="e.g. Rajkot Branch">
                   </div>
                 </div>
                 <div class="trow grand"><span>Grand Total</span><span id="quote-draft-grand">₹0</span></div>
@@ -2002,10 +1992,8 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   const discount = Number(document.getElementById('quote-discount').value)||0;
   const transport = Number(document.getElementById('quote-transport').value)||0;
   const transportName = document.getElementById('quote-transport-name').value.trim();
-  const bookingBranch = document.getElementById('quote-booking-branch').value.trim();
   const terms = quoteDraftTerms.filter(t=>t.trim());
   const reference = document.getElementById('quote-reference').value.trim();
-  const specialMark = document.getElementById('quote-special-mark').value.trim();
   const placeOfSupply = document.getElementById('quote-place-of-supply').value.trim();
   const notes = document.getElementById('quote-notes').value.trim();
   if(!customer){ toast('Enter customer name'); return; }
@@ -2019,7 +2007,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
     if(q){
       Object.assign(q, {
         date, reference, notes, validityDays, validUntil: validUntil.toISOString().slice(0,10),
-        customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportName, bookingBranch, specialMark, placeOfSupply, terms,
+        customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportName, placeOfSupply, terms,
         items: quoteDraftItems, subtotal, total
       });
     }
@@ -2028,7 +2016,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
     db.quotations.push({
       id:newId, number: nextQuoteNumber(), date, reference, notes,
       validityDays, validUntil: validUntil.toISOString().slice(0,10),
-      customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportName, bookingBranch, specialMark, placeOfSupply, terms,
+      customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportName, placeOfSupply, terms,
       employee: currentUser ? currentUser.name : 'Unknown',
       items: quoteDraftItems, subtotal, total, status:'pending', converted:false
     });
@@ -2061,12 +2049,10 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   document.getElementById('quote-discount').value = 0;
   document.getElementById('quote-transport').value = 0;
   document.getElementById('quote-transport-name').value = '';
-  document.getElementById('quote-booking-branch').value = '';
   document.getElementById('quote-discount-row').style.display = 'none';
   document.getElementById('quote-transport-row').style.display = 'none';
   document.getElementById('quote-transport-details-row').style.display = 'none';
   document.getElementById('quote-reference').value = '';
-  document.getElementById('quote-special-mark').value = '';
   document.getElementById('quote-place-of-supply').value = '';
   document.getElementById('quote-notes').value = '';
   quoteDraftTerms = defaultTermsTemplate();
@@ -2107,7 +2093,6 @@ function editQuote(id){
   hideCustomerCard();
   document.getElementById('quote-number').value = q.number || '';
   document.getElementById('quote-reference').value = q.reference || '';
-  document.getElementById('quote-special-mark').value = q.specialMark || '';
   document.getElementById('quote-place-of-supply').value = q.placeOfSupply || '';
   document.getElementById('quote-notes').value = q.notes || '';
   document.getElementById('quote-date').value = q.date || '';
@@ -2115,7 +2100,6 @@ function editQuote(id){
   document.getElementById('quote-discount').value = q.discount || 0;
   document.getElementById('quote-transport').value = q.transport || 0;
   document.getElementById('quote-transport-name').value = q.transportName || '';
-  document.getElementById('quote-booking-branch').value = q.bookingBranch || '';
   document.getElementById('quote-discount-row').style.display = q.discount ? 'flex' : 'none';
   document.getElementById('quote-transport-row').style.display = q.transport ? 'flex' : 'none';
   document.getElementById('quote-transport-details-row').style.display = q.transport ? 'block' : 'none';
@@ -2557,8 +2541,6 @@ function buildDocParts(id, docType){
       <div class="meta-row">
         <span><span class="label">SALES EXECUTIVE</span>${esc(q.employee||'-')}</span>
         ${q.transportName ? `<span><span class="label">TRANSPORT</span>${esc(q.transportName)}</span>` : ''}
-        ${q.bookingBranch ? `<span><span class="label">BOOKING BRANCH</span>${esc(q.bookingBranch)}</span>` : ''}
-        ${q.specialMark ? `<span><span class="label">SPECIAL MARK ON BAGS</span>${esc(q.specialMark)}</span>` : ''}
         ${q.placeOfSupply ? `<span><span class="label">PLACE OF SUPPLY</span>${esc(q.placeOfSupply)}</span>` : ''}
       </div>
       <div class="item-count">Total Items: ${itemCount}</div>
