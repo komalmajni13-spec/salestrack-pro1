@@ -609,6 +609,16 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
                 </div>
                 <div class="grid-2">
                   <div class="form-group">
+                    <label>Special Mark on Bags</label>
+                    <input type="text" class="form-control" id="quote-special-mark" placeholder="Optional">
+                  </div>
+                  <div class="form-group">
+                    <label>Place of Supply</label>
+                    <input type="text" class="form-control" id="quote-place-of-supply" placeholder="Optional">
+                  </div>
+                </div>
+                <div class="grid-2">
+                  <div class="form-group">
                     <label>Quotation Date</label>
                     <input type="date" class="form-control" id="quote-date">
                   </div>
@@ -965,6 +975,12 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
         <div class="form-group">
           <label>SKU</label>
           <input type="text" class="form-control" id="product-sku">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>HSN Code</label>
+          <input type="text" class="form-control" id="product-hsn" placeholder="Optional">
         </div>
       </div>
       <div class="grid-2">
@@ -1764,7 +1780,7 @@ function saveAddItem(){
   const unit = document.getElementById('add-item-unit').value || addItemCurrentProduct.unit || 'Pcs';
   const factor = currentAddItemFactor();
   const qtyBase = qty * factor;
-  quoteDraftItems.push({productId:addItemCurrentProduct.id, name:addItemCurrentProduct.name, unit, qty, qtyBase, price:rate, discount, gst, taxable, taxAmt, total});
+  quoteDraftItems.push({productId:addItemCurrentProduct.id, name:addItemCurrentProduct.name, hsn:addItemCurrentProduct.hsn||'', unit, qty, qtyBase, price:rate, discount, gst, taxable, taxAmt, total});
   renderQuoteDraft();
   return true;
 }
@@ -1989,6 +2005,8 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   const bookingBranch = document.getElementById('quote-booking-branch').value.trim();
   const terms = quoteDraftTerms.filter(t=>t.trim());
   const reference = document.getElementById('quote-reference').value.trim();
+  const specialMark = document.getElementById('quote-special-mark').value.trim();
+  const placeOfSupply = document.getElementById('quote-place-of-supply').value.trim();
   const notes = document.getElementById('quote-notes').value.trim();
   if(!customer){ toast('Enter customer name'); return; }
   if(!quoteDraftItems.length){ toast('Add at least one item'); return; }
@@ -2001,7 +2019,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
     if(q){
       Object.assign(q, {
         date, reference, notes, validityDays, validUntil: validUntil.toISOString().slice(0,10),
-        customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportName, bookingBranch, terms,
+        customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportName, bookingBranch, specialMark, placeOfSupply, terms,
         items: quoteDraftItems, subtotal, total
       });
     }
@@ -2010,7 +2028,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
     db.quotations.push({
       id:newId, number: nextQuoteNumber(), date, reference, notes,
       validityDays, validUntil: validUntil.toISOString().slice(0,10),
-      customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportName, bookingBranch, terms,
+      customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportName, bookingBranch, specialMark, placeOfSupply, terms,
       employee: currentUser ? currentUser.name : 'Unknown',
       items: quoteDraftItems, subtotal, total, status:'pending', converted:false
     });
@@ -2048,6 +2066,8 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   document.getElementById('quote-transport-row').style.display = 'none';
   document.getElementById('quote-transport-details-row').style.display = 'none';
   document.getElementById('quote-reference').value = '';
+  document.getElementById('quote-special-mark').value = '';
+  document.getElementById('quote-place-of-supply').value = '';
   document.getElementById('quote-notes').value = '';
   quoteDraftTerms = defaultTermsTemplate();
   renderQuoteTerms();
@@ -2087,6 +2107,8 @@ function editQuote(id){
   hideCustomerCard();
   document.getElementById('quote-number').value = q.number || '';
   document.getElementById('quote-reference').value = q.reference || '';
+  document.getElementById('quote-special-mark').value = q.specialMark || '';
+  document.getElementById('quote-place-of-supply').value = q.placeOfSupply || '';
   document.getElementById('quote-notes').value = q.notes || '';
   document.getElementById('quote-date').value = q.date || '';
   document.getElementById('quote-validity').value = q.validityDays || 15;
@@ -2380,7 +2402,7 @@ function buildDocParts(id, docType){
     const discCell = discVal>0 ? `₹${discVal.toLocaleString('en-IN',{maximumFractionDigits:2})}<br><span class="saved-badge">Saved ₹${discVal.toLocaleString('en-IN',{maximumFractionDigits:2})}</span>` : `₹${discVal.toLocaleString('en-IN',{maximumFractionDigits:2})}`;
     const gstNum = Number(it.gst)||0;
     const gstCls = gstNum>=18 ? 'gst-chip-high' : (gstNum>=12 ? 'gst-chip-mid' : 'gst-chip-low');
-    return `<tr><td><span class="sr-badge">${i+1}</span></td><td>${esc(it.name)}</td><td>${it.qty} ${esc(it.unit||'Pcs')}${convNote?`<br><span style="font-size:9px;color:#94a3b8;">${convNote}</span>`:''}</td><td>₹${Number(it.price).toLocaleString('en-IN')}</td><td>${discCell}</td><td>₹${Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td><span class="gst-chip ${gstCls}">${gstNum}%</span></td><td>₹${Number(it.taxAmt!==undefined?it.taxAmt:(it.total-it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(it.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>`;
+    return `<tr><td><span class="sr-badge">${i+1}</span></td><td>${esc(it.name)}</td><td>${esc(it.hsn||'-')}</td><td>${it.qty} ${esc(it.unit||'Pcs')}${convNote?`<br><span style="font-size:9px;color:#94a3b8;">${convNote}</span>`:''}</td><td>₹${Number(it.price).toLocaleString('en-IN')}</td><td>${discCell}</td><td>₹${Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td><span class="gst-chip ${gstCls}">${gstNum}%</span></td><td>₹${Number(it.taxAmt!==undefined?it.taxAmt:(it.total-it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(it.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>`;
   }).join('');
   const subtotal = Number(q.subtotal || q.total);
   const grand = Number(q.total);
@@ -2434,10 +2456,11 @@ function buildDocParts(id, docType){
       .customer-avatar{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:${accent};color:#fff;font-size:11px;font-weight:bold;vertical-align:middle;margin-right:6px;}
       table{width:100%;border-collapse:collapse;margin-top:16px;table-layout:fixed;border-radius:6px;overflow:hidden;}
       th,td{border:1px solid #e2e8f0;padding:8px;text-align:left;font-size:13px;word-wrap:break-word;overflow-wrap:break-word;}
-      th:nth-child(2),td:nth-child(2){width:22%;}
-      th:nth-child(3),td:nth-child(3){width:15%;}
-      th:nth-child(4),td:nth-child(4),th:nth-child(5),td:nth-child(5),th:nth-child(6),td:nth-child(6),th:nth-child(7),td:nth-child(7),th:nth-child(8),td:nth-child(8),th:nth-child(9),td:nth-child(9){width:9%;font-size:11px;padding:6px 4px;white-space:nowrap;}
-      th:nth-child(4),th:nth-child(5),th:nth-child(6),th:nth-child(7),th:nth-child(8),th:nth-child(9){font-size:10px;white-space:normal;}
+      th:nth-child(2),td:nth-child(2){width:20%;}
+      th:nth-child(3),td:nth-child(3){width:8%;}
+      th:nth-child(4),td:nth-child(4){width:12%;}
+      th:nth-child(5),td:nth-child(5),th:nth-child(6),td:nth-child(6),th:nth-child(7),td:nth-child(7),th:nth-child(8),td:nth-child(8),th:nth-child(9),td:nth-child(9),th:nth-child(10),td:nth-child(10){width:9%;font-size:11px;padding:6px 4px;white-space:nowrap;}
+      th:nth-child(3),th:nth-child(5),th:nth-child(6),th:nth-child(7),th:nth-child(8),th:nth-child(9),th:nth-child(10){font-size:10px;white-space:normal;}
       th{background:linear-gradient(135deg,#1f3a5e,#2c4a6e);color:#fff;font-weight:600;letter-spacing:0.3px;}
       tbody tr:nth-child(even){background:#f8fafc;}
       tbody tr:hover{background:#fdf1e7;}
@@ -2476,9 +2499,9 @@ function buildDocParts(id, docType){
       .saved-badge{display:inline-block;font-size:9px;font-weight:bold;color:#15803d;background:#dcfce7;padding:1px 5px;border-radius:999px;margin-top:2px;}
       .expiry-chip{display:inline-block;font-size:10px;font-weight:bold;color:#fff;background:#dc2626;padding:2px 8px;border-radius:999px;margin-left:8px;letter-spacing:0.3px;}
       .gstin-tick{color:#15803d;font-weight:bold;margin-left:3px;}
-      .terms-list{margin:4px 0 0;padding:0;list-style:none;}
-      .terms-list li{position:relative;padding-left:16px;margin-bottom:3px;}
-      .terms-list li::before{content:'✓';position:absolute;left:0;color:${accent};font-weight:bold;font-size:11px;}
+      .terms-list{margin:4px 0 0;padding:0;list-style:none;counter-reset:terms-counter;}
+      .terms-list li{position:relative;padding-left:20px;margin-bottom:3px;counter-increment:terms-counter;}
+      .terms-list li::before{content:'(' counter(terms-counter) ')';position:absolute;left:0;color:${accent};font-weight:bold;font-size:11px;}
       .page-num{text-align:center;font-size:10px;color:#94a3b8;margin-top:6px;}
   `;
 
@@ -2520,22 +2543,23 @@ function buildDocParts(id, docType){
           ${q.customerMobile?'Mobile: '+esc(q.customerMobile)+'<br>':''}
           ${q.gstin?'GSTIN: '+esc(q.gstin)+'<span class="gstin-tick">✓</span>':(q.pan?'PAN: '+esc(q.pan):'')}
         </div>
-        ${q.shippingAddress && q.shippingAddress!==q.address ? `<div>
+        <div>
           <span class="label">SHIP TO</span>
           ${esc(q.customer)}<br>
-          ${esc(q.shippingAddress)}
-        </div>` : ''}
+          ${esc(q.shippingAddress || q.address || '-')}
+        </div>
         <div>
           <span class="label">SALES EXECUTIVE</span>
           ${esc(q.employee||'-')}
-          ${(q.transportName || q.bookingBranch) ? `<br><br><span class="label">TRANSPORT</span>
-          ${q.transportName?esc(q.transportName)+'<br>':''}
-          ${q.bookingBranch?'Branch: '+esc(q.bookingBranch):''}` : ''}
+          ${q.transportName ? `<br><br><span class="label">TRANSPORT</span>${esc(q.transportName)}` : ''}
+          ${q.bookingBranch ? `<br><br><span class="label">BOOKING BRANCH</span>${esc(q.bookingBranch)}` : ''}
+          ${q.specialMark ? `<br><br><span class="label">SPECIAL MARK ON BAGS</span>${esc(q.specialMark)}` : ''}
+          ${q.placeOfSupply ? `<br><br><span class="label">PLACE OF SUPPLY</span>${esc(q.placeOfSupply)}` : ''}
         </div>
       </div>
       <div class="item-count">Total Items: ${itemCount}</div>
       <table>
-        <thead><tr><th>Sr No.</th><th>Product</th><th>Qty</th><th>Rate</th><th>Discount</th><th>Taxable</th><th>GST %</th><th>Tax Amt</th><th>Amount</th></tr></thead>
+        <thead><tr><th>Sr No.</th><th>Product</th><th>HSN</th><th>Qty</th><th>Rate</th><th>Discount</th><th>Taxable</th><th>GST %</th><th>Tax Amt</th><th>Amount</th></tr></thead>
         <tbody>${itemsRows}</tbody>
       </table>
       <div class="totals-wrap">
@@ -2562,7 +2586,7 @@ function buildDocParts(id, docType){
         <div class="sig-wrap">
           <div class="signature-box">
             ${company.signatureImage ? `<img src="${company.signatureImage}" style="display:block;margin:0 auto;max-width:260px;max-height:150px;">` : ''}
-            <div class="signature-line">Authorized Signatory<br>${esc(company.name||'Your Company Name')}</div>
+            <div class="signature-line">AUTHORISED SIGNATORY FOR<br>${esc(company.name||'Your Company Name')}</div>
           </div>
         </div>
       </div>
@@ -3043,7 +3067,7 @@ document.getElementById('export-excel-btn').addEventListener('click', ()=>{
     const alt1 = factorToPlain(p.altUnit1Size);
     const alt2 = factorToPlain(p.altUnit2Size);
     return {
-      Name: p.name, Category: p.category, SKU: p.sku||'', Qty: p.qty, QtyEnteredIn: 'base', Unit: p.unit||'Pcs', MinLevel: p.min,
+      Name: p.name, Category: p.category, SKU: p.sku||'', HSN: p.hsn||'', Qty: p.qty, QtyEnteredIn: 'base', Unit: p.unit||'Pcs', MinLevel: p.min,
       Price: p.price, RateEnteredFor: 'base', GST: p.gst||0, RateInclGST: Number(p.price)*(1+(Number(p.gst)||0)/100),
       AltUnit1: p.altUnit1||'', AltUnit1Size: alt1.size, AltUnit1Mode: p.altUnit1 ? alt1.mode : '',
       AltUnit2: p.altUnit2||'', AltUnit2Size: alt2.size, AltUnit2Mode: p.altUnit2 ? alt2.mode : ''
@@ -3058,14 +3082,15 @@ document.getElementById('export-excel-btn').addEventListener('click', ()=>{
 
 document.getElementById('sample-excel-btn').addEventListener('click', ()=>{
   const sampleRows = [
-    {Name:'4mm Cable Clip', Category:'General', SKU:'CP4', Qty:18, QtyEnteredIn:'base', Unit:'Bag', MinLevel:2, Price:7.25, RateEnteredFor:'alt1', GST:18, AltUnit1:'Pkt', AltUnit1Size:800, AltUnit1Mode:'divide', AltUnit2:'', AltUnit2Size:'', AltUnit2Mode:''},
-    {Name:'PVC Pipe 1 inch', Category:'UPVC/CPVC', SKU:'PVC1', Qty:200, QtyEnteredIn:'base', Unit:'Mtr', MinLevel:20, Price:35, RateEnteredFor:'base', GST:18, AltUnit1:'', AltUnit1Size:'', AltUnit1Mode:'', AltUnit2:'', AltUnit2Size:'', AltUnit2Mode:''},
-    {Name:'HDPE Granules', Category:'MDPE/HDPE', SKU:'HD-50', Qty:100, QtyEnteredIn:'base', Unit:'Kg', MinLevel:10, Price:85, RateEnteredFor:'base', GST:18, AltUnit1:'', AltUnit1Size:'', AltUnit1Mode:'', AltUnit2:'', AltUnit2Size:'', AltUnit2Mode:''}
+    {Name:'4mm Cable Clip', Category:'General', SKU:'CP4', HSN:'', Qty:18, QtyEnteredIn:'base', Unit:'Bag', MinLevel:2, Price:7.25, RateEnteredFor:'alt1', GST:18, AltUnit1:'Pkt', AltUnit1Size:800, AltUnit1Mode:'divide', AltUnit2:'', AltUnit2Size:'', AltUnit2Mode:''},
+    {Name:'PVC Pipe 1 inch', Category:'UPVC/CPVC', SKU:'PVC1', HSN:'', Qty:200, QtyEnteredIn:'base', Unit:'Mtr', MinLevel:20, Price:35, RateEnteredFor:'base', GST:18, AltUnit1:'', AltUnit1Size:'', AltUnit1Mode:'', AltUnit2:'', AltUnit2Size:'', AltUnit2Mode:''},
+    {Name:'HDPE Granules', Category:'MDPE/HDPE', SKU:'HD-50', HSN:'', Qty:100, QtyEnteredIn:'base', Unit:'Kg', MinLevel:10, Price:85, RateEnteredFor:'base', GST:18, AltUnit1:'', AltUnit1Size:'', AltUnit1Mode:'', AltUnit2:'', AltUnit2Size:'', AltUnit2Mode:''}
   ];
   const instructionRows = [
     {Column:'Name', 'Kya likhna hai':'Product ka naam', Example:'4mm Cable Clips'},
     {Column:'Category', 'Kya likhna hai':'Konsi category mein aata hai', Example:'Cable Clip'},
     {Column:'SKU', 'Kya likhna hai':'Product code (khaali bhi chal jayega)', Example:'KP001'},
+    {Column:'HSN', 'Kya likhna hai':'HSN code (quotation PDF me dikhta hai, khaali bhi chal jayega)', Example:'39259090'},
     {Column:'Qty', 'Kya likhna hai':'Opening stock number', Example:19},
     {Column:'QtyEnteredIn', 'Kya likhna hai':'Qty kis unit mein di hai: base / alt1 / alt2', Example:'base'},
     {Column:'Unit', 'Kya likhna hai':'Base (bada/mool) unit ka naam', Example:'Bag'},
@@ -3112,6 +3137,7 @@ document.getElementById('import-excel-input').addEventListener('change', e=>{
       const category = String(r.Category||r.category||db.categories[0]||'General').trim();
       if(!db.categories.includes(category)) db.categories.push(category);
       const sku = String(r.SKU||r.sku||'').trim();
+      const hsn = String(r.HSN||r.hsn||'').trim();
       const rawQty = Number(r.Qty||r.qty||0);
       const unit = String(r.Unit||r.unit||'Pcs').trim() || 'Pcs';
       const min = Number(r.MinLevel||r.min||5);
@@ -3133,11 +3159,11 @@ document.getElementById('import-excel-input').addEventListener('change', e=>{
       const price = rawPrice / rateFactor;
       const existing = db.products.find(p=> p.name.toLowerCase()===name.toLowerCase());
       if(existing){
-        Object.assign(existing, {category, sku, qty, unit, min, price, gst, altUnit1, altUnit1Size, altUnit2, altUnit2Size});
+        Object.assign(existing, {category, sku, hsn, qty, unit, min, price, gst, altUnit1, altUnit1Size, altUnit2, altUnit2Size});
         updated++;
       } else {
         const newId = db.products.length ? Math.max(...db.products.map(p=>p.id))+1 : 1;
-        db.products.push({id:newId, name, category, sku, qty, unit, min, price, gst, altUnit1, altUnit1Size, altUnit2, altUnit2Size});
+        db.products.push({id:newId, name, category, sku, hsn, qty, unit, min, price, gst, altUnit1, altUnit1Size, altUnit2, altUnit2Size});
         added++;
       }
     });
@@ -3182,6 +3208,7 @@ function editProduct(id){
   renderCategorySelects();
   document.getElementById('product-category').value = p.category;
   document.getElementById('product-sku').value = p.sku||'';
+  document.getElementById('product-hsn').value = p.hsn||'';
   document.getElementById('product-qty').value = p.qty;
   document.getElementById('product-qty-entry-unit').value = 'base';
   document.getElementById('product-rate-entry-unit').value = 'base';
@@ -3315,6 +3342,7 @@ document.getElementById('product-form').addEventListener('submit', e=>{
     name: document.getElementById('product-name').value.trim(),
     category: document.getElementById('product-category').value,
     sku: document.getElementById('product-sku').value.trim(),
+    hsn: document.getElementById('product-hsn').value.trim(),
     qty: Number(document.getElementById('product-qty').value) * qtyEntryFactor(),
     unit: document.getElementById('product-unit').value,
     min: Number(document.getElementById('product-min').value),
