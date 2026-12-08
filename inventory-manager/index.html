@@ -2408,6 +2408,10 @@ function buildDocParts(id, docType){
   const grand = Number(q.total);
   const taxableTotal = (q.items||[]).reduce((s,it)=> s + Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)), 0);
   const gstTotal = (q.items||[]).reduce((s,it)=> s + Number(it.taxAmt!==undefined?it.taxAmt:(it.total-it.price*it.qty)), 0);
+  const companyStateCode = (company.gstin||'').trim().substring(0,2);
+  const custStateCode = (q.gstin||'').trim().substring(0,2);
+  const isInterState = companyStateCode && custStateCode && companyStateCode !== custStateCode;
+  const gstHalf = gstTotal/2;
   const bankRows = [
     company.bankAccName ? `<div><b>Name:</b> ${esc(company.bankAccName)}</div>` : '',
     company.ifsc ? `<div><b>IFSC Code:</b> ${esc(company.ifsc)}</div>` : '',
@@ -2559,7 +2563,7 @@ function buildDocParts(id, docType){
       </div>
       <div class="item-count">Total Items: ${itemCount}</div>
       <table>
-        <thead><tr><th>No.</th><th>Product</th><th>Qty</th><th>Rate</th><th>Discount</th><th>Taxable</th><th>GST %</th><th>Tax Amt</th><th>Amount</th></tr></thead>
+        <thead><tr><th>No.</th><th>Product</th><th>Qty</th><th>Rate</th><th>Discount</th><th>Taxable</th><th>${isInterState?'IGST %':'GST %'}</th><th>Tax Amt</th><th>Amount</th></tr></thead>
         <tbody>${itemsRows}</tbody>
       </table>
       <div class="totals-wrap">
@@ -2572,7 +2576,9 @@ function buildDocParts(id, docType){
             <tr><td>Total Amount before Tax (₹)</td><td>${taxableTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
             ${q.discount ? `<tr><td>Discount</td><td>${q.discount}%</td></tr>` : ''}
             ${q.transport ? `<tr><td>Transport Charges (₹)</td><td>${Number(q.transport).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>` : ''}
-            <tr><td>Add GST (₹)</td><td>${gstTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
+            ${isInterState
+              ? `<tr><td>Add IGST (₹)</td><td>${gstTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`
+              : `<tr><td>Add CGST (₹)</td><td>${gstHalf.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr><tr><td>Add SGST (₹)</td><td>${gstHalf.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`}
             <tr><td>Total (₹)</td><td>${grand.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
             <tr class="grand"><td>Grand<br>Total (₹)</td><td>${grand.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
           </tbody>
