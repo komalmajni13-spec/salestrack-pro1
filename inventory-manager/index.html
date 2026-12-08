@@ -2383,10 +2383,9 @@ function buildDocParts(id, docType){
   const itemsRows = (q.items||[]).map((it,i)=>{
     const convNote = itemUnitEquivalentText(it);
     const discVal = Number(it.discount||0);
-    const discCell = discVal>0 ? `₹${discVal.toLocaleString('en-IN',{maximumFractionDigits:2})}<br><span class="saved-badge">Saved ₹${discVal.toLocaleString('en-IN',{maximumFractionDigits:2})}</span>` : `₹${discVal.toLocaleString('en-IN',{maximumFractionDigits:2})}`;
     const gstNum = Number(it.gst)||0;
-    const gstCls = gstNum>=18 ? 'gst-chip-high' : (gstNum>=12 ? 'gst-chip-mid' : 'gst-chip-low');
-    return `<tr><td><span class="sr-badge">${i+1}</span></td><td>${esc(it.name)}${it.hsn?`<br><span style="font-size:9px;color:#94a3b8;">HSN: ${esc(it.hsn)}</span>`:''}</td><td>${it.qty} ${esc(it.unit||'Pcs')}${convNote?`<br><span style="font-size:9px;color:#94a3b8;">${convNote}</span>`:''}</td><td>₹${Number(it.price).toLocaleString('en-IN')}</td><td>${discCell}</td><td>₹${Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td><span class="gst-chip ${gstCls}">${gstNum}%</span></td><td>₹${Number(it.taxAmt!==undefined?it.taxAmt:(it.total-it.price*it.qty)).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>₹${Number(it.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>`;
+    const taxAmt = Number(it.taxAmt!==undefined?it.taxAmt:(it.total-it.price*it.qty));
+    return `<tr><td>${esc(it.name)}${it.hsn?`<span class="sub-note">HSN: ${esc(it.hsn)}</span>`:''}</td><td>${it.qty} ${esc(it.unit||'Pcs')}${convNote?`<span class="sub-note">${convNote}</span>`:''}</td><td>₹${Number(it.price).toLocaleString('en-IN')}${discVal>0?`<span class="sub-note">Disc: ₹${discVal.toLocaleString('en-IN',{maximumFractionDigits:2})}</span>`:''}</td><td>₹${taxAmt.toLocaleString('en-IN',{maximumFractionDigits:2})}<span class="sub-note">(${gstNum}%)</span></td><td>₹${Number(it.total).toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>`;
   }).join('');
   const subtotal = Number(q.subtotal || q.total);
   const grand = Number(q.total);
@@ -2443,16 +2442,18 @@ function buildDocParts(id, docType){
       .item-count{font-size:11px;color:#94a3b8;margin-top:4px;text-align:right;}
       .customer-avatar{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:${accent};color:#fff;font-size:11px;font-weight:bold;vertical-align:middle;margin-right:6px;}
       table{width:100%;border-collapse:collapse;margin-top:8px;table-layout:fixed;}
-      th,td{border:1px solid #cbd5e1;padding:4px 5px;text-align:center;font-size:10.5px;vertical-align:middle;line-height:1.3;word-wrap:break-word;overflow-wrap:break-word;}
-      th:nth-child(1),td:nth-child(1){width:5%;}
-      th:nth-child(2),td:nth-child(2){width:28%;}
-      th:nth-child(3),td:nth-child(3){width:10%;}
-      th:nth-child(4),td:nth-child(4){width:10%;}
-      th:nth-child(5),td:nth-child(5),th:nth-child(6),td:nth-child(6),th:nth-child(7),td:nth-child(7),th:nth-child(8),td:nth-child(8),th:nth-child(9),td:nth-child(9){width:9.4%;font-size:10px;padding:4px 4px;}
-      td:nth-child(9){font-weight:600;color:#1f3a5e;}
-      th{font-size:9px;white-space:normal;line-height:1.2;padding:5px 4px;letter-spacing:0.2px;}
-      th{background:${accent};color:#fff;font-weight:600;}
-      tbody tr:nth-child(even){background:#f8fafc;}
+      th,td{border:none;border-bottom:1px solid #e2e8f0;padding:10px 6px;text-align:right;font-size:12px;vertical-align:middle;line-height:1.3;word-wrap:break-word;overflow-wrap:break-word;}
+      th:first-child,td:first-child{text-align:left;}
+      th:nth-child(1),td:nth-child(1){width:38%;}
+      th:nth-child(2),td:nth-child(2){width:14%;}
+      th:nth-child(3),td:nth-child(3){width:16%;}
+      th:nth-child(4),td:nth-child(4){width:16%;}
+      th:nth-child(5),td:nth-child(5){width:16%;}
+      td:nth-child(5){font-weight:600;color:#1f3a5e;}
+      .sub-note{display:block;font-size:9.5px;color:#94a3b8;font-weight:normal;margin-top:2px;}
+      th{font-size:11px;text-transform:uppercase;letter-spacing:0.5px;padding:10px 6px;border-bottom:2px solid #1f3a5e;}
+      th{background:none;color:#1f3a5e;font-weight:700;}
+      tbody tr:nth-child(even){background:none;}
       @media print{ body{padding:0;width:auto;margin:0;} tr,.totals-wrap,.doc-footer,.signature-box{page-break-inside:avoid;} thead{display:table-header-group;} }
       .terms{margin-top:10px;font-size:12px;color:#475569;}
       .notes-box{margin-top:14px;font-size:12px;color:#475569;border:1px solid #e2e8f0;border-left:3px solid ${accent};padding:10px 12px;}
@@ -2543,7 +2544,7 @@ function buildDocParts(id, docType){
       </div>
       <div class="item-count">Total Items: ${itemCount}</div>
       <table>
-        <thead><tr><th>No.</th><th>Product</th><th>Qty</th><th>Rate</th><th>Discount</th><th>Taxable</th><th>${isInterState?'IGST %':'GST %'}</th><th>Tax Amt</th><th>Amount</th></tr></thead>
+        <thead><tr><th>Items</th><th>Qty.</th><th>Rate</th><th>${isInterState?'IGST':'Tax'}</th><th>Amount</th></tr></thead>
         <tbody>${itemsRows}</tbody>
       </table>
       <div class="totals-wrap">
