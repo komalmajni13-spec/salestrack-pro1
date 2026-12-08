@@ -2474,6 +2474,8 @@ function buildDocParts(id, docType){
       .parties{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;gap:20px;}
       .parties>div{padding:6px 10px;flex:1;border:1px solid #e2e8f0;}
       .parties .label{font-weight:bold;color:${accent};margin-bottom:4px;display:block;letter-spacing:0.5px;}
+      .meta-row{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:8px;font-size:12px;color:#334155;}
+      .meta-row .label{font-weight:bold;color:${accent};margin-right:6px;letter-spacing:0.5px;}
       .totals-wrap{display:flex;justify-content:space-between;margin-top:8px;gap:20px;}
       .bank-box{font-size:12px;line-height:1.4;}
       .bank-box .label{font-weight:bold;display:block;margin-bottom:4px;color:${accent};letter-spacing:0.5px;}
@@ -2545,14 +2547,13 @@ function buildDocParts(id, docType){
           ${esc(q.customer)}<br>
           ${esc(q.shippingAddress || q.address || '-')}
         </div>
-        <div>
-          <span class="label">SALES EXECUTIVE</span>
-          ${esc(q.employee||'-')}
-          ${q.transportName ? `<br><br><span class="label">TRANSPORT</span>${esc(q.transportName)}` : ''}
-          ${q.bookingBranch ? `<br><br><span class="label">BOOKING BRANCH</span>${esc(q.bookingBranch)}` : ''}
-          ${q.specialMark ? `<br><br><span class="label">SPECIAL MARK ON BAGS</span>${esc(q.specialMark)}` : ''}
-          ${q.placeOfSupply ? `<br><br><span class="label">PLACE OF SUPPLY</span>${esc(q.placeOfSupply)}` : ''}
-        </div>
+      </div>
+      <div class="meta-row">
+        <span><span class="label">SALES EXECUTIVE</span>${esc(q.employee||'-')}</span>
+        ${q.transportName ? `<span><span class="label">TRANSPORT</span>${esc(q.transportName)}</span>` : ''}
+        ${q.bookingBranch ? `<span><span class="label">BOOKING BRANCH</span>${esc(q.bookingBranch)}</span>` : ''}
+        ${q.specialMark ? `<span><span class="label">SPECIAL MARK ON BAGS</span>${esc(q.specialMark)}</span>` : ''}
+        ${q.placeOfSupply ? `<span><span class="label">PLACE OF SUPPLY</span>${esc(q.placeOfSupply)}</span>` : ''}
       </div>
       <div class="item-count">Total Items: ${itemCount}</div>
       <table>
