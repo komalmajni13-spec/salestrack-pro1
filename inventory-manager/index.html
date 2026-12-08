@@ -2484,7 +2484,7 @@ function buildDocParts(id, docType){
       .totals-box{min-width:230px;font-size:11px;border-collapse:collapse;margin-top:0;}
       .totals-box td{border:1px solid #e2e8f0;padding:5px 8px;text-align:right;line-height:1.3;}
       .totals-box td:first-child{text-align:left;color:#475569;}
-      .totals-box tr.grand td{font-weight:bold;font-size:15px;color:#fff;background:linear-gradient(135deg, ${accent}, #1e3a5f);border-color:${accent};padding:8px 8px;white-space:nowrap;}
+      .totals-box tr.grand td{font-weight:bold;font-size:15px;color:#fff;background:linear-gradient(to right, ${accent}, #1e3a5f);background-color:${accent};border-color:${accent};padding:8px 8px;line-height:1.3;}
       .words{margin-top:6px;font-size:12px;text-align:right;}
       .doc-footer{margin-top:10px;display:flex;justify-content:space-between;align-items:flex-end;font-size:12px;}
       .signature-box{text-align:center;width:260px;border:1px solid #e2e8f0;padding:8px 12px;break-inside:avoid;page-break-inside:avoid;}
@@ -2574,7 +2574,7 @@ function buildDocParts(id, docType){
             ${q.transport ? `<tr><td>Transport Charges (₹)</td><td>${Number(q.transport).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>` : ''}
             <tr><td>Add GST (₹)</td><td>${gstTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
             <tr><td>Total (₹)</td><td>${grand.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
-            <tr class="grand"><td>Grand Total (₹)</td><td>${grand.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
+            <tr class="grand"><td>Grand<br>Total (₹)</td><td>${grand.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
           </tbody>
         </table>
       </div>
