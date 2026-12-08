@@ -2408,9 +2408,9 @@ function buildDocParts(id, docType){
   const grand = Number(q.total);
   const taxableTotal = (q.items||[]).reduce((s,it)=> s + Number(it.taxable!==undefined?it.taxable:(it.price*it.qty)), 0);
   const gstTotal = (q.items||[]).reduce((s,it)=> s + Number(it.taxAmt!==undefined?it.taxAmt:(it.total-it.price*it.qty)), 0);
-  const companyStateCode = (company.gstin||'').trim().substring(0,2);
+  const companyStateCode = (company.gstin||'').trim().substring(0,2) || '24';
   const custStateCode = (q.gstin||'').trim().substring(0,2);
-  const isInterState = companyStateCode && custStateCode && companyStateCode !== custStateCode;
+  const isInterState = custStateCode && companyStateCode !== custStateCode;
   const gstHalf = gstTotal/2;
   const bankRows = [
     company.bankAccName ? `<div><b>Name:</b> ${esc(company.bankAccName)}</div>` : '',
