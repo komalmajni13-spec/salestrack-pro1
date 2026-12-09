@@ -2468,7 +2468,7 @@ function buildDocParts(id, docType){
       .meta-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;margin-top:8px;padding:8px 12px;border:1px solid #cbd5e1;border-left:3px solid #1f3a5e;background:#f8fafc;font-size:12px;color:#1f3a5e;font-weight:600;white-space:nowrap;}
       .meta-row .label{font-weight:bold;color:#1f3a5e;margin-right:6px;letter-spacing:0.5px;}
       .totals-wrap{display:table;width:100%;table-layout:fixed;margin-top:8px;}
-      .totals-wrap > *{display:table-cell;vertical-align:top;padding-right:16px;}
+      .totals-wrap > *{display:table-cell;vertical-align:top;padding-right:22px;}
       .totals-wrap > *:last-child{padding-right:0;}
       .bank-box{font-size:11px;line-height:1.35;}
       .bank-box .label{font-weight:bold;display:block;margin-bottom:4px;color:${accent};letter-spacing:0.5px;}
@@ -2555,10 +2555,10 @@ function buildDocParts(id, docType){
         <div class="bank-box" style="width:26%;">
           ${bankRows ? `<span class="label">BANK DETAILS</span>${bankRows}` : ''}
         </div>
-        <div style="width:26%;">
+        <div style="width:23%;">
           ${qrHtml}
         </div>
-        <table class="totals-box" style="width:48%;">
+        <table class="totals-box" style="width:51%;">
           <tbody>
             <tr><td>Total Amount before Tax (₹)</td><td>${taxableTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
             ${q.discount ? `<tr><td>Discount</td><td>${q.discount}%</td></tr>` : ''}
