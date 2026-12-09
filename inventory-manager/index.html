@@ -2558,19 +2558,17 @@ function buildDocParts(id, docType){
         <div style="width:26%;">
           ${qrHtml}
         </div>
-        <div style="width:48%;">
-          <table class="totals-box">
-            <tbody>
-              <tr><td>Total Amount before Tax (₹)</td><td>${taxableTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
-              ${q.discount ? `<tr><td>Discount</td><td>${q.discount}%</td></tr>` : ''}
-              ${q.transport ? `<tr><td>Transport Charges (₹)</td><td>${Number(q.transport).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>` : ''}
-              ${isInterState
-                ? `<tr><td>Add IGST (₹)</td><td>${gstTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`
-                : `<tr><td>Add CGST (₹)</td><td>${gstHalf.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr><tr><td>Add SGST (₹)</td><td>${gstHalf.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`}
-              <tr class="grand"><td>Grand Total (₹)</td><td>${grand.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
-            </tbody>
-          </table>
-        </div>
+        <table class="totals-box" style="width:48%;">
+          <tbody>
+            <tr><td>Total Amount before Tax (₹)</td><td>${taxableTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
+            ${q.discount ? `<tr><td>Discount</td><td>${q.discount}%</td></tr>` : ''}
+            ${q.transport ? `<tr><td>Transport Charges (₹)</td><td>${Number(q.transport).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>` : ''}
+            ${isInterState
+              ? `<tr><td>Add IGST (₹)</td><td>${gstTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`
+              : `<tr><td>Add CGST (₹)</td><td>${gstHalf.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr><tr><td>Add SGST (₹)</td><td>${gstHalf.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>`}
+            <tr class="grand"><td>Grand Total (₹)</td><td>${grand.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
+          </tbody>
+        </table>
       </div>
       ${(q.transportName || q.placeOfSupply) ? `<div class="meta-row" style="margin-top:10px;">
         ${q.transportName ? `<span><span class="label">TRANSPORT</span>${esc(q.transportName)}</span>` : ''}
