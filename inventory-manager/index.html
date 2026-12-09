@@ -2463,19 +2463,22 @@ function buildDocParts(id, docType){
       .parties{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;gap:20px;}
       .parties>div{padding:6px 10px;flex:1;border:1px solid #e2e8f0;}
       .parties .label{font-weight:bold;color:${accent};margin-bottom:4px;display:block;letter-spacing:0.5px;}
-      .meta-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;margin-top:8px;padding:8px 12px;border:1px solid #cbd5e1;border-left:3px solid #1f3a5e;background:#f8fafc;font-size:12px;color:#1f3a5e;font-weight:600;white-space:nowrap;}
-      .meta-row .label{font-weight:bold;color:#1f3a5e;margin-right:6px;letter-spacing:0.5px;}
+      .meta-row{display:flex;flex-direction:column;gap:6px;padding:8px 12px;border:1px solid #cbd5e1;border-left:3px solid #1f3a5e;background:#f8fafc;font-size:12px;color:#1f3a5e;font-weight:600;}
+      .meta-row .label{font-weight:bold;color:#1f3a5e;letter-spacing:0.5px;display:block;}
       .totals-wrap{display:table;width:100%;table-layout:fixed;margin-top:8px;border:1px solid #94a3b8;}
-      .totals-wrap > *{display:table-cell;vertical-align:top;padding:8px 14px;border-right:1px solid #94a3b8;}
-      .totals-wrap > *:last-child{border-right:none;padding:0;vertical-align:top;}
-      .bank-box{font-size:11px;line-height:1.35;}
+      .totals-wrap > *{display:table-cell;vertical-align:top;padding:0;border-right:1px solid #94a3b8;}
+      .totals-wrap > *:last-child{border-right:none;}
+      .left-col{padding:10px;}
+      .left-col > *{margin-bottom:8px;}
+      .left-col > *:last-child{margin-bottom:0;}
+      .bank-box{font-size:11px;line-height:1.35;border:1px solid #cbd5e1;padding:8px 10px;}
       .bank-box .label{font-weight:bold;display:block;margin-bottom:4px;color:${accent};letter-spacing:0.5px;}
-      .totals-box{width:100%;height:100%;font-size:11px;display:flex;flex-direction:column;}
-      .t-row{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #94a3b8;padding:0 8px;color:#1e293b;font-weight:bold;white-space:nowrap;}
+      .totals-box{width:100%;height:100%;font-size:12px;display:flex;flex-direction:column;}
+      .t-row{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #94a3b8;padding:0 14px;color:#1e293b;font-weight:bold;white-space:nowrap;}
       .t-row:last-child{border-bottom:none;}
       .t-row span:first-child{text-align:left;}
       .t-row span:last-child{text-align:right;}
-      .t-row.grand{font-size:12px;color:#1f3a5e;background:#f8fafc;border-top:1.5px solid #1f3a5e;}
+      .t-row.grand{font-size:14px;color:#1f3a5e;background:#f8fafc;border-top:1.5px solid #1f3a5e;flex:1.4;}
       .words{margin-top:6px;font-size:12px;text-align:right;}
       .doc-footer{margin-top:10px;display:flex;justify-content:space-between;align-items:flex-end;font-size:12px;}
       .signature-box{text-align:center;width:260px;border:1px solid #e2e8f0;padding:8px 12px;break-inside:avoid;page-break-inside:avoid;}
@@ -2550,11 +2553,15 @@ function buildDocParts(id, docType){
         <tbody>${itemsRows}</tbody>
       </table>
       <div class="totals-wrap">
-        <div class="bank-box" style="width:36%;">
-          ${bankRows ? `<span class="label">BANK DETAILS</span>${bankRows}` : ''}
-        </div>
-        <div style="width:25%;">
+        <div class="left-col" style="width:44%;">
+          <div class="bank-box">
+            ${bankRows ? `<span class="label">BANK DETAILS</span>${bankRows}` : ''}
+          </div>
           ${qrHtml}
+          ${(q.transportName || q.placeOfSupply) ? `<div class="meta-row">
+            ${q.transportName ? `<span><span class="label">TRANSPORT</span><br>${esc(q.transportName)}</span>` : ''}
+            ${q.placeOfSupply ? `<span><span class="label">PLACE OF SUPPLY</span><br>${esc(q.placeOfSupply)}</span>` : ''}
+          </div>` : ''}
         </div>
         <div class="totals-box">
           <div class="t-row"><span>Total Amount before Tax (₹)</span><span>${taxableTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>
@@ -2566,10 +2573,6 @@ function buildDocParts(id, docType){
           <div class="t-row grand"><span>Grand Total (₹)</span><span>${grand.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>
         </div>
       </div>
-      ${(q.transportName || q.placeOfSupply) ? `<div class="meta-row" style="margin-top:10px;">
-        ${q.transportName ? `<span><span class="label">TRANSPORT</span>${esc(q.transportName)}</span>` : ''}
-        ${q.placeOfSupply ? `<span><span class="label">PLACE OF SUPPLY</span>${esc(q.placeOfSupply)}</span>` : ''}
-      </div>` : ''}
       <div class="words"><b>Total Amount (in words):</b> ${numberToWordsIN(grand)}</div>
       <div class="terms"><b>Terms &amp; Conditions:</b> ${termsHtml}</div>
       ${q.notes ? `<div class="notes-box"><span class="label">NOTES</span>${esc(q.notes).replace(/\n/g,'<br>')}</div>` : ''}
