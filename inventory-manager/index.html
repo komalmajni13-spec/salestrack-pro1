@@ -2467,7 +2467,7 @@ function buildDocParts(id, docType){
       .parties .label{font-weight:bold;color:${accent};margin-bottom:4px;display:block;letter-spacing:0.5px;}
       .meta-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;margin-top:8px;padding:8px 12px;border:1px solid #cbd5e1;border-left:3px solid #1f3a5e;background:#f8fafc;font-size:12px;color:#1f3a5e;font-weight:600;white-space:nowrap;}
       .meta-row .label{font-weight:bold;color:#1f3a5e;margin-right:6px;letter-spacing:0.5px;}
-      .totals-wrap{display:flex;justify-content:space-between;margin-top:8px;gap:20px;}
+      .totals-wrap{display:flex;justify-content:space-between;align-items:flex-start;margin-top:8px;gap:14px;}
       .bank-box{font-size:12px;line-height:1.4;}
       .bank-box .label{font-weight:bold;display:block;margin-bottom:4px;color:${accent};letter-spacing:0.5px;}
       .totals-box{min-width:220px;font-size:12px;border-collapse:collapse;margin-top:0;}
@@ -2548,15 +2548,13 @@ function buildDocParts(id, docType){
         <tbody>${itemsRows}</tbody>
       </table>
       <div class="totals-wrap">
-        <div class="bank-box">
+        <div class="bank-box" style="flex:1 1 auto;">
           ${bankRows ? `<span class="label">BANK DETAILS</span>${bankRows}` : ''}
-          ${qrHtml}
-          ${(q.transportName || q.placeOfSupply) ? `<div class="meta-row" style="margin-top:10px;">
-            ${q.transportName ? `<span><span class="label">TRANSPORT</span>${esc(q.transportName)}</span>` : ''}
-            ${q.placeOfSupply ? `<span><span class="label">PLACE OF SUPPLY</span>${esc(q.placeOfSupply)}</span>` : ''}
-          </div>` : ''}
         </div>
-        <table class="totals-box">
+        <div style="flex:0 0 auto;">
+          ${qrHtml}
+        </div>
+        <table class="totals-box" style="flex:0 0 auto;">
           <tbody>
             <tr><td>Total Amount before Tax (₹)</td><td>${taxableTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
             ${q.discount ? `<tr><td>Discount</td><td>${q.discount}%</td></tr>` : ''}
@@ -2568,6 +2566,10 @@ function buildDocParts(id, docType){
           </tbody>
         </table>
       </div>
+      ${(q.transportName || q.placeOfSupply) ? `<div class="meta-row" style="margin-top:10px;">
+        ${q.transportName ? `<span><span class="label">TRANSPORT</span>${esc(q.transportName)}</span>` : ''}
+        ${q.placeOfSupply ? `<span><span class="label">PLACE OF SUPPLY</span>${esc(q.placeOfSupply)}</span>` : ''}
+      </div>` : ''}
       <div class="words"><b>Total Amount (in words):</b> ${numberToWordsIN(grand)}</div>
       <div class="terms"><b>Terms &amp; Conditions:</b> ${termsHtml}</div>
       ${q.notes ? `<div class="notes-box"><span class="label">NOTES</span>${esc(q.notes).replace(/\n/g,'<br>')}</div>` : ''}
