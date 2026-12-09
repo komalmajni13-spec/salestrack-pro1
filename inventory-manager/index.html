@@ -2473,7 +2473,7 @@ function buildDocParts(id, docType){
       .totals-box{width:100%;font-size:12px;border-collapse:collapse;margin-top:0;table-layout:fixed;}
       .totals-box td:first-child{width:60%;}
       .totals-box td:last-child{width:40%;}
-      .totals-box td{border:1px solid #94a3b8;border-top:none;border-left:none;padding:7px 12px;text-align:right;line-height:1.2;color:#1e293b;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+      .totals-box td{border:1px solid #94a3b8;border-top:none;border-left:none;padding:7px 10px;text-align:right;line-height:1.2;color:#1e293b;font-weight:bold;white-space:nowrap;}
       .totals-box tr:first-child td{border-top:none;}
       .totals-box td:last-child{border-right:none;}
       .totals-box td:first-child{text-align:left;color:#1e293b;}
@@ -2552,13 +2552,13 @@ function buildDocParts(id, docType){
         <tbody>${itemsRows}</tbody>
       </table>
       <div class="totals-wrap">
-        <div class="bank-box" style="width:25%;">
+        <div class="bank-box" style="width:32%;">
           ${bankRows ? `<span class="label">BANK DETAILS</span>${bankRows}` : ''}
         </div>
-        <div style="width:28%;">
+        <div style="width:22%;">
           ${qrHtml}
         </div>
-        <table class="totals-box" style="width:47%;">
+        <table class="totals-box" style="width:46%;">
           <tbody>
             <tr><td>Total Amount before Tax (₹)</td><td>${taxableTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
             ${q.discount ? `<tr><td>Discount</td><td>${q.discount}%</td></tr>` : ''}
