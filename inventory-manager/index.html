@@ -1278,7 +1278,8 @@ const ROLE_PAGES = {
   'Administrator': ['dashboard','products','stock','categories','reports','quotations','proforma','orders','customers','users','settings'],
   'Store Manager': ['dashboard','products','stock','categories','orders'],
   'Sales Executive': ['dashboard','products','stock','categories','reports','quotations','proforma','customers'],
-  'Accountant': ['dashboard','reports','quotations','proforma','orders','customers']
+  'Accountant': ['dashboard','reports','quotations','proforma','orders','customers'],
+  'Factory': ['stock']
 };
 function applyRolePermissions(role){
   applyProfitVisibility();
@@ -1289,11 +1290,12 @@ function applyRolePermissions(role){
   const activeItem = document.querySelector('.nav-item.active');
   if(!activeItem || activeItem.style.display === 'none'){
     document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
-    const first = document.querySelector('.nav-item[data-page="dashboard"]');
+    const landingPage = allowed[0] || 'dashboard';
+    const first = document.querySelector(`.nav-item[data-page="${landingPage}"]`) || document.querySelector('.nav-item[data-page="dashboard"]');
     first.classList.add('active');
     document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-    document.getElementById('page-dashboard').classList.add('active');
-    document.getElementById('page-title').textContent = 'Dashboard';
+    document.getElementById(`page-${landingPage}`).classList.add('active');
+    document.getElementById('page-title').textContent = first.textContent.replace(/^\s*\p{Emoji_Presentation}\s*/u,'').trim();
   }
 }
 document.getElementById('login-form').addEventListener('submit', async e=>{
