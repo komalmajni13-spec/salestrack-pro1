@@ -2406,11 +2406,9 @@ function buildDocParts(id, docType){
     const upiLink = `upi://pay?pa=${encodeURIComponent(company.upi)}&pn=${encodeURIComponent(company.bankAccName||company.name||'')}&cu=INR`;
     const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent(upiLink)}`;
     qrHtml = `<div class="scan-pay-card">
-        <img src="${qrSrc}" style="width:80px;height:80px;border:1px solid #cdd8e4;border-radius:4px;">
-        <div>
-          <div class="scan-label">SCAN &amp; PAY</div>
-          <div style="font-size:12px;">UPI ID:<br><b>${esc(company.upi)}</b></div>
-        </div>
+        <img src="${qrSrc}" style="width:64px;height:64px;border:1px solid #cdd8e4;border-radius:4px;float:left;margin-right:8px;">
+        <div class="scan-label">SCAN &amp; PAY</div>
+        <div style="font-size:11px;">UPI ID:<br><b>${esc(company.upi)}</b></div>
       </div>`;
   }
   const termsArr = Array.isArray(q.terms) ? q.terms : (q.terms ? [q.terms] : []);
@@ -2489,7 +2487,7 @@ function buildDocParts(id, docType){
       .page-footer-note{margin-top:6px;border-top:2px solid ${accent};padding-top:6px;font-size:11px;color:#94a3b8;text-align:center;}
       .footer-bar{height:4px;background:${accent};margin-top:10px;}
       .thank-you{text-align:center;font-size:12px;color:${accent};font-weight:bold;letter-spacing:0.5px;margin-top:6px;}
-      .scan-pay-card{margin-top:6px;border:1px solid #e2e8f0;padding:6px 10px;display:flex;align-items:center;gap:12px;}
+      .scan-pay-card{margin-top:6px;border:1px solid #e2e8f0;padding:6px 10px;overflow:hidden;}
       .scan-pay-card .scan-label{font-size:11px;font-weight:bold;color:${accent};letter-spacing:1px;margin-bottom:2px;}
       .sr-badge{display:inline-block;color:#334155;font-size:11px;}
       .saved-badge{display:inline-block;font-size:9px;font-weight:bold;color:#15803d;margin-top:2px;}
@@ -2554,13 +2552,13 @@ function buildDocParts(id, docType){
         <tbody>${itemsRows}</tbody>
       </table>
       <div class="totals-wrap">
-        <div class="bank-box" style="width:26%;">
+        <div class="bank-box" style="width:25%;">
           ${bankRows ? `<span class="label">BANK DETAILS</span>${bankRows}` : ''}
         </div>
-        <div style="width:23%;">
+        <div style="width:28%;">
           ${qrHtml}
         </div>
-        <table class="totals-box" style="width:51%;">
+        <table class="totals-box" style="width:47%;">
           <tbody>
             <tr><td>Total Amount before Tax (₹)</td><td>${taxableTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
             ${q.discount ? `<tr><td>Discount</td><td>${q.discount}%</td></tr>` : ''}
