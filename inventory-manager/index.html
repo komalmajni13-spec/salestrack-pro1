@@ -2468,14 +2468,14 @@ function buildDocParts(id, docType){
       .meta-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;margin-top:8px;padding:8px 12px;border:1px solid #cbd5e1;border-left:3px solid #1f3a5e;background:#f8fafc;font-size:12px;color:#1f3a5e;font-weight:600;white-space:nowrap;}
       .meta-row .label{font-weight:bold;color:#1f3a5e;margin-right:6px;letter-spacing:0.5px;}
       .totals-wrap{display:table;width:100%;table-layout:fixed;margin-top:8px;}
-      .totals-wrap > *{display:table-cell;vertical-align:top;padding-right:10px;}
+      .totals-wrap > *{display:table-cell;vertical-align:top;padding-right:16px;}
       .totals-wrap > *:last-child{padding-right:0;}
       .bank-box{font-size:11px;line-height:1.35;}
       .bank-box .label{font-weight:bold;display:block;margin-bottom:4px;color:${accent};letter-spacing:0.5px;}
       .totals-box{font-size:11px;border-collapse:collapse;margin-top:0;table-layout:fixed;}
       .totals-box td:first-child{width:62%;}
       .totals-box td:last-child{width:38%;}
-      .totals-box td{border:1px solid #cbd5e1;padding:0px 6px;text-align:right;line-height:0.9;color:#1e293b;font-weight:bold;white-space:nowrap;overflow:hidden;}
+      .totals-box td{border:1px solid #94a3b8;padding:1px 6px;text-align:right;line-height:1;color:#1e293b;font-weight:bold;white-space:nowrap;overflow:hidden;}
       .totals-box td:first-child{text-align:left;color:#1e293b;}
       .totals-box tr.grand td{font-weight:bold;font-size:12px;color:#1f3a5e;background:#f8fafc;border:1.5px solid #1f3a5e;padding:0px 6px;line-height:0.9;white-space:nowrap;}
       .words{margin-top:6px;font-size:12px;text-align:right;}
@@ -2552,13 +2552,13 @@ function buildDocParts(id, docType){
         <tbody>${itemsRows}</tbody>
       </table>
       <div class="totals-wrap">
-        <div class="bank-box" style="width:30%;">
+        <div class="bank-box" style="width:28%;">
           ${bankRows ? `<span class="label">BANK DETAILS</span>${bankRows}` : ''}
         </div>
-        <div style="width:26%;">
+        <div style="width:30%;">
           ${qrHtml}
         </div>
-        <table class="totals-box" style="width:44%;">
+        <table class="totals-box" style="width:42%;">
           <tbody>
             <tr><td>Total Amount before Tax (₹)</td><td>${taxableTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
             ${q.discount ? `<tr><td>Discount</td><td>${q.discount}%</td></tr>` : ''}
