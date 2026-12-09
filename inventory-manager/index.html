@@ -2469,7 +2469,6 @@ function buildDocParts(id, docType){
       .ship-meta{display:flex;flex-direction:column;gap:6px;padding:8px 12px;border:1px solid #cbd5e1;border-left:3px solid #1f3a5e;background:#f8fafc;font-size:12px;color:#1f3a5e;}
       .meta-line{display:flex;align-items:baseline;gap:6px;}
       .meta-line .label{font-weight:bold;color:#1f3a5e;letter-spacing:0.5px;white-space:nowrap;}
-      .meta-line .dots{flex:1;border-bottom:1px dotted #94a3b8;margin-bottom:3px;}
       .meta-line .val{font-weight:bold;color:#1e293b;white-space:nowrap;}
       .totals-wrap{display:flex;align-items:flex-start;width:100%;margin-top:8px;gap:14px;}
       .totals-wrap > *{box-sizing:border-box;border:1px solid #94a3b8;}
@@ -2565,8 +2564,8 @@ function buildDocParts(id, docType){
           </div>
           ${qrHtml}
           ${(q.transportName || q.placeOfSupply) ? `<div class="ship-meta">
-            ${q.transportName ? `<div class="meta-line"><span class="label">TRANSPORT</span><span class="dots"></span><span class="val">${esc(q.transportName)}</span></div>` : ''}
-            ${q.placeOfSupply ? `<div class="meta-line"><span class="label">PLACE OF SUPPLY</span><span class="dots"></span><span class="val">${esc(q.placeOfSupply)}</span></div>` : ''}
+            ${q.transportName ? `<div class="meta-line"><span class="label">TRANSPORT:</span><span class="val">${esc(q.transportName)}</span></div>` : ''}
+            ${q.placeOfSupply ? `<div class="meta-line"><span class="label">PLACE OF SUPPLY:</span><span class="val">${esc(q.placeOfSupply)}</span></div>` : ''}
           </div>` : ''}
         </div>
         <div class="totals-box">
