@@ -2467,13 +2467,14 @@ function buildDocParts(id, docType){
       .meta-row .label{font-weight:bold;color:#1f3a5e;margin-right:6px;letter-spacing:0.5px;}
       .totals-wrap{display:table;width:100%;table-layout:fixed;margin-top:8px;border:1px solid #94a3b8;}
       .totals-wrap > *{display:table-cell;vertical-align:top;padding:8px 14px;border-right:1px solid #94a3b8;}
-      .totals-wrap > *:last-child{border-right:none;padding:0;}
+      .totals-wrap > *:last-child{border-right:none;padding:0;vertical-align:top;}
       .bank-box{font-size:11px;line-height:1.35;}
       .bank-box .label{font-weight:bold;display:block;margin-bottom:4px;color:${accent};letter-spacing:0.5px;}
-      .totals-box{width:100%;font-size:12px;border-collapse:collapse;margin-top:0;table-layout:fixed;}
+      .totals-box{width:100%;height:100%;font-size:12px;border-collapse:collapse;margin-top:0;table-layout:fixed;}
       .totals-box td:first-child{width:60%;}
       .totals-box td:last-child{width:40%;}
-      .totals-box td{border:1px solid #94a3b8;border-top:none;border-left:none;padding:7px 10px;text-align:right;line-height:1.2;color:#1e293b;font-weight:bold;white-space:nowrap;}
+      .totals-box tr{height:25%;}
+      .totals-box td{border:1px solid #94a3b8;border-top:none;border-left:none;padding:7px 10px;vertical-align:middle;text-align:right;line-height:1.2;color:#1e293b;font-weight:bold;white-space:nowrap;}
       .totals-box tr:first-child td{border-top:none;}
       .totals-box td:last-child{border-right:none;}
       .totals-box td:first-child{text-align:left;color:#1e293b;}
