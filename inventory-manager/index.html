@@ -2552,13 +2552,13 @@ function buildDocParts(id, docType){
         <tbody>${itemsRows}</tbody>
       </table>
       <div class="totals-wrap">
-        <div class="bank-box" style="width:32%;">
+        <div class="bank-box" style="width:27%;">
           ${bankRows ? `<span class="label">BANK DETAILS</span>${bankRows}` : ''}
         </div>
-        <div style="width:22%;">
+        <div style="width:18%;">
           ${qrHtml}
         </div>
-        <table class="totals-box" style="width:46%;">
+        <table class="totals-box" style="width:55%;">
           <tbody>
             <tr><td>Total Amount before Tax (₹)</td><td>${taxableTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
             ${q.discount ? `<tr><td>Discount</td><td>${q.discount}%</td></tr>` : ''}
