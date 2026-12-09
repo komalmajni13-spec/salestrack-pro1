@@ -936,8 +936,24 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
         </div>
       </div>
       <div class="form-group">
-        <label>Role</label>
+        <label>Role (label only)</label>
         <input type="text" class="form-control" id="user-role" placeholder="e.g. Sales Executive" required>
+      </div>
+      <div class="form-group">
+        <label>Page Access (tick to allow; leave all unticked to use the role's default access)</label>
+        <div id="user-page-access" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;padding:10px;border:1px solid #e2e8f0;border-radius:8px;">
+          <label style="display:flex;align-items:center;gap:6px;font-weight:normal;"><input type="checkbox" class="user-page-cb" value="dashboard"> Dashboard</label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:normal;"><input type="checkbox" class="user-page-cb" value="products"> Products</label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:normal;"><input type="checkbox" class="user-page-cb" value="stock"> Stock In/Out</label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:normal;"><input type="checkbox" class="user-page-cb" value="categories"> Categories</label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:normal;"><input type="checkbox" class="user-page-cb" value="reports"> Reports</label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:normal;"><input type="checkbox" class="user-page-cb" value="quotations"> Quotations</label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:normal;"><input type="checkbox" class="user-page-cb" value="proforma"> Proforma Invoice</label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:normal;"><input type="checkbox" class="user-page-cb" value="orders"> Orders</label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:normal;"><input type="checkbox" class="user-page-cb" value="customers"> Customers</label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:normal;"><input type="checkbox" class="user-page-cb" value="users"> Users</label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:normal;"><input type="checkbox" class="user-page-cb" value="settings"> Settings</label>
+        </div>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" id="user-cancel-btn">Cancel</button>
@@ -1281,9 +1297,11 @@ const ROLE_PAGES = {
   'Accountant': ['dashboard','reports','quotations','proforma','orders','customers'],
   'Factory': ['stock']
 };
-function applyRolePermissions(role){
+function applyRolePermissions(role, customPages){
   applyProfitVisibility();
-  const allowed = ROLE_PAGES[role] || ['dashboard','products','stock','categories','reports','quotations','proforma','customers'];
+  const allowed = (customPages && customPages.length)
+    ? customPages
+    : (ROLE_PAGES[role] || ['dashboard','products','stock','categories','reports','quotations','proforma','customers']);
   document.querySelectorAll('.nav-item').forEach(item=>{
     item.style.display = allowed.includes(item.dataset.page) ? 'flex' : 'none';
   });
@@ -1316,7 +1334,7 @@ document.getElementById('login-form').addEventListener('submit', async e=>{
     document.getElementById('sidebar-name').textContent = match.name;
     document.getElementById('sidebar-role').textContent = match.role;
     document.getElementById('sidebar-avatar').textContent = match.name.charAt(0).toUpperCase();
-    applyRolePermissions(match.role);
+    applyRolePermissions(match.role, match.pages);
     renderAll();
   } else {
     document.getElementById('login-error').textContent = 'Invalid username or password';
@@ -3007,6 +3025,7 @@ document.getElementById('add-user-btn').addEventListener('click', ()=>{
   document.getElementById('user-modal-title').textContent = 'Add User';
   document.getElementById('user-form').reset();
   document.getElementById('user-id').value = '';
+  document.querySelectorAll('.user-page-cb').forEach(cb=>cb.checked=false);
   userModal.classList.add('active');
 });
 document.getElementById('user-cancel-btn').addEventListener('click', ()=> userModal.classList.remove('active'));
@@ -3020,6 +3039,8 @@ function editUser(id){
   document.getElementById('user-username').value = u.username;
   document.getElementById('user-password').value = u.password;
   document.getElementById('user-role').value = u.role;
+  const pages = u.pages || [];
+  document.querySelectorAll('.user-page-cb').forEach(cb=> cb.checked = pages.includes(cb.value));
   userModal.classList.add('active');
 }
 function deleteUser(id){
@@ -3034,11 +3055,13 @@ document.getElementById('user-form').addEventListener('submit', e=>{
   e.preventDefault();
   const id = document.getElementById('user-id').value;
   const username = document.getElementById('user-username').value.trim();
+  const pages = [...document.querySelectorAll('.user-page-cb:checked')].map(cb=>cb.value);
   const data = {
     name: document.getElementById('user-name').value.trim(),
     username,
     password: document.getElementById('user-password').value,
-    role: document.getElementById('user-role').value.trim()
+    role: document.getElementById('user-role').value.trim(),
+    pages
   };
   const dup = db.users.find(u=> u.username.toLowerCase()===username.toLowerCase() && String(u.id)!==String(id));
   if(dup){ toast('Username already exists'); return; }
