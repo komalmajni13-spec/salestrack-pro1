@@ -2463,7 +2463,9 @@ function buildDocParts(id, docType){
       .parties{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;gap:20px;}
       .parties>div{padding:6px 10px;flex:1;border:1px solid #e2e8f0;}
       .parties .label{font-weight:bold;color:${accent};margin-bottom:4px;display:block;letter-spacing:0.5px;}
-      .meta-row{display:flex;flex-direction:column;gap:6px;padding:8px 12px;border:1px solid #cbd5e1;border-left:3px solid #1f3a5e;background:#f8fafc;font-size:12px;color:#1f3a5e;}
+      .meta-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;padding:8px 12px;border:1px solid #cbd5e1;border-left:3px solid #1f3a5e;background:#f8fafc;font-size:12px;color:#1f3a5e;font-weight:600;white-space:nowrap;}
+      .meta-row .label{font-weight:bold;color:#1f3a5e;margin-right:6px;letter-spacing:0.5px;}
+      .ship-meta{display:flex;flex-direction:column;gap:6px;padding:8px 12px;border:1px solid #cbd5e1;border-left:3px solid #1f3a5e;background:#f8fafc;font-size:12px;color:#1f3a5e;}
       .meta-line{display:flex;align-items:baseline;gap:6px;}
       .meta-line .label{font-weight:bold;color:#1f3a5e;letter-spacing:0.5px;white-space:nowrap;}
       .meta-line .dots{flex:1;border-bottom:1px dotted #94a3b8;margin-bottom:3px;}
@@ -2561,7 +2563,7 @@ function buildDocParts(id, docType){
             ${bankRows ? `<span class="label">BANK DETAILS</span>${bankRows}` : ''}
           </div>
           ${qrHtml}
-          ${(q.transportName || q.placeOfSupply) ? `<div class="meta-row">
+          ${(q.transportName || q.placeOfSupply) ? `<div class="ship-meta">
             ${q.transportName ? `<div class="meta-line"><span class="label">TRANSPORT</span><span class="dots"></span><span class="val">${esc(q.transportName)}</span></div>` : ''}
             ${q.placeOfSupply ? `<div class="meta-line"><span class="label">PLACE OF SUPPLY</span><span class="dots"></span><span class="val">${esc(q.placeOfSupply)}</span></div>` : ''}
           </div>` : ''}
