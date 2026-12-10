@@ -2507,16 +2507,24 @@ function downloadNotePDF(id){
     </div>
   </div>`;
   const wrap = document.createElement('div');
-  wrap.style.position = 'fixed'; wrap.style.left='-99999px'; wrap.style.top='0';
+  wrap.style.position = 'fixed'; wrap.style.left='-99999px'; wrap.style.top='0'; wrap.style.background='#fff';
   wrap.innerHTML = html;
   document.body.appendChild(wrap);
-  html2pdf().set({
-    margin: 0,
-    filename: nt.number + '.pdf',
-    image: { type:'jpeg', quality:0.98 },
-    html2canvas: { scale:2, useCORS:true },
-    jsPDF: { unit:'mm', format:'a4', orientation:'portrait' }
-  }).from(wrap).save().then(()=> document.body.removeChild(wrap));
+  setTimeout(()=>{
+    html2pdf().set({
+      margin: 0,
+      filename: nt.number + '.pdf',
+      image: { type:'jpeg', quality:0.98 },
+      html2canvas: { scale:2, useCORS:true },
+      jsPDF: { unit:'mm', format:'a4', orientation:'portrait' }
+    }).from(wrap).toPdf().get('pdf').then(pdf=>{
+      pdf.save(nt.number + '.pdf');
+      document.body.removeChild(wrap);
+    }).catch(()=>{
+      document.body.removeChild(wrap);
+      toast('PDF banane me dikkat aayi');
+    });
+  }, 50);
 }
 function convertToOrder(id){
   const q = db.quotations.find(x=>x.id===id);
