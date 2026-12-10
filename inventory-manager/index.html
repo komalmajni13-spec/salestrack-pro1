@@ -241,9 +241,14 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
           <input type="password" class="form-control" id="login-pass" autocomplete="current-password" required>
           <button type="button" class="login-pwd-toggle" id="login-pwd-toggle" tabindex="-1">👁️</button>
         </div>
+        <label class="login-pop" style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2,#64748b);margin-bottom:14px;cursor:pointer;">
+          <input type="checkbox" id="login-remember" style="width:14px;height:14px;">
+          Remember me
+        </label>
         <div class="error-msg" id="login-error"></div>
         <button type="submit" class="btn btn-primary btn-full login-pop">Login</button>
       </form>
+      <div class="login-pop" id="login-clock" style="text-align:center;font-size:11px;color:var(--text3,#94a3b8);margin-top:20px;"></div>
     </div>
   </div>
 </div>
@@ -1212,6 +1217,24 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
     showTagline();
     setInterval(showTagline, 3500);
   }
+  const clockEl = document.getElementById('login-clock');
+  if(clockEl){
+    const updateClock = ()=>{
+      const now = new Date();
+      clockEl.textContent = now.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'}) + ' • ' + now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    };
+    updateClock();
+    setInterval(updateClock, 1000);
+  }
+  const rememberedUser = localStorage.getItem('loginRememberedUser');
+  const userInput = document.getElementById('login-user');
+  const rememberBox = document.getElementById('login-remember');
+  if(rememberedUser && userInput && rememberBox){
+    userInput.value = rememberedUser;
+    rememberBox.checked = true;
+    const passInput = document.getElementById('login-pass');
+    if(passInput) passInput.focus();
+  }
 })();
 const DB_KEY = 'inv_mgr_data_v1';
 const DEFAULT_HEADER_IMAGE = 'assets/header-logo.jpg';
@@ -1436,6 +1459,9 @@ document.getElementById('login-form').addEventListener('submit', async e=>{
   const match = (db.users||[]).find(x=> x.username.toLowerCase()===u.toLowerCase() && x.password===p);
   if(match){
     currentUser = match;
+    const rememberBox = document.getElementById('login-remember');
+    if(rememberBox && rememberBox.checked) localStorage.setItem('loginRememberedUser', u);
+    else localStorage.removeItem('loginRememberedUser');
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('app').style.display = 'block';
     document.getElementById('sidebar-name').textContent = match.name;
