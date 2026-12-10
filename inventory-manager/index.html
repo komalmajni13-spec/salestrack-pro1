@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Inventory Manager - Admin</title>
+<script>(function(){ const t = localStorage.getItem('themePref'); if(t) document.documentElement.setAttribute('data-theme', t); })();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -285,6 +286,7 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
           <span id="menu-toggle" style="cursor:pointer;display:none;font-size:18px;" class="mobile-toggle">☰</span>
           <div class="topbar-title" id="page-title">Dashboard</div>
         </div>
+        <button type="button" id="theme-toggle-btn" title="Dark/Light mode" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);width:38px;height:38px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;">🌙</button>
       </div>
       <div class="content">
 
@@ -1442,6 +1444,21 @@ document.querySelectorAll('.nav-item').forEach(item=>{
 });
 const sidebar = document.getElementById('sidebar');
 document.getElementById('menu-toggle').addEventListener('click', ()=> sidebar.classList.toggle('open'));
+(function(){
+  const btn = document.getElementById('theme-toggle-btn');
+  function applyTheme(theme){
+    document.documentElement.setAttribute('data-theme', theme);
+    btn.textContent = theme==='dark' ? '☀️' : '🌙';
+    localStorage.setItem('themePref', theme);
+  }
+  const saved = localStorage.getItem('themePref');
+  if(saved) applyTheme(saved);
+  else btn.textContent = window.matchMedia('(prefers-color-scheme: dark)').matches ? '☀️' : '🌙';
+  btn.addEventListener('click', ()=>{
+    const current = document.documentElement.getAttribute('data-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    applyTheme(current==='dark' ? 'light' : 'dark');
+  });
+})();
 function checkMobile(){
   document.querySelector('.mobile-toggle').style.display = window.innerWidth <= 800 ? 'block' : 'none';
 }
