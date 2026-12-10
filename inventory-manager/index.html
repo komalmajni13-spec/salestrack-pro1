@@ -508,7 +508,7 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
             <div id="daily-orders-report"></div>
           </div>
 
-          <div class="card">
+          <div class="card" id="product-sales-report-card">
             <div class="card-head">
               <h3>📦 Product-wise Sales Report</h3>
               <div class="toolbar">
@@ -1306,6 +1306,8 @@ function applyProfitVisibility(){
   const rateInclGstTh = document.getElementById('th-rate-incl-gst');
   if(rateInclGstTh) rateInclGstTh.style.display = admin ? 'table-cell' : 'none';
   document.querySelectorAll('.rate-incl-gst-cell').forEach(td=>{ td.style.display = admin ? 'table-cell' : 'none'; });
+  const productSalesCard = document.getElementById('product-sales-report-card');
+  if(productSalesCard) productSalesCard.style.display = admin ? 'block' : 'none';
 }
 const ROLE_PAGES = {
   'Administrator': ['dashboard','products','stock','categories','reports','quotations','proforma','orders','customers','users','settings'],
@@ -2894,6 +2896,7 @@ function renderCategories(){
 }
 
 function renderReports(){
+  applyProfitVisibility();
   const sales = db.sales||[];
   const today = new Date();
   const todayStr = today.toISOString().slice(0,10);
