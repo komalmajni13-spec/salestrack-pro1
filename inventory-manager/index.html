@@ -147,6 +147,7 @@ h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 .stat-label{font-size:10px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:2px;}
 .stat-value{font-size:17px;font-weight:700;font-family:'Poppins',sans-serif;font-variant-numeric:tabular-nums;line-height:1.15;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .stat-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+.stat-trend{font-size:11px;margin-top:3px;}
 .stat-card.green{border-top-color:var(--success);}
 .stat-card.green .stat-value{color:var(--success);}
 .stat-card.green .stat-icon{background:linear-gradient(135deg,#4ade80,#16a34a);box-shadow:0 4px 10px rgba(22,163,74,0.3);}
@@ -323,15 +324,15 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
           <div class="stat-grid">
             <div class="stat-card blue">
               <div class="stat-icon">📆</div>
-              <div class="stat-body"><div class="stat-label">Today's Sales</div><div class="stat-value" id="stat-sales-daily">₹0</div></div>
+              <div class="stat-body"><div class="stat-label">Today's Sales</div><div class="stat-value" id="stat-sales-daily">₹0</div><div class="stat-trend" id="trend-sales-daily"></div></div>
             </div>
             <div class="stat-card blue">
               <div class="stat-icon">🗓️</div>
-              <div class="stat-body"><div class="stat-label">This Month's Sales</div><div class="stat-value" id="stat-sales-monthly">₹0</div></div>
+              <div class="stat-body"><div class="stat-label">This Month's Sales</div><div class="stat-value" id="stat-sales-monthly">₹0</div><div class="stat-trend" id="trend-sales-monthly"></div></div>
             </div>
             <div class="stat-card blue">
               <div class="stat-icon">📊</div>
-              <div class="stat-body"><div class="stat-label">This Year's Sales</div><div class="stat-value" id="stat-sales-yearly">₹0</div></div>
+              <div class="stat-body"><div class="stat-label">This Year's Sales</div><div class="stat-value" id="stat-sales-yearly">₹0</div><div class="stat-trend" id="trend-sales-yearly"></div></div>
             </div>
           </div>
 
@@ -1488,6 +1489,15 @@ function renderOrdersProfit(){
   document.getElementById('stat-order-profit-pct').textContent = profitPct.toFixed(1) + '%';
 }
 
+function renderTrend(elId, current, previous){
+  const el = document.getElementById(elId);
+  if(!el) return;
+  if(!previous){ el.textContent = ''; return; }
+  const pct = ((current - previous) / previous) * 100;
+  if(Math.abs(pct) < 0.1){ el.innerHTML = '<span style="color:var(--text3);">— same as before</span>'; return; }
+  const up = pct > 0;
+  el.innerHTML = `<span style="color:${up?'var(--success)':'var(--danger)'};font-weight:600;">${up?'↑':'↓'} ${Math.abs(pct).toFixed(1)}%</span>`;
+}
 function renderPeriodSales(){
   let orders = (db.quotations||[]).filter(q=>q.converted && q.date);
   if(!isAdmin()) orders = orders.filter(q=>q.employee === (currentUser && currentUser.name));
@@ -1495,16 +1505,27 @@ function renderPeriodSales(){
   const todayStr = now.toISOString().slice(0,10);
   const monthStr = now.toISOString().slice(0,7);
   const yearStr = String(now.getFullYear());
-  let daily = 0, monthly = 0, yearly = 0;
+  const yesterday = new Date(now); yesterday.setDate(yesterday.getDate()-1);
+  const yesterdayStr = yesterday.toISOString().slice(0,10);
+  const lastMonthDate = new Date(now.getFullYear(), now.getMonth()-1, 1);
+  const lastMonthStr = lastMonthDate.toISOString().slice(0,7);
+  const lastYearStr = String(now.getFullYear()-1);
+  let daily = 0, monthly = 0, yearly = 0, prevDaily = 0, prevMonthly = 0, prevYearly = 0;
   orders.forEach(q=>{
     const total = Number(q.total)||0;
     if(q.date === todayStr) daily += total;
     if(q.date.slice(0,7) === monthStr) monthly += total;
     if(q.date.slice(0,4) === yearStr) yearly += total;
+    if(q.date === yesterdayStr) prevDaily += total;
+    if(q.date.slice(0,7) === lastMonthStr) prevMonthly += total;
+    if(q.date.slice(0,4) === lastYearStr) prevYearly += total;
   });
   document.getElementById('stat-sales-daily').textContent = '₹' + daily.toLocaleString('en-IN',{maximumFractionDigits:2});
   document.getElementById('stat-sales-monthly').textContent = '₹' + monthly.toLocaleString('en-IN',{maximumFractionDigits:2});
   document.getElementById('stat-sales-yearly').textContent = '₹' + yearly.toLocaleString('en-IN',{maximumFractionDigits:2});
+  renderTrend('trend-sales-daily', daily, prevDaily);
+  renderTrend('trend-sales-monthly', monthly, prevMonthly);
+  renderTrend('trend-sales-yearly', yearly, prevYearly);
 }
 function renderQuoteSummaryStats(){
   let list = db.quotations||[];
