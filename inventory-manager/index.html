@@ -2484,11 +2484,18 @@ function downloadNotePDF(id){
   const company = db.company || {};
   const accent = nt.type==='credit' ? '#0f766e' : '#c0392b';
   const title = nt.type==='credit' ? 'CREDIT NOTE' : 'DEBIT NOTE';
+  const headerHtml = company.headerImage
+    ? `<img src="${company.headerImage}" style="max-width:100%;max-height:120px;">`
+    : `<div style="font-size:20px;font-weight:bold;color:${accent};">${esc(company.name||'Your Company Name')}</div>
+       <div style="font-size:11px;color:#475569;">
+         ${company.address?esc(company.address)+'<br>':''}
+         ${company.contact?'Contact: '+esc(company.contact)+'<br>':''}
+         ${company.gstin?'GSTIN: '+esc(company.gstin)+' &nbsp; ':''}${company.pan?'PAN Number: '+esc(company.pan):''}
+       </div>`;
   const html = `<div id="__note_pdf_root" style="width:190mm;margin:0 auto;font-family:Arial,sans-serif;color:#0f172a;padding:14mm;background:#fff;">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid ${accent};padding-bottom:10px;margin-bottom:16px;">
-      <div><div style="font-size:20px;font-weight:bold;color:${accent};">${esc(company.name||'Your Company Name')}</div>
-      <div style="font-size:11px;color:#475569;">${esc(company.address||'')}</div></div>
-      <div style="font-size:16px;font-weight:bold;border:2px solid ${accent};color:${accent};padding:6px 14px;border-radius:6px;">${title}</div>
+      <div>${headerHtml}</div>
+      <div style="font-size:16px;font-weight:bold;border:2px solid ${accent};color:${accent};padding:6px 14px;border-radius:6px;white-space:nowrap;">${title}</div>
     </div>
     <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:16px;">
       <div><b>Note No.:</b> ${esc(nt.number)}</div>
@@ -2503,7 +2510,7 @@ function downloadNotePDF(id){
       <tr><td style="border:1px solid #cbd5e1;padding:8px 12px;">${esc(nt.reason||'-')}</td><td style="border:1px solid #cbd5e1;padding:8px 12px;font-weight:bold;">₹${Number(nt.amount).toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>
     </table>
     <div style="margin-top:60px;display:flex;justify-content:flex-end;">
-      <div style="text-align:center;border-top:1px solid #0f172a;padding-top:4px;width:200px;font-size:12px;">Authorised Signatory</div>
+      <div style="text-align:center;border-top:1px solid #0f172a;padding-top:4px;width:200px;font-size:12px;">Authorised Signatory for<br>${esc(company.name||'Your Company Name')}</div>
     </div>
   </div>`;
   const wrap = document.createElement('div');
