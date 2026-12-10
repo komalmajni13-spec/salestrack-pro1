@@ -714,6 +714,39 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
               <tbody id="orders-list-body"></tbody>
             </table></div>
           </div>
+
+          <div class="card" id="notes-card" style="display:none;">
+            <div class="card-head"><h3>📝 Credit / Debit Notes</h3></div>
+            <p class="help-text" style="margin-bottom:10px;">Order ke baad koi amount adjustment karna ho (return, price correction, extra charge) to yahan se note banao.</p>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Order</label>
+                <select class="form-control" id="note-order-select"></select>
+              </div>
+              <div class="form-group">
+                <label>Type</label>
+                <select class="form-control" id="note-type-select">
+                  <option value="credit">Credit Note (customer ko wapas/adjust)</option>
+                  <option value="debit">Debit Note (extra charge)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Amount (₹)</label>
+                <input type="number" min="0" step="0.01" class="form-control" id="note-amount">
+              </div>
+              <div class="form-group">
+                <label>Reason</label>
+                <input type="text" class="form-control" id="note-reason" placeholder="e.g. Damaged item return">
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="note-add-btn">+ Create Note</button>
+            <div class="table-wrap" style="margin-top:14px;"><table>
+              <thead><tr><th>Note No.</th><th>Type</th><th>Date</th><th>Order No.</th><th>Customer</th><th>Amount (₹)</th><th>Reason</th><th>Actions</th></tr></thead>
+              <tbody id="notes-body"></tbody>
+            </table></div>
+          </div>
         </section>
 
         <!-- CUSTOMERS -->
@@ -2383,6 +2416,7 @@ function renderOrdersList(){
       <td>${admin ? `₹${profit.profitAmt.toLocaleString('en-IN',{maximumFractionDigits:2})} (${profit.profitPct.toFixed(1)}%)` : '—'}</td>
     </tr>`;
   }).join('') : '<tr><td colspan="9" class="empty-row">No orders yet</td></tr>';
+  renderNotes();
 }
 function updateOrderField(id, field, value){
   const q = db.quotations.find(x=>x.id===id);
@@ -2390,6 +2424,99 @@ function updateOrderField(id, field, value){
   q[field] = value;
   saveDB(db);
   renderOrdersList();
+}
+function nextNoteNumber(type){
+  const prefix = type==='credit' ? 'CN-' : 'DN-';
+  const n = (db.notes||[]).filter(nt=>nt.type===type).length + 1;
+  return prefix + String(n).padStart(5,'0');
+}
+function renderNotes(){
+  const card = document.getElementById('notes-card');
+  if(!card) return;
+  const admin = isAdmin();
+  card.style.display = admin ? 'block' : 'none';
+  if(!admin) return;
+  const sel = document.getElementById('note-order-select');
+  const orders = (db.quotations||[]).filter(q=>q.converted).slice().reverse();
+  sel.innerHTML = orders.map(q=>`<option value="${q.id}">${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))} — ${esc(q.customer)}</option>`).join('') || '<option value="">No orders yet</option>';
+  const body = document.getElementById('notes-body');
+  const notes = [...(db.notes||[])].reverse();
+  body.innerHTML = notes.length ? notes.map(nt=>{
+    const q = db.quotations.find(x=>x.id===nt.orderId);
+    return `<tr><td>${esc(nt.number)}</td><td>${nt.type==='credit'?'Credit Note':'Debit Note'}</td><td>${esc(nt.date)}</td><td>${esc(q ? (q.number||('QT-'+String(q.id).padStart(5,'0'))) : '-')}</td><td>${esc(nt.customer)}</td><td>₹${Number(nt.amount).toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>${esc(nt.reason||'-')}</td>
+      <td class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick="downloadNotePDF(${nt.id})">⬇ PDF</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteNote(${nt.id})">Delete</button>
+      </td></tr>`;
+  }).join('') : '<tr><td colspan="8" class="empty-row">Koi note nahi bana abhi tak</td></tr>';
+}
+document.getElementById('note-add-btn').addEventListener('click', ()=>{
+  if(!isAdmin()){ toast('Sirf Administrator hi note bana sakta hai'); return; }
+  const orderId = Number(document.getElementById('note-order-select').value);
+  const type = document.getElementById('note-type-select').value;
+  const amount = Number(document.getElementById('note-amount').value);
+  const reason = document.getElementById('note-reason').value.trim();
+  const q = db.quotations.find(x=>x.id===orderId);
+  if(!q){ toast('Pehle ek order select karo'); return; }
+  if(!(amount>0)){ toast('Valid amount daalo'); return; }
+  db.notes = db.notes || [];
+  const newId = db.notes.length ? Math.max(...db.notes.map(n=>n.id))+1 : 1;
+  db.notes.push({id:newId, type, orderId, number: nextNoteNumber(type), date: new Date().toISOString().slice(0,10), amount, reason, customer: q.customer});
+  saveDB(db);
+  document.getElementById('note-amount').value = '';
+  document.getElementById('note-reason').value = '';
+  renderNotes();
+  toast('Note created');
+});
+function deleteNote(id){
+  if(!isAdmin()){ toast('Sirf Administrator hi note delete kar sakta hai'); return; }
+  if(!confirm('Delete this note?')) return;
+  db.notes = (db.notes||[]).filter(n=>n.id!==id);
+  saveDB(db);
+  renderNotes();
+  toast('Note deleted');
+}
+function downloadNotePDF(id){
+  const nt = (db.notes||[]).find(n=>n.id===id);
+  if(!nt) return;
+  if(typeof html2pdf === 'undefined'){ toast('PDF library load ho rahi hai, thodi der me try karo'); return; }
+  const q = db.quotations.find(x=>x.id===nt.orderId);
+  const company = db.company || {};
+  const accent = nt.type==='credit' ? '#0f766e' : '#c0392b';
+  const title = nt.type==='credit' ? 'CREDIT NOTE' : 'DEBIT NOTE';
+  const html = `<div style="width:190mm;margin:0 auto;font-family:Arial,sans-serif;color:#0f172a;padding:14mm;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid ${accent};padding-bottom:10px;margin-bottom:16px;">
+      <div><div style="font-size:20px;font-weight:bold;color:${accent};">${esc(company.name||'Your Company Name')}</div>
+      <div style="font-size:11px;color:#475569;">${esc(company.address||'')}</div></div>
+      <div style="font-size:16px;font-weight:bold;border:2px solid ${accent};color:${accent};padding:6px 14px;border-radius:6px;">${title}</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:16px;">
+      <div><b>Note No.:</b> ${esc(nt.number)}</div>
+      <div><b>Date:</b> ${esc(nt.date)}</div>
+      <div><b>Against Order:</b> ${esc(q ? (q.number||('QT-'+String(q.id).padStart(5,'0'))) : '-')}</div>
+    </div>
+    <div style="border:1px solid #cbd5e1;padding:10px 14px;margin-bottom:16px;font-size:13px;">
+      <b>Customer:</b> ${esc(nt.customer)}
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:20px;">
+      <tr style="background:#f1f5f9;"><td style="border:1px solid #cbd5e1;padding:8px 12px;"><b>Reason</b></td><td style="border:1px solid #cbd5e1;padding:8px 12px;"><b>Amount (₹)</b></td></tr>
+      <tr><td style="border:1px solid #cbd5e1;padding:8px 12px;">${esc(nt.reason||'-')}</td><td style="border:1px solid #cbd5e1;padding:8px 12px;font-weight:bold;">₹${Number(nt.amount).toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>
+    </table>
+    <div style="margin-top:60px;display:flex;justify-content:flex-end;">
+      <div style="text-align:center;border-top:1px solid #0f172a;padding-top:4px;width:200px;font-size:12px;">Authorised Signatory</div>
+    </div>
+  </div>`;
+  const wrap = document.createElement('div');
+  wrap.style.position = 'fixed'; wrap.style.left='-99999px'; wrap.style.top='0';
+  wrap.innerHTML = html;
+  document.body.appendChild(wrap);
+  html2pdf().set({
+    margin: 0,
+    filename: nt.number + '.pdf',
+    image: { type:'jpeg', quality:0.98 },
+    html2canvas: { scale:2, useCORS:true },
+    jsPDF: { unit:'mm', format:'a4', orientation:'portrait' }
+  }).from(wrap).save().then(()=> document.body.removeChild(wrap));
 }
 function convertToOrder(id){
   const q = db.quotations.find(x=>x.id===id);
