@@ -508,6 +508,23 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
             <div id="daily-orders-report"></div>
           </div>
 
+          <div class="card">
+            <div class="card-head">
+              <h3>📦 Product-wise Sales Report</h3>
+              <div class="toolbar">
+                <select class="form-control" id="product-sales-sort" style="width:220px;">
+                  <option value="qty-desc">Best Selling First</option>
+                  <option value="qty-asc">Slow Moving First</option>
+                </select>
+              </div>
+            </div>
+            <div class="help-text" style="margin:-4px 0 10px;">Sirf order me convert ho chuki quotations se calculate hota hai.</div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Product</th><th>Category</th><th>Qty Sold</th><th>Revenue (₹)</th><th>Status</th></tr></thead>
+              <tbody id="product-sales-body"></tbody>
+            </table></div>
+          </div>
+
           <div style="display:none;">
             <div id="report-today"></div><div id="report-month"></div><div id="report-year"></div>
             <table><tbody id="daily-sales-body"></tbody></table>
@@ -2918,7 +2935,36 @@ function renderReports(){
   if(!document.getElementById('sale-date').value) document.getElementById('sale-date').value = todayStr;
 
   renderDailyOrdersReport();
+  renderProductSalesReport();
 }
+
+function renderProductSalesReport(){
+  const body = document.getElementById('product-sales-body');
+  if(!body) return;
+  const sortSel = document.getElementById('product-sales-sort');
+  const sortMode = sortSel ? sortSel.value : 'qty-desc';
+  const salesMap = {};
+  (db.quotations||[]).filter(q=>q.converted).forEach(q=>{
+    (q.items||[]).forEach(it=>{
+      if(!it.productId) return;
+      const key = it.productId;
+      if(!salesMap[key]) salesMap[key] = {qty:0, revenue:0};
+      salesMap[key].qty += Number(it.qtyBase!=null ? it.qtyBase : it.qty) || 0;
+      salesMap[key].revenue += Number(it.total) || 0;
+    });
+  });
+  let rows = (db.products||[]).map(p=>{
+    const s = salesMap[p.id] || {qty:0, revenue:0};
+    return {name:p.name, category:p.category, qty:s.qty, revenue:s.revenue};
+  });
+  rows.sort((a,b)=> sortMode==='qty-asc' ? a.qty-b.qty : b.qty-a.qty);
+  const maxQty = rows.length ? Math.max(...rows.map(r=>r.qty)) : 0;
+  body.innerHTML = rows.length ? rows.map(r=>{
+    const status = r.qty<=0 ? '<span class="badge out">No Sales</span>' : (maxQty>0 && r.qty <= maxQty*0.2 ? '<span class="badge low">Slow Moving</span>' : '<span class="badge ok">Selling Well</span>');
+    return `<tr><td>${esc(r.name)}</td><td>${esc(r.category||'-')}</td><td>${r.qty}</td><td>₹${r.revenue.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>${status}</td></tr>`;
+  }).join('') : '<tr><td colspan="5" class="empty-row">No products yet</td></tr>';
+}
+document.addEventListener('change', e=>{ if(e.target && e.target.id==='product-sales-sort') renderProductSalesReport(); });
 
 let reportPeriod = 'daily';
 function periodKeyForDate(dateStr, period){
