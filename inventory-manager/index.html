@@ -82,6 +82,8 @@ h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 .login-field-icon input{padding-left:38px !important;}
 #login-screen .btn-full{margin-top:6px;box-shadow:0 8px 20px rgba(232,115,42,0.35);transition:transform 0.15s, box-shadow 0.15s;}
 #login-screen .btn-full:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(232,115,42,0.45);}
+.login-spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,0.5);border-top-color:#fff;border-radius:50%;animation:loginSpin 0.7s linear infinite;vertical-align:-2px;margin-right:4px;}
+@keyframes loginSpin{to{transform:rotate(360deg);}}
 
 .form-group{margin-bottom:14px;}
 .form-group label{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.5px;}
@@ -225,7 +227,8 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
     </div>
     <div class="login-form-panel">
       <h2 class="login-pop" style="font-size:20px;margin-bottom:4px;">Welcome back</h2>
-      <p class="login-pop" style="color:var(--text2,#64748b);font-size:13px;margin-bottom:22px;">Admin Dashboard Login</p>
+      <p class="login-pop" style="color:var(--text2,#64748b);font-size:13px;margin-bottom:6px;">Admin Dashboard Login</p>
+      <p class="login-pop" id="login-tagline" style="color:#e8732a;font-size:11px;font-weight:600;margin-bottom:22px;min-height:14px;"></p>
       <form id="login-form">
         <div class="form-group login-field-icon login-pop">
           <label>Username</label>
@@ -1197,6 +1200,18 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
     });
     screen.addEventListener('mouseleave', ()=>{ card.style.transform = 'perspective(900px) rotateY(0) rotateX(0)'; });
   }
+  const taglineEl = document.getElementById('login-tagline');
+  if(taglineEl){
+    const taglines = ['Managing your inventory, simplified.', 'Stock, sales & profit — all in one place.', 'Quotations to orders, in a few clicks.'];
+    let ti = 0;
+    const showTagline = ()=>{
+      taglineEl.style.opacity = '0';
+      setTimeout(()=>{ taglineEl.textContent = taglines[ti % taglines.length]; taglineEl.style.opacity = '1'; ti++; }, 300);
+    };
+    taglineEl.style.transition = 'opacity 0.3s';
+    showTagline();
+    setInterval(showTagline, 3500);
+  }
 })();
 const DB_KEY = 'inv_mgr_data_v1';
 const DEFAULT_HEADER_IMAGE = 'assets/header-logo.jpg';
@@ -1414,7 +1429,7 @@ document.getElementById('login-form').addEventListener('submit', async e=>{
   const p = document.getElementById('login-pass').value;
   const loginBtn = e.target.querySelector('button[type="submit"]');
   const origBtnText = loginBtn ? loginBtn.textContent : '';
-  if(loginBtn){ loginBtn.disabled = true; loginBtn.textContent = 'Logging in...'; }
+  if(loginBtn){ loginBtn.disabled = true; loginBtn.innerHTML = '<span class="login-spinner"></span> Logging in...'; }
   document.getElementById('login-error').textContent = '';
   try{ await Promise.race([pullFromCloud(), new Promise(r=>setTimeout(r,2500))]); }catch(err){}
   if(loginBtn){ loginBtn.disabled = false; loginBtn.textContent = origBtnText; }
