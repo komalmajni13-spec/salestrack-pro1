@@ -1564,12 +1564,19 @@ function renderCustomers(){
   const admin = isAdmin();
   let quotes = db.quotations||[];
   if(!admin) quotes = quotes.filter(q=> q.employee === (currentUser && currentUser.name));
+  const allTotals = (db.customers||[]).map(c=>{
+    const orders = quotes.filter(q=> q.customer===c.name && q.converted);
+    return orders.reduce((s,q)=> s + Number(q.total||0), 0);
+  }).filter(t=>t>0).sort((a,b)=>b-a);
+  const vipCount = Math.max(1, Math.ceil(allTotals.length * 0.2));
+  const vipThreshold = allTotals.length ? allTotals[Math.min(vipCount, allTotals.length)-1] : Infinity;
   const customers = (db.customers||[]).filter(c=> c.name.toLowerCase().includes(search));
   body.innerHTML = customers.length ? customers.map(c=>{
     const related = quotes.filter(q=> q.customer===c.name);
     const orders = related.filter(q=>q.converted);
     const totalAmt = orders.reduce((s,q)=> s + Number(q.total||0), 0);
-    return `<tr><td>${esc(c.name)}</td><td>${esc(c.phone||'-')}</td><td>${esc(c.gstin||'-')}</td><td>${esc(c.address||'-')}</td><td>${related.length}</td><td>${orders.length}</td><td>₹${totalAmt.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td><button type="button" class="btn btn-outline btn-sm" onclick="openCustomerRates('${esc(c.name).replace(/'/g,"\\'")}')">💰 Special Rates</button> <button type="button" class="btn btn-outline btn-sm" onclick="openCustomerRateHistory('${esc(c.name).replace(/'/g,"\\'")}')">📜 Rate History</button></td></tr>`;
+    const isVip = totalAmt > 0 && totalAmt >= vipThreshold;
+    return `<tr><td>${esc(c.name)}${isVip ? ' <span class="badge low" style="background:#fef3c7;color:#b45309;" title="Top customer by order value">⭐ VIP</span>' : ''}</td><td>${esc(c.phone||'-')}</td><td>${esc(c.gstin||'-')}</td><td>${esc(c.address||'-')}</td><td>${related.length}</td><td>${orders.length}</td><td>₹${totalAmt.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td><button type="button" class="btn btn-outline btn-sm" onclick="openCustomerRates('${esc(c.name).replace(/'/g,"\\'")}')">💰 Special Rates</button> <button type="button" class="btn btn-outline btn-sm" onclick="openCustomerRateHistory('${esc(c.name).replace(/'/g,"\\'")}')">📜 Rate History</button></td></tr>`;
   }).join('') : '<tr><td colspan="8" class="empty-row">No customers yet</td></tr>';
 }
 document.getElementById('customer-search').addEventListener('input', renderCustomers);
