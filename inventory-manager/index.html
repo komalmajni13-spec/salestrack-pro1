@@ -2484,7 +2484,7 @@ function downloadNotePDF(id){
   const company = db.company || {};
   const accent = nt.type==='credit' ? '#0f766e' : '#c0392b';
   const title = nt.type==='credit' ? 'CREDIT NOTE' : 'DEBIT NOTE';
-  const companyName = company.name || company.bankAccName || 'Your Company Name';
+  const companyName = (company.name && company.name !== 'Your Company Name') ? company.name : (company.bankAccName || 'Your Company Name');
   const headerHtml = company.headerImage
     ? `<img src="${company.headerImage}" style="width:100%;max-height:160px;object-fit:contain;">`
     : `<div style="text-align:center;">
