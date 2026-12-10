@@ -39,7 +39,8 @@ h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 #login-screen::after{width:620px;height:560px;background:#e8732a;bottom:-220px;right:-160px;opacity:0.6;border-radius:48% 52% 55% 45%/55% 45% 55% 45%;animation-delay:-7s;}
 .login-particle{position:absolute;border-radius:50%;background:rgba(255,255,255,0.55);pointer-events:none;animation:loginFloat linear infinite;}
 @keyframes loginFloat{0%{transform:translateY(0) translateX(0);opacity:0;}10%{opacity:0.7;}90%{opacity:0.5;}100%{transform:translateY(-110vh) translateX(20px);opacity:0;}}
-.login-logo .logo-glow{position:relative;display:inline-block;filter:drop-shadow(0 0 14px rgba(255,255,255,0.65)) drop-shadow(0 4px 14px rgba(0,0,0,0.3));}
+.login-logo .logo-glow{position:relative;display:inline-block;filter:drop-shadow(0 0 14px rgba(255,255,255,0.65)) drop-shadow(0 4px 14px rgba(0,0,0,0.3));transition:transform 0.35s ease, filter 0.35s ease;cursor:pointer;}
+.login-logo .logo-glow:hover{transform:rotate(8deg) scale(1.08);filter:drop-shadow(0 0 26px rgba(255,255,255,0.9)) drop-shadow(0 4px 18px rgba(0,0,0,0.35));}
 .login-logo .logo-glow::after{content:'';position:absolute;inset:-16px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,0.3),transparent 70%);animation:loginPulseGlow 2.6s ease-in-out infinite;z-index:-1;}
 @keyframes loginPulseGlow{0%,100%{opacity:0.5;transform:scale(0.92);}50%{opacity:1;transform:scale(1.1);}}
 .login-field-icon input{transition:border-color 0.25s, box-shadow 0.25s;}
