@@ -826,6 +826,27 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
           </div>
         </div>
 
+        <div class="modal-overlay" id="payment-detail-modal">
+          <div class="modal" style="max-width:420px;">
+            <div class="modal-head">
+              <h3>💳 Payment Details</h3>
+              <button class="modal-close" id="payment-detail-close-btn">✕</button>
+            </div>
+            <div class="modal-body">
+              <p class="help-text" style="margin-bottom:10px;">Order Total: <b id="payment-detail-total">₹0</b></p>
+              <div class="form-group">
+                <label>Received Amount (₹)</label>
+                <input type="number" min="0" step="0.01" class="form-control" id="payment-detail-received">
+              </div>
+              <div class="form-group">
+                <label>Note (optional)</label>
+                <input type="text" class="form-control" id="payment-detail-note" placeholder="e.g. Balance after 30 days">
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="payment-detail-save-btn">Save</button>
+            </div>
+          </div>
+        </div>
+
         <!-- USERS -->
         <section class="page" id="page-users">
           <div class="card">
@@ -2449,11 +2470,22 @@ function renderOrdersList(){
     const profit = calcQuoteProfit(q);
     const payment = q.paymentStatus || 'pending';
     const dispatch = q.dispatchStatus || 'pending';
+    const received = Number(q.paymentReceived||0);
+    const pendingAmt = Math.max(Number(q.total||0) - received, 0);
+    const paymentDetail = (payment==='pending' && received>0)
+      ? `<div class="help-text" style="margin-top:3px;font-size:10px;">Received: ₹${received.toLocaleString('en-IN')} • Pending: ₹${pendingAmt.toLocaleString('en-IN')}${q.paymentNote ? ' • '+esc(q.paymentNote) : ''}</div>`
+      : (q.paymentNote ? `<div class="help-text" style="margin-top:3px;font-size:10px;">${esc(q.paymentNote)}</div>` : '');
     return `<tr><td>${esc(q.poNumber||'-')}</td><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.date)}</td><td>${esc(q.customer)}</td><td>${esc(q.employee)}</td><td>₹${Number(q.total).toLocaleString('en-IN')}</td>
-      <td><select class="form-control" style="font-size:12px;padding:4px 6px;" onchange="updateOrderField(${q.id},'paymentStatus',this.value)">
-        <option value="pending" ${payment==='pending'?'selected':''}>Payment Pending</option>
-        <option value="paid" ${payment==='paid'?'selected':''}>Paid</option>
-      </select></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <select class="form-control" style="font-size:12px;padding:4px 6px;" onchange="onPaymentStatusChange(${q.id},this.value)">
+            <option value="pending" ${payment==='pending'?'selected':''}>Payment Pending</option>
+            <option value="paid" ${payment==='paid'?'selected':''}>Paid</option>
+          </select>
+          <button type="button" class="btn btn-ghost btn-sm" style="padding:3px 7px;" title="Payment details daalo" onclick="openPaymentDetails(${q.id})">📝</button>
+        </div>
+        ${paymentDetail}
+      </td>
       <td><select class="form-control" style="font-size:12px;padding:4px 6px;" onchange="updateOrderField(${q.id},'dispatchStatus',this.value)">
         <option value="pending" ${dispatch==='pending'?'selected':''}>Dispatch Pending</option>
         <option value="dispatched" ${dispatch==='dispatched'?'selected':''}>Dispatched</option>
@@ -2463,6 +2495,36 @@ function renderOrdersList(){
   }).join('') : '<tr><td colspan="9" class="empty-row">No orders yet</td></tr>';
   renderNotes();
 }
+function onPaymentStatusChange(id, value){
+  updateOrderField(id, 'paymentStatus', value);
+  if(value==='pending') openPaymentDetails(id);
+}
+let currentPaymentDetailId = null;
+function openPaymentDetails(id){
+  const q = db.quotations.find(x=>x.id===id);
+  if(!q) return;
+  currentPaymentDetailId = id;
+  document.getElementById('payment-detail-total').textContent = '₹' + Number(q.total||0).toLocaleString('en-IN');
+  document.getElementById('payment-detail-received').value = q.paymentReceived || '';
+  document.getElementById('payment-detail-note').value = q.paymentNote || '';
+  document.getElementById('payment-detail-modal').classList.add('active');
+}
+document.getElementById('payment-detail-close-btn').addEventListener('click', ()=>{
+  document.getElementById('payment-detail-modal').classList.remove('active');
+});
+document.getElementById('payment-detail-save-btn').addEventListener('click', ()=>{
+  const q = db.quotations.find(x=>x.id===currentPaymentDetailId);
+  if(!q) return;
+  const received = Number(document.getElementById('payment-detail-received').value) || 0;
+  const note = document.getElementById('payment-detail-note').value.trim();
+  q.paymentReceived = received;
+  q.paymentNote = note;
+  q.paymentStatus = received >= Number(q.total||0) && Number(q.total||0)>0 ? 'paid' : 'pending';
+  saveDB(db);
+  document.getElementById('payment-detail-modal').classList.remove('active');
+  renderOrdersList();
+  toast('Payment details saved');
+});
 function updateOrderField(id, field, value){
   const q = db.quotations.find(x=>x.id===id);
   if(!q) return;
