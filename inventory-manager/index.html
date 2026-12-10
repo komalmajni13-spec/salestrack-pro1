@@ -47,8 +47,6 @@ h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 #login-screen .btn-full{position:relative;overflow:hidden;}
 #login-screen .btn-full::after{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(120deg,transparent,rgba(255,255,255,0.45),transparent);transform:skewX(-20deg);animation:loginShine 3s ease-in-out infinite;}
 @keyframes loginShine{0%{left:-60%;}50%{left:120%;}100%{left:120%;}}
-.login-page-shine{position:absolute;top:-20%;left:-30%;width:45%;height:160%;background:linear-gradient(120deg,transparent,rgba(255,255,255,0.12),transparent);transform:skewX(-20deg);animation:loginPageShine 6s ease-in-out infinite;pointer-events:none;z-index:2;}
-@keyframes loginPageShine{0%{left:-30%;}55%{left:130%;}100%{left:130%;}}
 .login-card{transition:transform 0.15s ease-out;transform-style:preserve-3d;will-change:transform;}
 .login-card.shake{animation:loginShake 0.45s ease-in-out;}
 @keyframes loginShake{0%,100%{transform:translateX(0);}20%{transform:translateX(-10px);}40%{transform:translateX(9px);}60%{transform:translateX(-6px);}80%{transform:translateX(4px);}}
@@ -219,7 +217,6 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
 <body>
 
 <div id="login-screen">
-  <div class="login-page-shine"></div>
   <div class="login-card">
     <div class="login-brand-panel">
       <div class="login-logo">
