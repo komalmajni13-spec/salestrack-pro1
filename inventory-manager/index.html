@@ -774,6 +774,22 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
           </div>
         </div>
 
+        <div class="modal-overlay" id="customer-rate-history-modal">
+          <div class="modal" style="max-width:650px;">
+            <div class="modal-head">
+              <h3>📜 Rate History — <span id="customer-rate-history-name"></span></h3>
+              <button class="modal-close" id="customer-rate-history-close-btn">✕</button>
+            </div>
+            <div class="modal-body">
+              <p class="help-text" style="margin-bottom:10px;">Is customer ko har quotation me products kis rate par diye gaye, date-wise (naya pehle).</p>
+              <div class="table-wrap"><table>
+                <thead><tr><th>Date</th><th>Product</th><th>Rate (₹)</th><th>Qty</th><th>Quotation No.</th></tr></thead>
+                <tbody id="customer-rate-history-body"></tbody>
+              </table></div>
+            </div>
+          </div>
+        </div>
+
         <!-- USERS -->
         <section class="page" id="page-users">
           <div class="card">
@@ -1482,7 +1498,7 @@ function renderCustomers(){
     const related = quotes.filter(q=> q.customer===c.name);
     const orders = related.filter(q=>q.converted);
     const totalAmt = orders.reduce((s,q)=> s + Number(q.total||0), 0);
-    return `<tr><td>${esc(c.name)}</td><td>${esc(c.phone||'-')}</td><td>${esc(c.gstin||'-')}</td><td>${esc(c.address||'-')}</td><td>${related.length}</td><td>${orders.length}</td><td>₹${totalAmt.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td><button type="button" class="btn btn-outline btn-sm" onclick="openCustomerRates('${esc(c.name).replace(/'/g,"\\'")}')">💰 Special Rates</button></td></tr>`;
+    return `<tr><td>${esc(c.name)}</td><td>${esc(c.phone||'-')}</td><td>${esc(c.gstin||'-')}</td><td>${esc(c.address||'-')}</td><td>${related.length}</td><td>${orders.length}</td><td>₹${totalAmt.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td><button type="button" class="btn btn-outline btn-sm" onclick="openCustomerRates('${esc(c.name).replace(/'/g,"\\'")}')">💰 Special Rates</button> <button type="button" class="btn btn-outline btn-sm" onclick="openCustomerRateHistory('${esc(c.name).replace(/'/g,"\\'")}')">📜 Rate History</button></td></tr>`;
   }).join('') : '<tr><td colspan="8" class="empty-row">No customers yet</td></tr>';
 }
 document.getElementById('customer-search').addEventListener('input', renderCustomers);
@@ -1520,6 +1536,29 @@ function openCustomerRates(name){
 }
 document.getElementById('customer-rates-close-btn').addEventListener('click', ()=>{
   document.getElementById('customer-rates-modal').classList.remove('active');
+});
+
+function openCustomerRateHistory(name){
+  document.getElementById('customer-rate-history-name').textContent = name;
+  const body = document.getElementById('customer-rate-history-body');
+  const admin = isAdmin();
+  let quotes = (db.quotations||[]).filter(q=> q.customer===name);
+  if(!admin) quotes = quotes.filter(q=> q.employee === (currentUser && currentUser.name));
+  const rows = [];
+  quotes.forEach(q=>{
+    (q.items||[]).forEach(it=>{
+      const p = db.products.find(x=>x.id===it.productId);
+      rows.push({date:q.date, name: p ? p.name : (it.name||'-'), rate: Number(it.price)||0, qty: it.qtyBase!=null?it.qtyBase:it.qty, number: q.number||('QT-'+String(q.id).padStart(5,'0'))});
+    });
+  });
+  rows.sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+  body.innerHTML = rows.length ? rows.map(r=>
+    `<tr><td>${esc(r.date)}</td><td>${esc(r.name)}</td><td>₹${r.rate.toLocaleString('en-IN',{maximumFractionDigits:2})}</td><td>${r.qty}</td><td>${esc(r.number)}</td></tr>`
+  ).join('') : '<tr><td colspan="5" class="empty-row">Is customer ke liye abhi tak koi quotation nahi bani</td></tr>';
+  document.getElementById('customer-rate-history-modal').classList.add('active');
+}
+document.getElementById('customer-rate-history-close-btn').addEventListener('click', ()=>{
+  document.getElementById('customer-rate-history-modal').classList.remove('active');
 });
 function renderCustomerRatesTable(){
   const customer = (db.customers||[]).find(c=>c.name===currentRatesCustomerName);
