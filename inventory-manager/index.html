@@ -2484,7 +2484,7 @@ function downloadNotePDF(id){
   const company = db.company || {};
   const accent = nt.type==='credit' ? '#0f766e' : '#c0392b';
   const title = nt.type==='credit' ? 'CREDIT NOTE' : 'DEBIT NOTE';
-  const html = `<div style="width:190mm;margin:0 auto;font-family:Arial,sans-serif;color:#0f172a;padding:14mm;">
+  const html = `<div id="__note_pdf_root" style="width:190mm;margin:0 auto;font-family:Arial,sans-serif;color:#0f172a;padding:14mm;background:#fff;">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid ${accent};padding-bottom:10px;margin-bottom:16px;">
       <div><div style="font-size:20px;font-weight:bold;color:${accent};">${esc(company.name||'Your Company Name')}</div>
       <div style="font-size:11px;color:#475569;">${esc(company.address||'')}</div></div>
@@ -2507,24 +2507,23 @@ function downloadNotePDF(id){
     </div>
   </div>`;
   const wrap = document.createElement('div');
-  wrap.style.position = 'fixed'; wrap.style.left='-99999px'; wrap.style.top='0'; wrap.style.background='#fff';
+  wrap.style.position = 'fixed'; wrap.style.left='-99999px'; wrap.style.top='0';
   wrap.innerHTML = html;
   document.body.appendChild(wrap);
-  setTimeout(()=>{
-    html2pdf().set({
-      margin: 0,
-      filename: nt.number + '.pdf',
-      image: { type:'jpeg', quality:0.98 },
-      html2canvas: { scale:2, useCORS:true },
-      jsPDF: { unit:'mm', format:'a4', orientation:'portrait' }
-    }).from(wrap).toPdf().get('pdf').then(pdf=>{
-      pdf.save(nt.number + '.pdf');
-      document.body.removeChild(wrap);
-    }).catch(()=>{
-      document.body.removeChild(wrap);
-      toast('PDF banane me dikkat aayi');
-    });
-  }, 50);
+  const target = wrap.querySelector('#__note_pdf_root');
+  html2pdf().set({
+    margin: 0,
+    filename: nt.number + '.pdf',
+    image: { type:'jpeg', quality:0.98 },
+    html2canvas: { scale:2, useCORS:true },
+    jsPDF: { unit:'mm', format:'a4', orientation:'portrait' }
+  }).from(target).toPdf().get('pdf').then(pdf=>{
+    pdf.save(nt.number + '.pdf');
+    document.body.removeChild(wrap);
+  }).catch(()=>{
+    document.body.removeChild(wrap);
+    toast('PDF banane me dikkat aayi');
+  });
 }
 function convertToOrder(id){
   const q = db.quotations.find(x=>x.id===id);
