@@ -64,8 +64,9 @@ h1,h2,h3,h4{font-family:'Poppins',sans-serif;}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .login-card{background:rgba(15,35,56,0.92);}}
 @keyframes loginCardIn{from{opacity:0;transform:translateY(16px) scale(0.98);}to{opacity:1;transform:translateY(0) scale(1);}}
 @keyframes loginPopIn{0%{opacity:0;transform:scale(0.4);}60%{opacity:1;transform:scale(1.08);}100%{opacity:1;transform:scale(1);}}
+@keyframes loginLogoZoom{0%{opacity:0;transform:scale(4);filter:blur(8px);}70%{opacity:1;}100%{opacity:1;transform:scale(1);filter:blur(0);}}
 .login-pop{opacity:0;animation:loginPopIn 0.55s cubic-bezier(.26,1.4,.4,1) forwards;}
-.login-logo img.login-pop{animation-delay:0.05s;}
+.login-logo img.login-pop{animation:loginLogoZoom 0.9s cubic-bezier(.17,.84,.44,1) 0.05s forwards;}
 .login-logo h1.login-pop{animation:loginPopIn 0.55s cubic-bezier(.26,1.4,.4,1) 0.18s forwards, loginTitleShift 5s linear 0.18s infinite;}
 .login-logo p.login-pop{animation-delay:0.28s;}
 .login-card form .form-group.login-pop:nth-of-type(1){animation-delay:0.38s;}
