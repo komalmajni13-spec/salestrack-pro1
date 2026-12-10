@@ -1473,6 +1473,7 @@ document.getElementById('login-form').addEventListener('submit', async e=>{
     document.getElementById('sidebar-avatar').textContent = match.name.charAt(0).toUpperCase();
     applyRolePermissions(match.role, match.pages);
     renderAll();
+    autoDownloadLrPhotos();
   } else {
     document.getElementById('login-error').textContent = 'Invalid username or password';
     const card = document.querySelector('.login-card');
@@ -2572,6 +2573,7 @@ function uploadLrPhoto(id, input){
     if(!q) return;
     q.lrPhoto = e.target.result;
     q.lrPhotoTime = Date.now();
+    q.lrPhotoDownloaded = false;
     saveDB(db);
     renderOrdersList();
     toast('LR photo uploaded — 24 ghante tak dikhegi');
@@ -2583,6 +2585,7 @@ function removeLrPhoto(id){
   if(!q) return;
   delete q.lrPhoto;
   delete q.lrPhotoTime;
+  delete q.lrPhotoDownloaded;
   saveDB(db);
   renderOrdersList();
 }
@@ -2591,6 +2594,27 @@ function viewLrPhoto(id){
   if(!q || !q.lrPhoto) return;
   const w = window.open('');
   if(w) w.document.write(`<img src="${q.lrPhoto}" style="max-width:100%;">`);
+}
+async function autoDownloadLrPhotos(){
+  await pullFromCloud();
+  const pending = (db.quotations||[]).filter(q=> q.lrPhoto && q.lrPhotoTime && !q.lrPhotoDownloaded && (Date.now()-q.lrPhotoTime) <= LR_PHOTO_TTL_MS);
+  if(!pending.length) return;
+  for(let i=0;i<pending.length;i++){
+    const q = pending[i];
+    setTimeout(()=>{
+      const ext = (q.lrPhoto.match(/^data:image\/(\w+);/)||[])[1] || 'png';
+      const dateStr = new Date(q.lrPhotoTime).toISOString().slice(0,10);
+      const a = document.createElement('a');
+      a.href = q.lrPhoto;
+      a.download = `LR_${q.number||q.id}_${dateStr}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      q.lrPhotoDownloaded = true;
+      saveDB(db);
+    }, i*800);
+  }
+  setTimeout(()=>{ toast(`${pending.length} LR photo${pending.length>1?'s':''} auto-download ho gayi`); }, pending.length*800);
 }
 function onPaymentStatusChange(id, value){
   updateOrderField(id, 'paymentStatus', value);
