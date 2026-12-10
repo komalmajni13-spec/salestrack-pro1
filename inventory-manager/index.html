@@ -725,7 +725,7 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
           <div class="card">
             <div class="card-head"><h3>🚚 All Orders (Converted Quotations)</h3></div>
             <div class="table-wrap"><table>
-              <thead><tr><th>PO No.</th><th>Quote No.</th><th>Date</th><th>Customer</th><th>Employee</th><th>Total</th><th>Payment</th><th>Dispatch</th><th>Profit</th></tr></thead>
+              <thead><tr><th>PO No.</th><th>Quote No.</th><th>Date</th><th>Customer</th><th>Employee</th><th>Total</th><th>Payment</th><th>Dispatch</th><th>LR Photo</th><th>Profit</th></tr></thead>
               <tbody id="orders-list-body"></tbody>
             </table></div>
           </div>
@@ -2535,10 +2535,62 @@ function renderOrdersList(){
         <option value="pending" ${dispatch==='pending'?'selected':''}>Dispatch Pending</option>
         <option value="dispatched" ${dispatch==='dispatched'?'selected':''}>Dispatched</option>
       </select></td>
+      <td>${renderLrPhotoCell(q)}</td>
       <td>${admin ? `₹${profit.profitAmt.toLocaleString('en-IN',{maximumFractionDigits:2})} (${profit.profitPct.toFixed(1)}%)` : '—'}</td>
     </tr>`;
-  }).join('') : '<tr><td colspan="9" class="empty-row">No orders yet</td></tr>';
+  }).join('') : '<tr><td colspan="10" class="empty-row">No orders yet</td></tr>';
   renderNotes();
+}
+const LR_PHOTO_TTL_MS = 24*60*60*1000;
+function renderLrPhotoCell(q){
+  if(q.lrPhoto && q.lrPhotoTime){
+    const age = Date.now() - q.lrPhotoTime;
+    if(age > LR_PHOTO_TTL_MS){
+      delete q.lrPhoto;
+      delete q.lrPhotoTime;
+      saveDB(db);
+    } else {
+      const hoursLeft = Math.max(0, Math.ceil((LR_PHOTO_TTL_MS - age)/3600000));
+      return `<div style="text-align:center;">
+        <img src="${q.lrPhoto}" style="width:48px;height:48px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid var(--border);" onclick="viewLrPhoto(${q.id})">
+        <div class="help-text" style="font-size:10px;margin-top:2px;">Expires in ${hoursLeft}h</div>
+        <button type="button" class="btn btn-ghost btn-sm" style="padding:2px 6px;font-size:11px;" onclick="removeLrPhoto(${q.id})">Remove</button>
+      </div>`;
+    }
+  }
+  return `<label class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:11px;cursor:pointer;">
+    📷 Upload
+    <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="uploadLrPhoto(${q.id},this)">
+  </label>`;
+}
+function uploadLrPhoto(id, input){
+  const file = input.files && input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const q = db.quotations.find(x=>x.id===id);
+    if(!q) return;
+    q.lrPhoto = e.target.result;
+    q.lrPhotoTime = Date.now();
+    saveDB(db);
+    renderOrdersList();
+    toast('LR photo uploaded — 24 ghante tak dikhegi');
+  };
+  reader.readAsDataURL(file);
+}
+function removeLrPhoto(id){
+  const q = db.quotations.find(x=>x.id===id);
+  if(!q) return;
+  delete q.lrPhoto;
+  delete q.lrPhotoTime;
+  saveDB(db);
+  renderOrdersList();
+}
+function viewLrPhoto(id){
+  const q = db.quotations.find(x=>x.id===id);
+  if(!q || !q.lrPhoto) return;
+  const w = window.open('');
+  if(w) w.document.write(`<img src="${q.lrPhoto}" style="max-width:100%;">`);
 }
 function onPaymentStatusChange(id, value){
   updateOrderField(id, 'paymentStatus', value);
