@@ -2962,9 +2962,9 @@ function buildDocParts(id, docType){
       .t-row.grand{font-size:17px;color:#1f3a5e;background:#f1f5f9;border-top:2px solid #1f3a5e;padding:16px 20px;}
       .t-row.grand span:first-child{color:#1f3a5e;font-weight:bold;}
       .words{margin-top:0;font-size:12px;text-align:right;padding:10px 20px 14px;white-space:nowrap;overflow:visible;}
-      .doc-footer{margin-top:10px;display:flex;justify-content:space-between;align-items:flex-end;font-size:12px;}
-      .signature-box{text-align:center;width:260px;border:1px solid #e2e8f0;padding:8px 12px;break-inside:avoid;page-break-inside:avoid;}
-      .signature-line{margin-top:10px;border-top:1px solid #1f3a5e;padding-top:4px;width:200px;margin-left:auto;margin-right:auto;text-align:center;}
+      .doc-footer{margin-top:6px;display:flex;justify-content:space-between;align-items:flex-end;font-size:11px;}
+      .signature-box{text-align:center;width:160px;border:1px solid #e2e8f0;padding:5px 8px;break-inside:avoid;page-break-inside:avoid;}
+      .signature-line{margin-top:4px;border-top:1px solid #1f3a5e;padding-top:3px;width:130px;margin-left:auto;margin-right:auto;text-align:center;font-size:9.5px;}
       .gst-chip{display:inline-block;font-size:11px;color:#334155;}
       .gst-chip-high,.gst-chip-mid,.gst-chip-low{background:none;}
       .page-footer-note{margin-top:6px;border-top:2px solid ${accent};padding-top:6px;font-size:11px;color:#94a3b8;text-align:center;}
@@ -3065,7 +3065,7 @@ function buildDocParts(id, docType){
         <div>This is a system-generated ${isProforma?'proforma invoice':'quotation'}.</div>
         <div class="sig-wrap">
           <div class="signature-box">
-            ${company.signatureImage ? `<img src="${company.signatureImage}" style="display:block;margin:0 auto;max-width:260px;max-height:150px;">` : ''}
+            ${company.signatureImage ? `<img src="${company.signatureImage}" style="display:block;margin:0 auto;max-width:130px;max-height:60px;">` : ''}
             <div class="signature-line">AUTHORISED SIGNATORY FOR<br>${esc(company.name||'Your Company Name')}</div>
           </div>
         </div>
