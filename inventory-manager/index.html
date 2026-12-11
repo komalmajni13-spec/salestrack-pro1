@@ -688,6 +688,10 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
                   <span>Transport Charges (₹)</span>
                   <input type="number" min="0" step="0.01" value="0" class="form-control" id="quote-transport" style="max-width:100px;">
                 </div>
+                <div class="trow" id="quote-transport-gst-row" style="display:none;">
+                  <span>Transport GST (18%)</span>
+                  <span id="quote-transport-gst-amt">₹0</span>
+                </div>
                 <div id="quote-transport-details-row" style="display:none;margin-top:8px;">
                   <div class="form-group">
                     <label>Transport Name</label>
@@ -1831,6 +1835,7 @@ function nextQuoteNumber(){
   const n = (db.quotations||[]).length + 1;
   return 'QT-' + String(n).padStart(5,'0');
 }
+const TRANSPORT_GST_RATE = 18;
 function renderQuoteDraft(){
   const body = document.getElementById('quote-draft-body');
   body.innerHTML = quoteDraftItems.length ? quoteDraftItems.map((it,idx)=>{
@@ -1844,8 +1849,11 @@ function renderQuoteDraft(){
   const subtotal = quoteDraftItems.reduce((s,it)=>s+it.total,0);
   const discount = Number(document.getElementById('quote-discount').value)||0;
   const transport = Number(document.getElementById('quote-transport').value)||0;
-  const grand = Math.round(subtotal * (1 - discount/100) + transport);
+  const transportGst = transport * (TRANSPORT_GST_RATE/100);
+  const grand = Math.round(subtotal * (1 - discount/100) + transport + transportGst);
   document.getElementById('quote-draft-subtotal').textContent = '₹' + subtotal.toLocaleString('en-IN',{maximumFractionDigits:2});
+  document.getElementById('quote-transport-gst-row').style.display = transport>0 ? 'flex' : 'none';
+  document.getElementById('quote-transport-gst-amt').textContent = '₹' + transportGst.toLocaleString('en-IN',{maximumFractionDigits:2});
   document.getElementById('quote-draft-grand').textContent = '₹' + grand.toLocaleString('en-IN',{maximumFractionDigits:2});
 }
 document.getElementById('quote-discount').addEventListener('input', renderQuoteDraft);
@@ -2226,7 +2234,8 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   if(!customer){ toast('Enter customer name'); return; }
   if(!quoteDraftItems.length){ toast('Add at least one item'); return; }
   const subtotal = quoteDraftItems.reduce((s,it)=>s+it.total,0);
-  const total = Math.round(subtotal * (1 - discount/100) + transport);
+  const transportGst = transport * (TRANSPORT_GST_RATE/100);
+  const total = Math.round(subtotal * (1 - discount/100) + transport + transportGst);
   const validUntil = new Date(date);
   validUntil.setDate(validUntil.getDate() + validityDays);
   if(editingQuoteId){
@@ -2234,7 +2243,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
     if(q){
       Object.assign(q, {
         date, reference, notes, validityDays, validUntil: validUntil.toISOString().slice(0,10),
-        customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportName, placeOfSupply, terms,
+        customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportGst, transportName, placeOfSupply, terms,
         items: quoteDraftItems, subtotal, total
       });
     }
@@ -2243,7 +2252,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
     db.quotations.push({
       id:newId, number: nextQuoteNumber(), date, reference, notes,
       validityDays, validUntil: validUntil.toISOString().slice(0,10),
-      customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportName, placeOfSupply, terms,
+      customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportGst, transportName, placeOfSupply, terms,
       employee: currentUser ? currentUser.name : 'Unknown',
       items: quoteDraftItems, subtotal, total, status:'pending', converted:false
     });
@@ -3040,6 +3049,7 @@ function buildDocParts(id, docType){
             <div class="t-row"><span>Total Amount before Tax (₹)</span><span>${taxableTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>
             ${q.discount ? `<div class="t-row"><span>Discount</span><span>${q.discount}%</span></div>` : ''}
             ${q.transport ? `<div class="t-row"><span>Transport Charges (₹)</span><span>${Number(q.transport).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>` : ''}
+            ${q.transport ? `<div class="t-row"><span>Transport GST (${TRANSPORT_GST_RATE}%) (₹)</span><span>${Number(q.transportGst||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>` : ''}
             ${isInterState
               ? `<div class="t-row"><span>Add IGST (₹)</span><span>${gstTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>`
               : `<div class="t-row"><span>Add CGST (₹)</span><span>${gstHalf.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div><div class="t-row"><span>Add SGST (₹)</span><span>${gstHalf.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>`}
