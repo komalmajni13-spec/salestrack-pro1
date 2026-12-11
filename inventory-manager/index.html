@@ -3136,7 +3136,8 @@ function createCaptureWrap(widthCss){
   wrap.style.background = '#fff';
   return wrap;
 }
-function autoFitDocumentHeight(target, availableHeightPx){
+function autoFitDocumentHeight(target, availableHeightRaw){
+  const availableHeightPx = availableHeightRaw - 12;
   const naturalHeight = target.scrollHeight;
   if(naturalHeight <= availableHeightPx) return;
   const minRatio = 0.55;
