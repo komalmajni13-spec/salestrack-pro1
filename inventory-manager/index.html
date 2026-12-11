@@ -2479,6 +2479,8 @@ function shareQuoteWhatsApp(id){
     const inlineHeaderEl = target.querySelector('.pdf-inline-header');
     if(inlineHeaderEl) inlineHeaderEl.style.display = 'none';
     const topMarginMM = headerSnap ? computeHeaderDims(headerSnap, 210).h + 4 : 48;
+    const availableHeightPx = (297 - topMarginMM - 10) * (96/25.4);
+    autoFitDocumentHeight(target, availableHeightPx);
     return waitForImagesToLoad(target).then(()=> html2pdf().set({
       margin: [topMarginMM, 10, 10, 10],
       filename: fileBase + '.pdf',
@@ -3109,6 +3111,32 @@ function waitForImagesToLoad(root){
     return loaded.then(()=> (typeof img.decode==='function') ? img.decode().catch(()=>{}) : Promise.resolve());
   }));
 }
+function autoFitDocumentHeight(target, availableHeightPx){
+  const naturalHeight = target.scrollHeight;
+  if(naturalHeight <= availableHeightPx) return;
+  const minRatio = 0.55;
+  const applyRatio = (ratio)=>{
+    target.querySelectorAll('*').forEach(el=>{
+      const base = el.__autofitBase || (el.__autofitBase = {
+        pt: parseFloat(getComputedStyle(el).paddingTop)||0,
+        pb: parseFloat(getComputedStyle(el).paddingBottom)||0,
+        mt: parseFloat(getComputedStyle(el).marginTop)||0,
+        mb: parseFloat(getComputedStyle(el).marginBottom)||0
+      });
+      if(base.pt) el.style.paddingTop = (base.pt*ratio)+'px';
+      if(base.pb) el.style.paddingBottom = (base.pb*ratio)+'px';
+      if(base.mt) el.style.marginTop = (base.mt*ratio)+'px';
+      if(base.mb) el.style.marginBottom = (base.mb*ratio)+'px';
+    });
+  };
+  let ratio = Math.max(minRatio, availableHeightPx/naturalHeight);
+  applyRatio(ratio);
+  const afterHeight = target.scrollHeight;
+  if(afterHeight > availableHeightPx && ratio > minRatio){
+    ratio = Math.max(minRatio, ratio * (availableHeightPx/afterHeight));
+    applyRatio(ratio);
+  }
+}
 const PDF_PX_WIDTH_210MM = Math.round(210 * 96/25.4);
 async function captureHeaderSnapshot(parts){
   const wrap = document.createElement('div');
@@ -3195,6 +3223,8 @@ function downloadDocumentPDF(id, docType){
     const inlineHeaderEl2 = target.querySelector('.pdf-inline-header');
     if(inlineHeaderEl2) inlineHeaderEl2.style.display = 'none';
     const topMarginMM = headerSnap ? computeHeaderDims(headerSnap, 210).h + 4 : 48;
+    const availableHeightPx = (297 - topMarginMM - 10) * (96/25.4);
+    autoFitDocumentHeight(target, availableHeightPx);
     return waitForImagesToLoad(target).then(()=> html2pdf().set({
       margin: [topMarginMM, 10, 10, 10],
       filename: fileBase + '.pdf',
