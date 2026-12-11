@@ -2472,7 +2472,8 @@ function shareQuoteWhatsApp(id){
     wrap.style.position = 'fixed';
     wrap.style.left = '-99999px';
     wrap.style.top = '0';
-    wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__wa_pdf_doc_root">${parts.bodyHtml}</div>`;
+    wrap.style.width = '210mm';
+    wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__wa_pdf_doc_root" style="width:210mm;">${parts.bodyHtml}</div>`;
     document.body.appendChild(wrap);
     const target = wrap.querySelector('#__wa_pdf_doc_root');
     const inlineHeaderEl = target.querySelector('.pdf-inline-header');
@@ -3187,7 +3188,8 @@ function downloadDocumentPDF(id, docType){
     wrap.style.position = 'fixed';
     wrap.style.left = '-99999px';
     wrap.style.top = '0';
-    wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__pdf_doc_root">${parts.bodyHtml}</div>`;
+    wrap.style.width = '210mm';
+    wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__pdf_doc_root" style="width:210mm;">${parts.bodyHtml}</div>`;
     document.body.appendChild(wrap);
     const target = wrap.querySelector('#__pdf_doc_root');
     const inlineHeaderEl2 = target.querySelector('.pdf-inline-header');
