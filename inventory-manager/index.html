@@ -2913,7 +2913,7 @@ function buildDocParts(id, docType){
       body{font-family:Arial,sans-serif;padding:0;color:#0f172a;width:210mm;margin:0 auto;background:#fff;}
       .letterhead-bar{height:4px;background:${accent};}
       .page-border{}
-      .doc-body-pad{padding:10px 24px 14px;position:relative;}
+      .doc-body-pad{padding:8px 20px 12px;position:relative;}
       .tag{display:inline-block;font-size:11px;letter-spacing:2px;color:${accent};font-weight:bold;border:1px solid ${accent};padding:4px 12px;margin-bottom:8px;}
       .status-stamp{position:absolute;top:22px;right:28px;border:2px solid;border-radius:6px;padding:4px 14px;font-size:13px;font-weight:800;letter-spacing:2px;transform:rotate(8deg);opacity:0.85;}
       .item-count{font-size:11px;color:#94a3b8;margin-top:4px;text-align:right;}
@@ -2935,42 +2935,42 @@ function buildDocParts(id, docType){
       .terms{margin-top:10px;font-size:12px;color:#475569;}
       .notes-box{margin-top:14px;font-size:12px;color:#475569;border:1px solid #e2e8f0;border-left:3px solid ${accent};padding:10px 12px;}
       .notes-box .label{font-weight:bold;display:block;margin-bottom:4px;color:${accent};letter-spacing:0.5px;}
-      .doc-header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1f3a5e;padding-bottom:6px;margin-top:0;}
-      .doc-header h2{font-size:24px;margin:0 0 6px;color:#1f3a5e;font-weight:800;font-family:Georgia,'Times New Roman',serif;letter-spacing:0.3px;}
-      .doc-header .company-meta{font-size:12px;color:#475569;line-height:1.6;}
-      .quote-bar{display:flex;justify-content:space-between;background:linear-gradient(120deg,#1f3a5e 0%,#2c4a6e 55%,${accent} 130%);color:#fff;padding:6px 16px;margin-top:6px;font-size:13px;}
-      .parties{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;gap:20px;}
-      .parties>div{padding:6px 10px;flex:1;border:1px solid #e2e8f0;}
-      .parties .label{font-weight:bold;color:${accent};margin-bottom:4px;display:block;letter-spacing:0.5px;}
-      .meta-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;padding:8px 12px;border:1px solid #cbd5e1;border-left:3px solid #1f3a5e;background:#f8fafc;font-size:12px;color:#1f3a5e;font-weight:600;white-space:nowrap;}
-      .meta-item{display:flex;align-items:baseline;gap:6px;}
+      .doc-header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1f3a5e;padding-bottom:5px;margin-top:0;}
+      .doc-header h2{font-size:21px;margin:0 0 4px;color:#1f3a5e;font-weight:800;font-family:Georgia,'Times New Roman',serif;letter-spacing:0.3px;}
+      .doc-header .company-meta{font-size:11px;color:#475569;line-height:1.45;}
+      .quote-bar{display:flex;justify-content:space-between;background:linear-gradient(120deg,#1f3a5e 0%,#2c4a6e 55%,${accent} 130%);color:#fff;padding:5px 14px;margin-top:5px;font-size:12px;}
+      .parties{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;gap:16px;}
+      .parties>div{padding:5px 9px;flex:1;border:1px solid #e2e8f0;}
+      .parties .label{font-weight:bold;color:${accent};margin-bottom:3px;display:block;letter-spacing:0.5px;}
+      .meta-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;padding:5px 10px;border:1px solid #cbd5e1;border-left:3px solid #1f3a5e;background:#f8fafc;font-size:11px;color:#1f3a5e;font-weight:600;white-space:nowrap;}
+      .meta-item{display:flex;align-items:baseline;gap:5px;}
       .meta-row .label{font-weight:bold;color:#1f3a5e;letter-spacing:0.5px;}
-      .ship-meta{display:flex;flex-direction:column;gap:6px;padding:8px 12px;border:1px solid #cbd5e1;border-left:3px solid #1f3a5e;background:#f8fafc;font-size:12px;color:#1f3a5e;max-width:100%;box-sizing:border-box;overflow:hidden;}
-      .meta-line{display:flex;flex-direction:column;gap:2px;max-width:100%;}
+      .ship-meta{display:flex;flex-direction:column;gap:4px;padding:5px 10px;border:1px solid #cbd5e1;border-left:3px solid #1f3a5e;background:#f8fafc;font-size:11px;color:#1f3a5e;max-width:100%;box-sizing:border-box;overflow:hidden;}
+      .meta-line{display:flex;flex-direction:column;gap:1px;max-width:100%;}
       .meta-line .label{font-weight:bold;color:#1f3a5e;letter-spacing:0.5px;white-space:nowrap;}
       .meta-line .val{font-weight:bold;color:#1e293b;white-space:normal;word-break:break-word;overflow-wrap:anywhere;}
-      .totals-wrap{display:flex;align-items:flex-start;width:100%;margin-top:8px;gap:14px;}
+      .totals-wrap{display:flex;align-items:flex-start;width:100%;margin-top:6px;gap:12px;}
       .totals-wrap > *{box-sizing:border-box;border:1px solid #94a3b8;}
       .right-col{flex:1;box-sizing:border-box;border:none;}
       .totals-box{border:1px solid #94a3b8;box-sizing:border-box;}
       .left-col{padding:0;border:none;}
-      .left-col > *{margin-bottom:8px;}
+      .left-col > *{margin-bottom:6px;}
       .left-col > *:last-child{margin-bottom:0;}
-      .bank-box{font-size:11px;line-height:1.35;border:1px solid #cbd5e1;padding:8px 10px;}
-      .bank-box .label{font-weight:bold;display:block;margin-bottom:4px;color:${accent};letter-spacing:0.5px;}
-      .totals-box{font-size:14px;flex:1;}
+      .bank-box{font-size:10px;line-height:1.25;border:1px solid #cbd5e1;padding:6px 8px;}
+      .bank-box .label{font-weight:bold;display:block;margin-bottom:3px;color:${accent};letter-spacing:0.5px;}
+      .totals-box{font-size:12px;flex:1;}
       .t-rows{display:flex;flex-direction:column;}
-      .t-row{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #cbd5e1;padding:8px 20px;color:#1e293b;font-weight:600;white-space:nowrap;}
+      .t-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #cbd5e1;padding:4px 12px;color:#1e293b;font-weight:600;white-space:nowrap;}
       .t-row:last-child{border-bottom:none;}
       .t-row span:first-child{text-align:left;color:#475569;}
       .t-row span:last-child{text-align:right;font-weight:bold;}
-      .t-row.grand{font-size:16px;color:#1f3a5e;background:#f1f5f9;border-top:2px solid #1f3a5e;padding:10px 20px;}
+      .t-row.grand{font-size:13.5px;color:#1f3a5e;background:#f1f5f9;border-top:2px solid #1f3a5e;padding:6px 12px;}
       .t-row.grand span:first-child{color:#1f3a5e;font-weight:bold;}
-      .words{margin-top:0;font-size:12px;text-align:right;padding:6px 20px 10px;white-space:nowrap;overflow:visible;}
-      .doc-footer{margin-top:6px;display:flex;justify-content:space-between;align-items:flex-end;font-size:11px;}
-      .sig-wrap{display:flex;justify-content:flex-end;margin-top:10px;}
-      .signature-box{text-align:center;width:160px;border:1px solid #e2e8f0;padding:5px 8px;break-inside:avoid;page-break-inside:avoid;}
-      .signature-line{margin-top:4px;border-top:1px solid #1f3a5e;padding-top:3px;width:130px;margin-left:auto;margin-right:auto;text-align:center;font-size:9.5px;}
+      .words{margin-top:0;font-size:10.5px;text-align:right;padding:4px 12px 7px;white-space:nowrap;overflow:visible;}
+      .doc-footer{margin-top:5px;display:flex;justify-content:space-between;align-items:flex-end;font-size:10px;}
+      .sig-wrap{display:flex;justify-content:flex-end;margin-top:7px;}
+      .signature-box{text-align:center;width:140px;border:1px solid #e2e8f0;padding:4px 6px;break-inside:avoid;page-break-inside:avoid;}
+      .signature-line{margin-top:3px;border-top:1px solid #1f3a5e;padding-top:2px;width:115px;margin-left:auto;margin-right:auto;text-align:center;font-size:8.5px;}
       .gst-chip{display:inline-block;font-size:11px;color:#334155;}
       .gst-chip-high,.gst-chip-mid,.gst-chip-low{background:none;}
       .page-footer-note{margin-top:6px;border-top:2px solid ${accent};padding-top:6px;font-size:11px;color:#94a3b8;text-align:center;}
@@ -3067,7 +3067,7 @@ function buildDocParts(id, docType){
           </div>
           <div class="sig-wrap">
             <div class="signature-box">
-              ${company.signatureImage ? `<img src="${company.signatureImage}" style="display:block;margin:0 auto;max-width:130px;max-height:60px;">` : ''}
+              ${company.signatureImage ? `<img src="${company.signatureImage}" style="display:block;margin:0 auto;max-width:110px;max-height:46px;">` : ''}
               <div class="signature-line">AUTHORISED SIGNATORY FOR<br>${esc(company.name||'Your Company Name')}</div>
             </div>
           </div>
