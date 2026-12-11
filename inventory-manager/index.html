@@ -3156,8 +3156,9 @@ function autoFitDocumentHeight(target, availableHeightPx){
   };
   let ratio = Math.max(minRatio, availableHeightPx/naturalHeight);
   applyRatio(ratio);
-  const afterHeight = target.scrollHeight;
-  if(afterHeight > availableHeightPx && ratio > minRatio){
+  for(let i=0;i<6;i++){
+    const afterHeight = target.scrollHeight;
+    if(afterHeight <= availableHeightPx || ratio <= minRatio) break;
     ratio = Math.max(minRatio, ratio * (availableHeightPx/afterHeight));
     applyRatio(ratio);
   }
