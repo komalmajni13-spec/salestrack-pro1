@@ -2950,6 +2950,8 @@ function buildDocParts(id, docType){
       .meta-line .val{font-weight:bold;color:#1e293b;white-space:normal;word-break:break-word;overflow-wrap:anywhere;}
       .totals-wrap{display:flex;align-items:flex-start;width:100%;margin-top:8px;gap:14px;}
       .totals-wrap > *{box-sizing:border-box;border:1px solid #94a3b8;}
+      .right-col{flex:1;box-sizing:border-box;border:none;}
+      .totals-box{border:1px solid #94a3b8;box-sizing:border-box;}
       .left-col{padding:0;border:none;}
       .left-col > *{margin-bottom:8px;}
       .left-col > *:last-child{margin-bottom:0;}
@@ -3048,24 +3050,26 @@ function buildDocParts(id, docType){
             ${q.placeOfSupply ? `<div class="meta-line"><span class="label">PLACE OF SUPPLY:</span><span class="val">${esc(q.placeOfSupply)}</span></div>` : ''}
           </div>` : ''}
         </div>
-        <div class="totals-box">
-          <div class="t-rows">
-            <div class="t-row"><span>Total Amount before Tax (₹)</span><span>${taxableTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>
-            ${q.discount ? `<div class="t-row"><span>Discount</span><span>${q.discount}%</span></div>` : ''}
-            ${q.transport ? `<div class="t-row"><span>Transport Charges (₹)</span><span>${Number(q.transport).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>` : ''}
-            ${q.transport ? `<div class="t-row"><span>Transport GST (${TRANSPORT_GST_RATE}%) (₹)</span><span>${Number(q.transportGst||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>` : ''}
-            ${isInterState
-              ? `<div class="t-row"><span>Add IGST (₹)</span><span>${gstTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>`
-              : `<div class="t-row"><span>Add CGST (₹)</span><span>${gstHalf.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div><div class="t-row"><span>Add SGST (₹)</span><span>${gstHalf.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>`}
-            <div class="t-row grand"><span>Grand Total (₹)</span><span>${grand.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>
+        <div class="right-col">
+          <div class="totals-box">
+            <div class="t-rows">
+              <div class="t-row"><span>Total Amount before Tax (₹)</span><span>${taxableTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>
+              ${q.discount ? `<div class="t-row"><span>Discount</span><span>${q.discount}%</span></div>` : ''}
+              ${q.transport ? `<div class="t-row"><span>Transport Charges (₹)</span><span>${Number(q.transport).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>` : ''}
+              ${q.transport ? `<div class="t-row"><span>Transport GST (${TRANSPORT_GST_RATE}%) (₹)</span><span>${Number(q.transportGst||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>` : ''}
+              ${isInterState
+                ? `<div class="t-row"><span>Add IGST (₹)</span><span>${gstTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>`
+                : `<div class="t-row"><span>Add CGST (₹)</span><span>${gstHalf.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div><div class="t-row"><span>Add SGST (₹)</span><span>${gstHalf.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>`}
+              <div class="t-row grand"><span>Grand Total (₹)</span><span>${grand.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>
+            </div>
+            <div class="words"><b>Total Amount (in words):</b> ${numberToWordsIN(grand)}</div>
           </div>
-          <div class="words"><b>Total Amount (in words):</b> ${numberToWordsIN(grand)}</div>
-        </div>
-      </div>
-      <div class="sig-wrap">
-        <div class="signature-box">
-          ${company.signatureImage ? `<img src="${company.signatureImage}" style="display:block;margin:0 auto;max-width:130px;max-height:60px;">` : ''}
-          <div class="signature-line">AUTHORISED SIGNATORY FOR<br>${esc(company.name||'Your Company Name')}</div>
+          <div class="sig-wrap">
+            <div class="signature-box">
+              ${company.signatureImage ? `<img src="${company.signatureImage}" style="display:block;margin:0 auto;max-width:130px;max-height:60px;">` : ''}
+              <div class="signature-line">AUTHORISED SIGNATORY FOR<br>${esc(company.name||'Your Company Name')}</div>
+            </div>
+          </div>
         </div>
       </div>
       <div class="terms"><b>Terms &amp; Conditions:</b> ${termsHtml}</div>
