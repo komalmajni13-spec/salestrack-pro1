@@ -2466,13 +2466,10 @@ function shareQuoteWhatsApp(id){
   const customerName = (q.customer||'').trim().replace(/[\\/:*?"<>|]/g,'');
   const fileBase = [parts.docNo || docNo, customerName].filter(Boolean).join(' - ');
   toast('PDF taiyar ho raha hai...');
-  let wrap;
+  let wrap, overlay;
   captureHeaderSnapshot(parts).then((headerSnap)=>{
-    wrap = document.createElement('div');
-    wrap.style.position = 'fixed';
-    wrap.style.left = '-99999px';
-    wrap.style.top = '0';
-    wrap.style.width = '210mm';
+    overlay = showCaptureOverlay();
+    wrap = createCaptureWrap('210mm');
     wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__wa_pdf_doc_root" style="width:210mm;">${parts.bodyHtml}</div>`;
     document.body.appendChild(wrap);
     const target = wrap.querySelector('#__wa_pdf_doc_root');
@@ -2485,7 +2482,7 @@ function shareQuoteWhatsApp(id){
       margin: [topMarginMM, 10, 10, 10],
       filename: fileBase + '.pdf',
       image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: -window.scrollY, windowWidth: target.scrollWidth, windowHeight: target.scrollHeight },
+      html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0 },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
       pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.totals-wrap', '.signature-box'] }
     }).from(target).toPdf().get('pdf')).then(pdf=> stampPdfHeaderFooter(pdf, parts, headerSnap).then(()=>pdf));
@@ -2493,6 +2490,7 @@ function shareQuoteWhatsApp(id){
     return pdf.output('blob');
   }).then(blob=>{
     document.body.removeChild(wrap);
+    if(overlay) document.body.removeChild(overlay);
     const file = new File([blob], fileBase + '.pdf', { type: 'application/pdf' });
     const downloadAndOpenWhatsapp = ()=>{
       const dlUrl = URL.createObjectURL(blob);
@@ -2520,6 +2518,7 @@ function shareQuoteWhatsApp(id){
     }
   }).catch(()=>{
     if(wrap) document.body.removeChild(wrap);
+    if(overlay) document.body.removeChild(overlay);
     toast('PDF banane me dikkat aayi');
   });
 }
@@ -2761,8 +2760,8 @@ function downloadNotePDF(id){
       <div style="text-align:center;border-top:1px solid #0f172a;padding-top:4px;width:200px;font-size:12px;">Authorised Signatory for<br>${esc(companyName)}</div>
     </div>
   </div>`;
-  const wrap = document.createElement('div');
-  wrap.style.position = 'fixed'; wrap.style.left='-99999px'; wrap.style.top='0';
+  const overlay = showCaptureOverlay();
+  const wrap = createCaptureWrap('auto');
   wrap.innerHTML = html;
   document.body.appendChild(wrap);
   const target = wrap.querySelector('#__note_pdf_root');
@@ -2770,13 +2769,15 @@ function downloadNotePDF(id){
     margin: 0,
     filename: nt.number + '.pdf',
     image: { type:'jpeg', quality:0.98 },
-    html2canvas: { scale:2, useCORS:true, scrollX: 0, scrollY: -window.scrollY, windowWidth: target.scrollWidth, windowHeight: target.scrollHeight },
+    html2canvas: { scale:2, useCORS:true, scrollX: 0, scrollY: 0 },
     jsPDF: { unit:'mm', format:'a4', orientation:'portrait' }
   }).from(target).toPdf().get('pdf').then(pdf=>{
     pdf.save(nt.number + '.pdf');
     document.body.removeChild(wrap);
+    document.body.removeChild(overlay);
   }).catch(()=>{
     document.body.removeChild(wrap);
+    document.body.removeChild(overlay);
     toast('PDF banane me dikkat aayi');
   });
 }
@@ -3116,6 +3117,25 @@ function waitForImagesToLoad(root){
     return loaded.then(()=> (typeof img.decode==='function') ? img.decode().catch(()=>{}) : Promise.resolve());
   }));
 }
+function showCaptureOverlay(){
+  const overlay = document.createElement('div');
+  overlay.style.position = 'fixed';
+  overlay.style.inset = '0';
+  overlay.style.background = '#fff';
+  overlay.style.zIndex = '2147483647';
+  document.body.appendChild(overlay);
+  return overlay;
+}
+function createCaptureWrap(widthCss){
+  const wrap = document.createElement('div');
+  wrap.style.position = 'fixed';
+  wrap.style.left = '0';
+  wrap.style.top = '0';
+  wrap.style.width = widthCss;
+  wrap.style.zIndex = '2147483646';
+  wrap.style.background = '#fff';
+  return wrap;
+}
 function autoFitDocumentHeight(target, availableHeightPx){
   const naturalHeight = target.scrollHeight;
   if(naturalHeight <= availableHeightPx) return;
@@ -3144,20 +3164,19 @@ function autoFitDocumentHeight(target, availableHeightPx){
 }
 const PDF_PX_WIDTH_210MM = Math.round(210 * 96/25.4);
 async function captureHeaderSnapshot(parts){
-  const wrap = document.createElement('div');
-  wrap.style.position = 'fixed';
-  wrap.style.left = '-99999px';
-  wrap.style.top = '0';
+  const overlay = showCaptureOverlay();
+  const wrap = createCaptureWrap(PDF_PX_WIDTH_210MM + 'px');
   wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__hdr_snap" style="width:${PDF_PX_WIDTH_210MM}px;background:#fff;"><div class="letterhead-bar"></div><div class="doc-body-pad" style="padding-bottom:0;">${parts.headerBlockHtml}</div></div>`;
   document.body.appendChild(wrap);
   const target = wrap.querySelector('#__hdr_snap');
   let result = null;
   try{
     await waitForImagesToLoad(target);
-    const canvas = await html2pdf().set({ html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: -window.scrollY, windowWidth: target.scrollWidth, windowHeight: target.scrollHeight } }).from(target).toCanvas().get('canvas');
+    const canvas = await html2pdf().set({ html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0 } }).from(target).toCanvas().get('canvas');
     result = { dataUrl: canvas.toDataURL('image/jpeg', 0.95), w: canvas.width, h: canvas.height };
   }catch(e){ result = null; }
   document.body.removeChild(wrap);
+  document.body.removeChild(overlay);
   return result;
 }
 const PDF_HEADER_MAX_PAGE_FRACTION = 0.26;
@@ -3216,12 +3235,10 @@ function downloadDocumentPDF(id, docType){
   const safeCustomerName = customerName.replace(/[\\/:*?"<>|]/g,'').trim();
   const fileBase = [parts.docNo || 'document', safeCustomerName].filter(Boolean).join(' - ');
   toast('PDF taiyar ho raha hai...');
+  let overlay2;
   captureHeaderSnapshot(parts).then((headerSnap)=>{
-    const wrap = document.createElement('div');
-    wrap.style.position = 'fixed';
-    wrap.style.left = '-99999px';
-    wrap.style.top = '0';
-    wrap.style.width = '210mm';
+    overlay2 = showCaptureOverlay();
+    const wrap = createCaptureWrap('210mm');
     wrap.innerHTML = `<style>${parts.styleCss}</style><div id="__pdf_doc_root" style="width:210mm;">${parts.bodyHtml}</div>`;
     document.body.appendChild(wrap);
     const target = wrap.querySelector('#__pdf_doc_root');
@@ -3234,14 +3251,16 @@ function downloadDocumentPDF(id, docType){
       margin: [topMarginMM, 10, 10, 10],
       filename: fileBase + '.pdf',
       image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: -window.scrollY, windowWidth: target.scrollWidth, windowHeight: target.scrollHeight },
+      html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0 },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
       pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.totals-wrap', '.signature-box'] }
     }).from(target).toPdf().get('pdf')).then(pdf=> stampPdfHeaderFooter(pdf, parts, headerSnap).then(()=>pdf)).then(pdf=>{
       pdf.save(fileBase + '.pdf');
       document.body.removeChild(wrap);
+      if(overlay2) document.body.removeChild(overlay2);
     }).catch(()=>{
       document.body.removeChild(wrap);
+      if(overlay2) document.body.removeChild(overlay2);
       throw new Error('pdf-failed');
     });
   }).catch(()=>{
