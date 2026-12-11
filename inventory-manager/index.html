@@ -2482,7 +2482,7 @@ function shareQuoteWhatsApp(id){
       margin: [topMarginMM, 10, 10, 10],
       filename: fileBase + '.pdf',
       image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 1.5, useCORS: true, scrollX: 0, scrollY: 0, windowWidth: target.scrollWidth, windowHeight: target.scrollHeight },
+      html2canvas: { scale: 1, useCORS: true, scrollX: 0, scrollY: 0, windowWidth: target.scrollWidth, windowHeight: target.scrollHeight },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
       pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.totals-wrap', '.signature-box'] }
     }).from(target).toPdf().get('pdf')).then(pdf=> stampPdfHeaderFooter(pdf, parts, headerSnap).then(()=>pdf));
@@ -2769,7 +2769,7 @@ function downloadNotePDF(id){
     margin: 0,
     filename: nt.number + '.pdf',
     image: { type:'jpeg', quality:0.98 },
-    html2canvas: { scale:1.5, useCORS:true, scrollX: 0, scrollY: 0, windowWidth: target.scrollWidth, windowHeight: target.scrollHeight },
+    html2canvas: { scale:1, useCORS:true, scrollX: 0, scrollY: 0, windowWidth: target.scrollWidth, windowHeight: target.scrollHeight },
     jsPDF: { unit:'mm', format:'a4', orientation:'portrait' }
   }).from(target).toPdf().get('pdf').then(pdf=>{
     pdf.save(nt.number + '.pdf');
@@ -3174,7 +3174,7 @@ async function captureHeaderSnapshot(parts){
   let result = null;
   try{
     await waitForImagesToLoad(target);
-    const canvas = await html2pdf().set({ html2canvas: { scale: 1.5, useCORS: true, scrollX: 0, scrollY: 0, windowWidth: target.scrollWidth, windowHeight: target.scrollHeight } }).from(target).toCanvas().get('canvas');
+    const canvas = await html2pdf().set({ html2canvas: { scale: 1, useCORS: true, scrollX: 0, scrollY: 0, windowWidth: target.scrollWidth, windowHeight: target.scrollHeight } }).from(target).toCanvas().get('canvas');
     result = { dataUrl: canvas.toDataURL('image/jpeg', 0.95), w: canvas.width, h: canvas.height };
   }catch(e){ result = null; }
   document.body.removeChild(wrap);
@@ -3253,7 +3253,7 @@ function downloadDocumentPDF(id, docType){
       margin: [topMarginMM, 10, 10, 10],
       filename: fileBase + '.pdf',
       image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 1.5, useCORS: true, scrollX: 0, scrollY: 0, windowWidth: target.scrollWidth, windowHeight: target.scrollHeight },
+      html2canvas: { scale: 1, useCORS: true, scrollX: 0, scrollY: 0, windowWidth: target.scrollWidth, windowHeight: target.scrollHeight },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
       pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.totals-wrap', '.signature-box'] }
     }).from(target).toPdf().get('pdf')).then(pdf=> stampPdfHeaderFooter(pdf, parts, headerSnap).then(()=>pdf)).then(pdf=>{
