@@ -10,11 +10,33 @@ export default async function handler(req, res) {
   }
 
   try {
-    const upstream = await fetch('https://www.gstinapi.in/v1/gstin/' + gstin, {
+    const upstream = await fetch('https://gstinapi.com/api/get-taxpayer-info/' + gstin, {
       headers: { 'x-api-key': apiKey }
     });
-    const data = await upstream.json();
-    res.status(upstream.status).json(data);
+    const raw = await upstream.json();
+    if (!upstream.ok || !raw || !raw.taxpayer_data) {
+      return res.status(upstream.status || 502).json({ success: false, message: (raw && (raw.message || raw.error)) || 'GSTIN lookup failed' });
+    }
+    const t = raw.taxpayer_data;
+    const p = t.pradr || {};
+    const addrParts = [
+      [p.flno, p.bno, p.bnm].filter(Boolean).join(', '),
+      p.st,
+      p.locality,
+      p.loc || p.city,
+      p.district
+    ].filter(Boolean);
+    const address = addrParts.join(', ') + (p.stcd ? `, ${p.stcd}` : '') + (p.pncd ? ` - ${p.pncd}` : '');
+    return res.status(200).json({
+      success: true,
+      data: {
+        trade_name: t.tradename || '',
+        legal_name: t.name || '',
+        address,
+        pincode: p.pncd || '',
+        status: t.status || ''
+      }
+    });
   } catch (e) {
     res.status(502).json({ success: false, message: 'GST lookup service unavailable' });
   }
