@@ -1413,6 +1413,7 @@ function toast(msg){
 /* ---------- LOGIN ---------- */
 let currentUser = null;
 function isAdmin(){ return currentUser && currentUser.role === 'Administrator'; }
+function canSeeAllProforma(){ return currentUser && (currentUser.role === 'Administrator' || currentUser.role === 'Factory'); }
 function applyProfitVisibility(){
   const admin = isAdmin();
   const profitSection = document.getElementById('admin-profit-section');
@@ -2375,6 +2376,7 @@ function renderQuotations(){
 function renderProformaList(){
   const body = document.getElementById('proforma-list-body');
   let list = [...db.quotations].filter(q=>q.converted).reverse();
+  if(!canSeeAllProforma()) list = list.filter(q=>q.employee === (currentUser && currentUser.name));
   const admin = isAdmin();
   body.innerHTML = list.length ? list.map(q=>{
     const profit = admin ? calcQuoteProfit(q) : null;
