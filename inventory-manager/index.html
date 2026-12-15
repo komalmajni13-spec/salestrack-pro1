@@ -602,7 +602,8 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
                 </div>
                 <div class="form-group">
                   <label>Mobile Number</label>
-                  <input type="tel" class="form-control" id="quote-customer-mobile" placeholder="e.g. 9876543210">
+                  <input type="tel" class="form-control" id="quote-customer-mobile" placeholder="e.g. 9876543210" list="customer-mobile-list">
+                  <datalist id="customer-mobile-list"></datalist>
                 </div>
               </div>
               <div class="help-text">Pehle se saved customer ho to naam search karte hi details auto bhar jayengi. GST ya PAN na ho to bhi sirf naam daal kar quotation ban sakta hai.</div>
@@ -2122,6 +2123,10 @@ function renderCustomerNameDatalist(){
   const list = document.getElementById('customer-name-list');
   list.innerHTML = (db.customers||[]).map(c=>`<option value="${esc(c.name)}"></option>`).join('');
 }
+function renderMobileDatalist(){
+  const list = document.getElementById('customer-mobile-list');
+  list.innerHTML = (db.customers||[]).filter(c=>c.phone).map(c=>`<option value="${esc(c.phone)}">${esc(c.name)}</option>`).join('');
+}
 function showCustomerCard(found){
   document.getElementById('quote-address-input-wrap').style.display = 'none';
   const card = document.getElementById('quote-customer-card');
@@ -2212,9 +2217,25 @@ function fetchCustomerByName(){
     hideCustomerCard();
   }
 }
+function fetchCustomerByMobile(){
+  const mobile = document.getElementById('quote-customer-mobile').value.trim();
+  const note = document.getElementById('gstin-fetch-note');
+  if(!mobile) return;
+  const found = (db.customers||[]).find(c=> (c.phone||'').trim()===mobile);
+  if(found){
+    document.getElementById('quote-customer').value = found.name||'';
+    document.getElementById('quote-gstin').value = found.gstin||'';
+    document.getElementById('quote-pan').value = found.pan||'';
+    document.getElementById('quote-customer-address').value = found.address||'';
+    note.textContent = '✔ Saved customer details loaded';
+    note.style.color = 'var(--success)';
+    showCustomerCard(found);
+  }
+}
 document.getElementById('quote-gstin').addEventListener('input', fetchCustomerByGstin);
 document.getElementById('quote-gstin').addEventListener('change', fetchCustomerByGstin);
 document.getElementById('quote-customer').addEventListener('change', fetchCustomerByName);
+document.getElementById('quote-customer-mobile').addEventListener('change', fetchCustomerByMobile);
 
 document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   const customer = document.getElementById('quote-customer').value.trim();
@@ -2365,6 +2386,7 @@ document.getElementById('new-quote-cancel-btn').addEventListener('click', closeN
 function renderQuotations(){
   renderGstinDatalist();
   renderCustomerNameDatalist();
+  renderMobileDatalist();
   loadCompanyForm();
   if(!document.getElementById('quote-date').value) document.getElementById('quote-date').value = new Date().toISOString().slice(0,10);
   document.getElementById('quote-number').value = nextQuoteNumber();
