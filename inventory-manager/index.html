@@ -2375,7 +2375,6 @@ function renderQuotations(){
 function renderProformaList(){
   const body = document.getElementById('proforma-list-body');
   let list = [...db.quotations].filter(q=>q.converted).reverse();
-  if(!isAdmin()) list = list.filter(q=>q.employee === (currentUser && currentUser.name));
   const admin = isAdmin();
   body.innerHTML = list.length ? list.map(q=>{
     const profit = admin ? calcQuoteProfit(q) : null;
