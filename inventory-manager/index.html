@@ -643,6 +643,10 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
                   <label>Place of Supply</label>
                   <input type="text" class="form-control" id="quote-place-of-supply" placeholder="Optional">
                 </div>
+                <div class="form-group">
+                  <label>Transport</label>
+                  <input type="text" class="form-control" id="quote-transport-name" placeholder="e.g. ABC Transport">
+                </div>
                 <div class="grid-2">
                   <div class="form-group">
                     <label>Quotation Date</label>
@@ -691,12 +695,6 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
                 <div class="trow" id="quote-transport-gst-row" style="display:none;">
                   <span>Transport GST (18%)</span>
                   <span id="quote-transport-gst-amt">₹0</span>
-                </div>
-                <div id="quote-transport-details-row" style="display:none;margin-top:8px;">
-                  <div class="form-group">
-                    <label>Transport Name</label>
-                    <input type="text" class="form-control" id="quote-transport-name" placeholder="e.g. ABC Transport">
-                  </div>
                 </div>
                 <div class="trow grand"><span>Grand Total</span><span id="quote-draft-grand">₹0</span></div>
                 <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
@@ -1863,7 +1861,6 @@ document.getElementById('quote-show-discount-btn').addEventListener('click', ()=
 });
 document.getElementById('quote-show-transport-btn').addEventListener('click', ()=>{
   document.getElementById('quote-transport-row').style.display = 'flex';
-  document.getElementById('quote-transport-details-row').style.display = 'block';
 });
 function removeQuoteDraftItem(idx){
   quoteDraftItems.splice(idx,1);
@@ -2287,7 +2284,6 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   document.getElementById('quote-transport-name').value = '';
   document.getElementById('quote-discount-row').style.display = 'none';
   document.getElementById('quote-transport-row').style.display = 'none';
-  document.getElementById('quote-transport-details-row').style.display = 'none';
   document.getElementById('quote-reference').value = '';
   document.getElementById('quote-place-of-supply').value = '';
   document.getElementById('quote-notes').value = '';
@@ -2338,7 +2334,6 @@ function editQuote(id){
   document.getElementById('quote-transport-name').value = q.transportName || '';
   document.getElementById('quote-discount-row').style.display = q.discount ? 'flex' : 'none';
   document.getElementById('quote-transport-row').style.display = q.transport ? 'flex' : 'none';
-  document.getElementById('quote-transport-details-row').style.display = q.transport ? 'block' : 'none';
   renderQuoteTerms();
   renderQuoteDraft();
   document.getElementById('quotations-list-view').style.display = 'none';
@@ -3034,6 +3029,8 @@ function buildDocParts(id, docType){
       </div>
       <div class="meta-row">
         <div class="meta-item"><span class="label">SALES EXECUTIVE</span><span>${esc(q.employee||'-')}</span></div>
+        ${q.transportName ? `<div class="meta-item"><span class="label">TRANSPORT</span><span>${esc(q.transportName)}</span></div>` : ''}
+        ${q.placeOfSupply ? `<div class="meta-item"><span class="label">PLACE OF SUPPLY</span><span>${esc(q.placeOfSupply)}</span></div>` : ''}
       </div>
       <div class="item-count">Total Items: ${itemCount}</div>
       <table>
@@ -3046,10 +3043,6 @@ function buildDocParts(id, docType){
             ${bankRows ? `<span class="label">BANK DETAILS</span>${bankRows}` : ''}
           </div>
           ${qrHtml}
-          ${(q.transportName || q.placeOfSupply) ? `<div class="ship-meta">
-            ${q.transportName ? `<div class="meta-line"><span class="label">TRANSPORT:</span><span class="val">${esc(q.transportName)}</span></div>` : ''}
-            ${q.placeOfSupply ? `<div class="meta-line"><span class="label">PLACE OF SUPPLY:</span><span class="val">${esc(q.placeOfSupply)}</span></div>` : ''}
-          </div>` : ''}
         </div>
         <div class="right-col">
           <div class="totals-box">
