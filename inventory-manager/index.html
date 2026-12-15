@@ -1799,7 +1799,7 @@ let editingQuoteId = null;
 function defaultTermsTemplate(){
   return (db.company && Array.isArray(db.company.defaultTerms) && db.company.defaultTerms.length)
     ? [...db.company.defaultTerms]
-    : ['Prices valid as per validity period.', 'Goods once sold will not be taken back.'];
+    : ['Above rate are Ex-Factory', '30% payment with PO & 70% payment before dispatch', 'Goods once sold will not be accepted return', 'In case of late payment interest 18% P.A. will be levied', 'Subject to Rajkot Jurisdiction. E & O.E'];
 }
 let quoteDraftTerms = defaultTermsTemplate();
 function renderQuoteTerms(){
