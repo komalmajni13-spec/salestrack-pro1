@@ -720,7 +720,7 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
             <div class="card-head"><h3>🧾 Proforma Invoices</h3></div>
             <p class="help-text" style="margin-bottom:10px;">Jab koi quotation "Convert to Order" hoti hai, uska Proforma Invoice yahan automatically ban kar aa jata hai.</p>
             <div class="table-wrap"><table>
-              <thead><tr><th>PI No.</th><th>Quote No.</th><th>Date</th><th>Customer</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th>PI No.</th><th>Quote No.</th><th>Date</th><th>Customer</th><th>Total</th><th>Status</th><th>Profit</th><th>Actions</th></tr></thead>
               <tbody id="proforma-list-body"></tbody>
             </table></div>
           </div>
@@ -2378,14 +2378,16 @@ function renderProformaList(){
   if(!isAdmin()) list = list.filter(q=>q.employee === (currentUser && currentUser.name));
   const admin = isAdmin();
   body.innerHTML = list.length ? list.map(q=>{
+    const profit = admin ? calcQuoteProfit(q) : null;
     return `<tr><td>${esc(q.piNumber||'-')}</td><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.date)}</td><td>${esc(q.customer)}</td><td>₹${Number(q.total).toLocaleString('en-IN')}</td>
       <td><span class="badge ok">Generated</span></td>
+      <td>${admin ? (profit ? `₹${profit.profitAmt.toLocaleString('en-IN',{maximumFractionDigits:2})} (${profit.profitPct.toFixed(1)}%)` : '-') : '—'}</td>
       <td class="row-actions">
         <button class="btn btn-primary btn-sm" onclick="generateProforma(${q.id})">Print</button>
         <button class="btn btn-ghost btn-sm" onclick="generateProforma(${q.id})">⬇ PDF</button>
         ${admin ? `<button class="btn btn-danger btn-sm" onclick="deleteProforma(${q.id})">Delete</button>` : ''}
       </td></tr>`;
-  }).join('') : '<tr><td colspan="7" class="empty-row">Jab koi quotation order me convert hogi, uska Proforma Invoice yahan apne aap aa jayega</td></tr>';
+  }).join('') : '<tr><td colspan="8" class="empty-row">Jab koi quotation order me convert hogi, uska Proforma Invoice yahan apne aap aa jayega</td></tr>';
 }
 function deleteProforma(id){
   if(!isAdmin()){ toast('Sirf Administrator hi Proforma delete kar sakta hai'); return; }
