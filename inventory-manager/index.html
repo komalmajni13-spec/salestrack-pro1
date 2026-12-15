@@ -647,6 +647,10 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
                   <label>Transport</label>
                   <input type="text" class="form-control" id="quote-transport-name" placeholder="e.g. ABC Transport">
                 </div>
+                <div class="form-group">
+                  <label>Transport GSTIN</label>
+                  <input type="text" class="form-control" id="quote-transport-gstin" placeholder="Optional">
+                </div>
                 <div class="grid-2">
                   <div class="form-group">
                     <label>Quotation Date</label>
@@ -2224,6 +2228,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   const discount = Number(document.getElementById('quote-discount').value)||0;
   const transport = Number(document.getElementById('quote-transport').value)||0;
   const transportName = document.getElementById('quote-transport-name').value.trim();
+  const transportGstin = document.getElementById('quote-transport-gstin').value.trim().toUpperCase();
   const terms = quoteDraftTerms.filter(t=>t.trim());
   const reference = document.getElementById('quote-reference').value.trim();
   const placeOfSupply = document.getElementById('quote-place-of-supply').value.trim();
@@ -2240,7 +2245,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
     if(q){
       Object.assign(q, {
         date, reference, notes, validityDays, validUntil: validUntil.toISOString().slice(0,10),
-        customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportGst, transportName, placeOfSupply, terms,
+        customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportGst, transportName, transportGstin, placeOfSupply, terms,
         items: quoteDraftItems, subtotal, total
       });
     }
@@ -2249,7 +2254,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
     db.quotations.push({
       id:newId, number: nextQuoteNumber(), date, reference, notes,
       validityDays, validUntil: validUntil.toISOString().slice(0,10),
-      customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportGst, transportName, placeOfSupply, terms,
+      customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportGst, transportName, transportGstin, placeOfSupply, terms,
       employee: currentUser ? currentUser.name : 'Unknown',
       items: quoteDraftItems, subtotal, total, status:'pending', converted:false
     });
@@ -2282,6 +2287,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   document.getElementById('quote-discount').value = 0;
   document.getElementById('quote-transport').value = 0;
   document.getElementById('quote-transport-name').value = '';
+  document.getElementById('quote-transport-gstin').value = '';
   document.getElementById('quote-discount-row').style.display = 'none';
   document.getElementById('quote-transport-row').style.display = 'none';
   document.getElementById('quote-reference').value = '';
@@ -2332,6 +2338,7 @@ function editQuote(id){
   document.getElementById('quote-discount').value = q.discount || 0;
   document.getElementById('quote-transport').value = q.transport || 0;
   document.getElementById('quote-transport-name').value = q.transportName || '';
+  document.getElementById('quote-transport-gstin').value = q.transportGstin || '';
   document.getElementById('quote-discount-row').style.display = q.discount ? 'flex' : 'none';
   document.getElementById('quote-transport-row').style.display = q.transport ? 'flex' : 'none';
   renderQuoteTerms();
@@ -3029,7 +3036,7 @@ function buildDocParts(id, docType){
       </div>
       <div class="meta-row">
         <div class="meta-item"><span class="label">SALES EXECUTIVE</span><span>${esc(q.employee||'-')}</span></div>
-        ${q.transportName ? `<div class="meta-item"><span class="label">TRANSPORT</span><span>${esc(q.transportName)}</span></div>` : ''}
+        ${q.transportName ? `<div class="meta-item"><span class="label">TRANSPORT</span><span>${esc(q.transportName)}${q.transportGstin?' ('+esc(q.transportGstin)+')':''}</span></div>` : ''}
         ${q.placeOfSupply ? `<div class="meta-item"><span class="label">PLACE OF SUPPLY</span><span>${esc(q.placeOfSupply)}</span></div>` : ''}
       </div>
       <div class="item-count">Total Items: ${itemCount}</div>
