@@ -2811,14 +2811,17 @@ function downloadNotePDF(id){
 function convertToOrder(id){
   const q = db.quotations.find(x=>x.id===id);
   if(!q || q.converted) return;
-  if(!confirm('Convert this quotation to an order? This will deduct item quantities from stock.')) return;
-  let shortfall = null;
+  const shortfalls = [];
   (q.items||[]).forEach(it=>{
     const p = db.products.find(x=>x.id===it.productId);
     const deductQty = it.qtyBase!=null ? it.qtyBase : it.qty;
-    if(p && p.qty < deductQty) shortfall = p.name;
+    if(p && p.qty < deductQty) shortfalls.push(`${p.name}: need ${deductQty} ${p.unit||'Pcs'}, only ${p.qty} ${p.unit||'Pcs'} in stock (short by ${(deductQty-p.qty).toLocaleString('en-IN',{maximumFractionDigits:2})})`);
   });
-  if(shortfall){ toast(`Not enough stock for ${shortfall}`); return; }
+  const baseMsg = 'Convert this quotation to an order? This will deduct item quantities from stock.';
+  const msg = shortfalls.length
+    ? `⚠️ ${shortfalls.length} item(s) are STOCK OUT:\n\n${shortfalls.join('\n')}\n\nProforma Invoice phir bhi ban jayegi, stock negative ho jayega. Continue?`
+    : baseMsg;
+  if(!confirm(msg)) return;
   (q.items||[]).forEach(it=>{
     const p = db.products.find(x=>x.id===it.productId);
     const deductQty = it.qtyBase!=null ? it.qtyBase : it.qty;
