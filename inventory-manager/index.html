@@ -2568,7 +2568,12 @@ function renderOrdersList(){
     const paymentDetail = (payment==='pending' && received>0)
       ? `<div class="help-text" style="margin-top:3px;font-size:10px;">Received: ₹${received.toLocaleString('en-IN')} • Pending: ₹${pendingAmt.toLocaleString('en-IN')}${q.paymentNote ? ' • '+esc(q.paymentNote) : ''}</div>`
       : (q.paymentNote ? `<div class="help-text" style="margin-top:3px;font-size:10px;">${esc(q.paymentNote)}</div>` : '');
-    return `<tr><td>${esc(q.poNumber||'-')}</td><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.date)}</td><td>${esc(q.customer)}</td><td>${esc(q.employee)}</td><td>₹${Number(q.total).toLocaleString('en-IN')}</td>
+    const stockOutNames = (q.items||[]).filter(it=>{
+      const p = db.products.find(x=>x.id===it.productId);
+      return p && p.qty <= 0;
+    }).map(it=>it.name);
+    const stockOutNote = stockOutNames.length ? `<div style="color:var(--danger);font-size:11px;font-weight:600;margin-top:3px;">⚠️ Stock Out: ${esc(stockOutNames.join(', '))}</div>` : '';
+    return `<tr><td>${esc(q.poNumber||'-')}</td><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.date)}</td><td>${esc(q.customer)}${stockOutNote}</td><td>${esc(q.employee)}</td><td>₹${Number(q.total).toLocaleString('en-IN')}</td>
       <td>
         <div style="display:flex;align-items:center;gap:4px;">
           <select class="form-control" style="font-size:12px;padding:4px 6px;" onchange="onPaymentStatusChange(${q.id},this.value)">
