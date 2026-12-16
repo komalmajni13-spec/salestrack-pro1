@@ -435,7 +435,6 @@ input.leave-input:focus{border-color:var(--primary);outline:none;}
             </div>
           </div>
           <div id="my-att-holiday-banner" style="max-width:460px;"></div>
-          <div id="my-att-wifi-access" style="display:none;max-width:460px;margin-bottom:10px;"></div>
           <p class="help-text" style="max-width:460px;margin:10px 0 18px;">Office time: 9:30 AM – 6:30 PM. Kam se kam <strong>7 ghante kaam</strong> karne par full day present count hoga, <strong>4 ghante se kam</strong> kaam kiya to absent maana jayega (half-day nahi milega) — sirf check-in karke turant check-out karne se half-day nahi ban jayega. <strong>Check-in/check-out sirf office ke computer se hoga — mobile/phone se nahi hoga.</strong></p>
           <div class="snap-grid" id="my-att-month-stats" style="margin-bottom:18px;"></div>
           <div class="card">
@@ -559,10 +558,6 @@ input.leave-input:focus{border-color:var(--primary);outline:none;}
       <div class="form-group" style="display:flex;align-items:center;gap:8px;">
         <input type="checkbox" id="emp-demo" style="width:16px;height:16px;">
         <label style="margin:0;text-transform:none;font-size:13px;color:var(--text);" for="emp-demo">Demo Employee (naye employees ko demo dikhane ke liye — yeh kisi bhi total/salary report mein count nahi hoga)</label>
-      </div>
-      <div class="form-group" style="display:flex;align-items:center;gap:8px;">
-        <input type="checkbox" id="emp-wifi-access" style="width:16px;height:16px;">
-        <label style="margin:0;text-transform:none;font-size:13px;color:var(--text);" for="emp-wifi-access">Office WiFi Access do (apni location ka current IP khud add kar sakega, admin ke bina — jaise factory/branch staff ke liye)</label>
       </div>
     </div>
     <div class="modal-footer">
@@ -1590,17 +1585,6 @@ function renderMyAttendance(){
       return `<div class="card" style="background:var(--success-bg);border:1px solid var(--success);margin-bottom:10px;"><div class="card-body" style="padding:12px 16px;display:flex;align-items:center;gap:10px;">🎉 <div><strong>${esc(h.reason||'Holiday')}</strong> — ${rangeTxt}${live?' <span class="badge badge-green">Aaj Holiday hai</span>':''}<div class="help-text" style="margin-top:2px;">Is din check-in zaroori nahi — na absent lagega, na leave katega.</div></div></div></div>`;
     }).join('');
   }
-  const wifiBox=document.getElementById('my-att-wifi-access');
-  if(wifiBox){
-    const myEmp=employees.find(e=>e.id===currentUser.id);
-    if(myEmp && myEmp.canManageWifi){
-      wifiBox.style.display='block';
-      wifiBox.innerHTML=`<div class="card" style="background:var(--primary-bg,#eef2ff);border:1px solid var(--primary);"><div class="card-body" style="padding:12px 16px;">📶 <strong>Office WiFi Access</strong><div class="help-text" style="margin:4px 0 8px;">Agar aap is jagah (office/factory) ke WiFi se check-in/check-out nahi kar pa rahe, to yahan se apni current location ka WiFi add karo.</div><button class="btn btn-primary btn-sm" onclick="addCurrentIpAsOffice()">+ Add My Current WiFi</button></div></div>`;
-    } else {
-      wifiBox.style.display='none';
-      wifiBox.innerHTML='';
-    }
-  }
   const rec=getMyAttendanceToday();
   const statusEl=document.getElementById('my-att-status');
   const inBtn=document.getElementById('my-checkin-btn');
@@ -1768,7 +1752,6 @@ function openAddEmployee(){
   document.getElementById('emp-password').value='';
   document.getElementById('emp-admin').checked=false;
   document.getElementById('emp-demo').checked=false;
-  document.getElementById('emp-wifi-access').checked=false;
   openModal('emp-modal');
 }
 
@@ -1783,7 +1766,6 @@ function openEditEmployee(id){
   document.getElementById('emp-password').value=e.password||'';
   document.getElementById('emp-admin').checked=!!e.isAdmin;
   document.getElementById('emp-demo').checked=!!e.isDemo;
-  document.getElementById('emp-wifi-access').checked=!!e.canManageWifi;
   openModal('emp-modal');
 }
 
@@ -1796,7 +1778,6 @@ async function saveEmployee(){
   const password=document.getElementById('emp-password').value;
   const isAdmin=document.getElementById('emp-admin').checked;
   const isDemo=document.getElementById('emp-demo').checked;
-  const canManageWifi=document.getElementById('emp-wifi-access').checked;
   if(!name){toast('Name enter karo','error');return;}
   if(!salary||salary<=0){toast('Valid salary enter karo','error');return;}
   if(username && !password){toast('Username ke saath password bhi set karo','error');return;}
@@ -1806,7 +1787,7 @@ async function saveEmployee(){
     if(clash){toast('Ye username pehle se kisi aur employee ka hai','error');return;}
   }
   const empId=id||uid();
-  await fsSet(COL.employees,empId,{id:empId,name,salary,carryIn,username:username||null,password:username?password:null,isAdmin:username?isAdmin:false,isDemo,canManageWifi:username?canManageWifi:false});
+  await fsSet(COL.employees,empId,{id:empId,name,salary,carryIn,username:username||null,password:username?password:null,isAdmin:username?isAdmin:false,isDemo});
   closeModal('emp-modal');
   toast(id?'Employee updated!':'Employee added!');
 }
