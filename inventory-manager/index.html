@@ -2402,7 +2402,12 @@ function renderProformaList(){
   const admin = isAdmin();
   body.innerHTML = list.length ? list.map(q=>{
     const profit = admin ? calcQuoteProfit(q) : null;
-    return `<tr><td>${esc(q.piNumber||'-')}</td><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.date)}</td><td>${esc(q.customer)}</td><td>₹${Number(q.total).toLocaleString('en-IN')}</td>
+    const stockOutNames = (q.items||[]).filter(it=>{
+      const p = db.products.find(x=>x.id===it.productId);
+      return p && p.qty <= 0;
+    }).map(it=>it.name);
+    const stockOutNote = stockOutNames.length ? `<div style="color:var(--danger);font-size:11px;font-weight:600;margin-top:3px;">⚠️ Stock Out: ${esc(stockOutNames.join(', '))}</div>` : '';
+    return `<tr><td>${esc(q.piNumber||'-')}</td><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.date)}</td><td>${esc(q.customer)}${stockOutNote}</td><td>₹${Number(q.total).toLocaleString('en-IN')}</td>
       <td><span class="badge ok">Generated</span></td>
       <td>${admin ? (profit ? `₹${profit.profitAmt.toLocaleString('en-IN',{maximumFractionDigits:2})} (${profit.profitPct.toFixed(1)}%)` : '-') : '—'}</td>
       <td class="row-actions">
