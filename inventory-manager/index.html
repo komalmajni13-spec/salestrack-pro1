@@ -3106,7 +3106,6 @@ function buildDocParts(id, docType){
         <div>This is a system-generated ${isProforma?'proforma invoice':'quotation'}.</div>
       </div>
       <div class="thank-you">Thank you for your business!</div>
-      <div class="thank-you-company" style="font-weight:600;">${esc(company.name||'Kalpataru Polyplast')}</div>
       ${company.footerImage
         ? `<div style="margin-top:30px;"><img src="${company.footerImage}" style="max-width:100%;max-height:120px;"></div>`
         : `<div class="page-footer-note">${esc(company.name||'Your Company Name')} ${company.contact?'· '+esc(company.contact):''} ${company.gstin?'· GSTIN: '+esc(company.gstin):''}</div>`}
