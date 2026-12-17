@@ -694,11 +694,11 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
                   <input type="number" min="0" max="100" step="0.01" value="0" class="form-control" id="quote-discount" style="max-width:100px;">
                 </div>
                 <div class="trow" id="quote-transport-row" style="display:none;">
-                  <span>Transport Charges (₹)</span>
+                  <span>P&amp;F Charges (₹)</span>
                   <input type="number" min="0" step="0.01" value="0" class="form-control" id="quote-transport" style="max-width:100px;">
                 </div>
                 <div class="trow" id="quote-transport-gst-row" style="display:none;">
-                  <span>Transport GST (18%)</span>
+                  <span>P&amp;F GST (18%)</span>
                   <span id="quote-transport-gst-amt">₹0</span>
                 </div>
                 <div class="trow grand"><span>Grand Total</span><span id="quote-draft-grand">₹0</span></div>
@@ -3096,8 +3096,8 @@ function buildDocParts(id, docType){
             <div class="t-rows">
               <div class="t-row"><span>Total Amount before Tax (₹)</span><span>${taxableTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>
               ${q.discount ? `<div class="t-row"><span>Discount</span><span>${q.discount}%</span></div>` : ''}
-              ${q.transport ? `<div class="t-row"><span>Transport Charges (₹)</span><span>${Number(q.transport).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>` : ''}
-              ${q.transport ? `<div class="t-row"><span>Transport GST (${TRANSPORT_GST_RATE}%) (₹)</span><span>${Number(q.transportGst||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>` : ''}
+              ${q.transport ? `<div class="t-row"><span>P&amp;F Charges (₹)</span><span>${Number(q.transport).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>` : ''}
+              ${q.transport ? `<div class="t-row"><span>P&amp;F GST (${TRANSPORT_GST_RATE}%) (₹)</span><span>${Number(q.transportGst||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>` : ''}
               ${isInterState
                 ? `<div class="t-row"><span>Add IGST (₹)</span><span>${gstTotal.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>`
                 : `<div class="t-row"><span>Add CGST (₹)</span><span>${gstHalf.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div><div class="t-row"><span>Add SGST (₹)</span><span>${gstHalf.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>`}
