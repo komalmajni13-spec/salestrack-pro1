@@ -2447,12 +2447,24 @@ function renderProformaList(){
 }
 function deleteProforma(id){
   if(!isAdmin()){ toast('Sirf Administrator hi Proforma delete kar sakta hai'); return; }
-  if(!confirm('Delete this proforma/order permanently?')) return;
+  const q = db.quotations.find(x=>x.id===id);
+  if(!confirm('Delete this proforma/order permanently? Deducted stock will be added back.')) return;
+  if(q){
+    (q.items||[]).forEach(it=>{
+      const p = db.products.find(x=>x.id===it.productId);
+      const restoreQty = it.qtyBase!=null ? it.qtyBase : it.qty;
+      if(p){
+        p.qty += restoreQty;
+        db.movements.push({date: new Date().toLocaleString('en-IN'), product: p.name, type:'in', qty: restoreQty, note: 'Proforma/Order ' + (q.number||q.id) + ' deleted - stock restored'});
+      }
+    });
+  }
   db.quotations = db.quotations.filter(q=>q.id!==id);
   saveDB(db);
   renderQuotations();
+  renderProducts();
   renderEmpQuoteSummary();
-  toast('Proforma deleted');
+  toast('Proforma deleted, stock restored');
 }
 function calcQuoteProfit(q){
   if(q.profitSnapshot) return q.profitSnapshot;
