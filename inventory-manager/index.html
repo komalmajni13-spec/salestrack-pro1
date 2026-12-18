@@ -3104,11 +3104,11 @@ function buildDocParts(id, docType){
       <div class="meta-row">
         <div class="meta-item"><span class="label">SALES EXECUTIVE</span><span>${esc(q.employee||'-')}</span></div>
       </div>
-      ${(q.transportName || q.placeOfSupply || q.specialMarks) ? `<div class="meta-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
+      ${(q.transportName || q.placeOfSupply) ? `<div class="meta-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
         ${q.transportName ? `<div class="meta-item"><span class="label">TRANSPORT</span><span>${esc(q.transportName)}${q.transportGstin?' ('+esc(q.transportGstin)+')':''}</span></div>` : ''}
-        ${q.specialMarks ? `<div class="meta-item"><span class="label">SPECIAL MARKS ON BAGS:</span><span>${esc(q.specialMarks)}</span></div>` : ''}
         ${q.placeOfSupply ? `<div class="meta-item"><span class="label">PLACE OF SUPPLY</span><span>${esc(q.placeOfSupply)}</span></div>` : ''}
       </div>` : ''}
+      ${q.specialMarks ? `<div class="meta-row"><div class="meta-item"><span class="label">SPECIAL MARKS ON BAGS:</span><span>${esc(q.specialMarks)}</span></div></div>` : ''}
       <div class="item-count">Total Items: ${itemCount}</div>
       <table>
         <thead><tr><th>Items</th><th>Qty.</th><th>Rate</th><th>${isInterState?'IGST':'Tax'}</th><th>Amount</th></tr></thead>
