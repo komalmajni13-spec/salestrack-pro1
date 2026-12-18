@@ -1473,7 +1473,7 @@ document.getElementById('login-form').addEventListener('submit', async e=>{
   const origBtnText = loginBtn ? loginBtn.textContent : '';
   if(loginBtn){ loginBtn.disabled = true; loginBtn.innerHTML = '<span class="login-spinner"></span> Logging in...'; }
   document.getElementById('login-error').textContent = '';
-  try{ await Promise.race([pullFromCloud(), new Promise(r=>setTimeout(r,2500))]); }catch(err){}
+  try{ await Promise.race([pullFromCloud(), new Promise(r=>setTimeout(r,8000))]); }catch(err){}
   if(loginBtn){ loginBtn.disabled = false; loginBtn.textContent = origBtnText; }
   const match = (db.users||[]).find(x=> x.username.toLowerCase()===u.toLowerCase() && x.password===p);
   if(match){
