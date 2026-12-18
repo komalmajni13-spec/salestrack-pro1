@@ -2252,7 +2252,7 @@ function totalBagsInDraft(){
 }
 function autoFillSpecialMarks(){
   const customer = document.getElementById('quote-customer').value.trim();
-  const bags = totalBagsInDraft();
+  const bags = Math.round(totalBagsInDraft()*100)/100;
   if(!customer || !bags){ toast('Customer naam aur kam se kam ek Bag-unit item add karo pehle'); return; }
   document.getElementById('quote-special-marks').value = `${customerShortForm(customer)} - ${bags} BAGS`;
 }
