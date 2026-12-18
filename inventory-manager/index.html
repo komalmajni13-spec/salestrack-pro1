@@ -652,6 +652,13 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
                   <label>Transport GSTIN</label>
                   <input type="text" class="form-control" id="quote-transport-gstin" placeholder="Optional">
                 </div>
+                <div class="form-group">
+                  <label>Special Marks on Bags</label>
+                  <div style="display:flex;gap:6px;">
+                    <input type="text" class="form-control" id="quote-special-marks" placeholder="e.g. KP - 25 BAGS">
+                    <button type="button" class="btn btn-ghost btn-sm" id="quote-special-marks-auto-btn" title="Customer short form aur bags count se auto-fill karo">⟳ Auto</button>
+                  </div>
+                </div>
                 <div class="grid-2">
                   <div class="form-group">
                     <label>Quotation Date</label>
@@ -2233,6 +2240,19 @@ function fetchCustomerByMobile(){
     showCustomerCard(found);
   }
 }
+function customerShortForm(name){
+  return (name||'').trim().split(/\s+/).map(w=>w[0]).join('').toUpperCase().slice(0,6);
+}
+function totalBagsInDraft(){
+  return quoteDraftItems.reduce((s,it)=> s + ((it.unit||'').toLowerCase()==='bag' ? Number(it.qty)||0 : 0), 0);
+}
+function autoFillSpecialMarks(){
+  const customer = document.getElementById('quote-customer').value.trim();
+  const bags = totalBagsInDraft();
+  if(!customer || !bags){ toast('Customer naam aur kam se kam ek Bag-unit item add karo pehle'); return; }
+  document.getElementById('quote-special-marks').value = `${customerShortForm(customer)} - ${bags} BAGS`;
+}
+document.getElementById('quote-special-marks-auto-btn').addEventListener('click', autoFillSpecialMarks);
 document.getElementById('quote-gstin').addEventListener('input', fetchCustomerByGstin);
 document.getElementById('quote-gstin').addEventListener('change', fetchCustomerByGstin);
 document.getElementById('quote-customer').addEventListener('change', fetchCustomerByName);
@@ -2252,6 +2272,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   const transport = Number(document.getElementById('quote-transport').value)||0;
   const transportName = document.getElementById('quote-transport-name').value.trim();
   const transportGstin = document.getElementById('quote-transport-gstin').value.trim().toUpperCase();
+  const specialMarks = document.getElementById('quote-special-marks').value.trim();
   const terms = quoteDraftTerms.filter(t=>t.trim());
   const reference = document.getElementById('quote-reference').value.trim();
   const placeOfSupply = document.getElementById('quote-place-of-supply').value.trim();
@@ -2268,7 +2289,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
     if(q){
       Object.assign(q, {
         date, reference, notes, validityDays, validUntil: validUntil.toISOString().slice(0,10),
-        customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportGst, transportName, transportGstin, placeOfSupply, terms,
+        customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportGst, transportName, transportGstin, placeOfSupply, specialMarks, terms,
         items: quoteDraftItems, subtotal, total
       });
     }
@@ -2277,7 +2298,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
     db.quotations.push({
       id:newId, number: nextQuoteNumber(), date, reference, notes,
       validityDays, validUntil: validUntil.toISOString().slice(0,10),
-      customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportGst, transportName, transportGstin, placeOfSupply, terms,
+      customer, customerMobile, gstin, pan, address, shippingAddress, discount, transport, transportGst, transportName, transportGstin, placeOfSupply, specialMarks, terms,
       employee: currentUser ? currentUser.name : 'Unknown',
       items: quoteDraftItems, subtotal, total, status:'pending', converted:false
     });
@@ -2311,6 +2332,7 @@ document.getElementById('quote-save-btn').addEventListener('click', ()=>{
   document.getElementById('quote-transport').value = 0;
   document.getElementById('quote-transport-name').value = '';
   document.getElementById('quote-transport-gstin').value = '';
+  document.getElementById('quote-special-marks').value = '';
   document.getElementById('quote-discount-row').style.display = 'none';
   document.getElementById('quote-transport-row').style.display = 'none';
   document.getElementById('quote-reference').value = '';
@@ -2362,6 +2384,7 @@ function editQuote(id){
   document.getElementById('quote-transport').value = q.transport || 0;
   document.getElementById('quote-transport-name').value = q.transportName || '';
   document.getElementById('quote-transport-gstin').value = q.transportGstin || '';
+  document.getElementById('quote-special-marks').value = q.specialMarks || '';
   document.getElementById('quote-discount-row').style.display = q.discount ? 'flex' : 'none';
   document.getElementById('quote-transport-row').style.display = q.transport ? 'flex' : 'none';
   renderQuoteTerms();
@@ -3077,8 +3100,9 @@ function buildDocParts(id, docType){
       <div class="meta-row">
         <div class="meta-item"><span class="label">SALES EXECUTIVE</span><span>${esc(q.employee||'-')}</span></div>
       </div>
-      ${(q.transportName || q.placeOfSupply) ? `<div class="meta-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
+      ${(q.transportName || q.placeOfSupply || q.specialMarks) ? `<div class="meta-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
         ${q.transportName ? `<div class="meta-item"><span class="label">TRANSPORT</span><span>${esc(q.transportName)}${q.transportGstin?' ('+esc(q.transportGstin)+')':''}</span></div>` : ''}
+        ${q.specialMarks ? `<div class="meta-item"><span class="label">SPECIAL MARKS ON BAGS</span><span>${esc(q.specialMarks)}</span></div>` : ''}
         ${q.placeOfSupply ? `<div class="meta-item"><span class="label">PLACE OF SUPPLY</span><span>${esc(q.placeOfSupply)}</span></div>` : ''}
       </div>` : ''}
       <div class="item-count">Total Items: ${itemCount}</div>
