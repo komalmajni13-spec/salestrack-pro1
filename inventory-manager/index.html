@@ -2558,7 +2558,7 @@ function shareQuoteWhatsApp(id){
 function renderOrdersList(){
   const body = document.getElementById('orders-list-body');
   let list = (db.quotations||[]).filter(q=>q.converted).slice().reverse();
-  if(!isAdmin()) list = list.filter(q=>q.employee === (currentUser && currentUser.name));
+  if(!canSeeAllProforma()) list = list.filter(q=>q.employee === (currentUser && currentUser.name));
   const admin = isAdmin();
   body.innerHTML = list.length ? list.map(q=>{
     const profit = calcQuoteProfit(q);
