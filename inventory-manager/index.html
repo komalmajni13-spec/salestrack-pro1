@@ -2244,7 +2244,11 @@ function customerShortForm(name){
   return (name||'').trim().split(/\s+/).map(w=>w[0]).join('').toUpperCase().slice(0,6);
 }
 function totalBagsInDraft(){
-  return quoteDraftItems.reduce((s,it)=> s + ((it.unit||'').toLowerCase()==='bag' ? Number(it.qty)||0 : 0), 0);
+  return quoteDraftItems.reduce((s,it)=>{
+    const p = db.products.find(x=>x.id===it.productId);
+    const isBagBased = p ? (p.unit||'').toLowerCase()==='bag' : (it.unit||'').toLowerCase()==='bag';
+    return s + (isBagBased ? Number(it.qtyBase!=null ? it.qtyBase : it.qty)||0 : 0);
+  }, 0);
 }
 function autoFillSpecialMarks(){
   const customer = document.getElementById('quote-customer').value.trim();
