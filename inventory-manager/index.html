@@ -2241,7 +2241,7 @@ function fetchCustomerByMobile(){
   }
 }
 function customerShortForm(name){
-  return (name||'').trim().split(/\s+/).map(w=>w[0]).join('').toUpperCase().slice(0,6);
+  return (name||'').trim().split(/\s+/).map(w=>w[0]).join('').toUpperCase().slice(0,2);
 }
 function totalBagsInDraft(){
   return quoteDraftItems.reduce((s,it)=>{
@@ -3108,7 +3108,7 @@ function buildDocParts(id, docType){
         ${q.transportName ? `<div class="meta-item"><span class="label">TRANSPORT</span><span>${esc(q.transportName)}${q.transportGstin?' ('+esc(q.transportGstin)+')':''}</span></div>` : ''}
         ${q.placeOfSupply ? `<div class="meta-item"><span class="label">PLACE OF SUPPLY</span><span>${esc(q.placeOfSupply)}</span></div>` : ''}
       </div>` : ''}
-      ${q.specialMarks ? `<div class="meta-row" style="justify-content:flex-end;text-align:right;"><div class="meta-item" style="font-size:15px;"><span class="label" style="font-size:15px;">SPECIAL MARKS ON BAGS:</span><span style="font-weight:bold;">${esc(q.specialMarks)}</span></div></div>` : ''}
+      ${q.specialMarks ? `<div class="meta-row" style="justify-content:flex-end;text-align:right;"><div class="meta-item" style="font-size:12px;"><span class="label" style="font-size:12px;">SPECIAL MARKS ON BAGS:</span><span style="font-weight:bold;">${esc(q.specialMarks)}</span></div></div>` : ''}
       <div class="item-count">Total Items: ${itemCount}</div>
       <table>
         <thead><tr><th>Items</th><th>Qty.</th><th>Rate</th><th>${isInterState?'IGST':'Tax'}</th><th>Amount</th></tr></thead>
