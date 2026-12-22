@@ -2432,7 +2432,7 @@ function renderProformaList(){
     const profit = admin ? calcQuoteProfit(q) : null;
     const stockOutNames = (q.items||[]).filter(it=>{
       const p = db.products.find(x=>x.id===it.productId);
-      return p && p.qty <= 0;
+      return p && p.qty < 0;
     }).map(it=>it.name);
     const stockOutNote = stockOutNames.length ? `<div style="color:var(--danger);font-size:11px;font-weight:600;margin-top:3px;">⚠️ Stock Out: ${esc(stockOutNames.join(', '))}</div>` : '';
     return `<tr><td>${esc(q.piNumber||'-')}</td><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.date)}</td><td>${esc(q.customer)}${stockOutNote}</td><td>₹${Number(q.total).toLocaleString('en-IN')}</td>
@@ -2610,7 +2610,7 @@ function renderOrdersList(){
       : (q.paymentNote ? `<div class="help-text" style="margin-top:3px;font-size:10px;">${esc(q.paymentNote)}</div>` : '');
     const stockOutNames = (q.items||[]).filter(it=>{
       const p = db.products.find(x=>x.id===it.productId);
-      return p && p.qty <= 0;
+      return p && p.qty < 0;
     }).map(it=>it.name);
     const stockOutNote = stockOutNames.length ? `<div style="color:var(--danger);font-size:11px;font-weight:600;margin-top:3px;">⚠️ Stock Out: ${esc(stockOutNames.join(', '))}</div>` : '';
     return `<tr><td>${esc(q.poNumber||'-')}</td><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.date)}</td><td>${esc(q.customer)}${stockOutNote}</td><td>${esc(q.employee)}</td><td>₹${Number(q.total).toLocaleString('en-IN')}</td>
