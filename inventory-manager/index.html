@@ -2431,6 +2431,7 @@ function renderProformaList(){
   body.innerHTML = list.length ? list.map(q=>{
     const profit = admin ? calcQuoteProfit(q) : null;
     const stockOutNames = (q.items||[]).filter(it=>{
+      if(!(q.shortfallProductIds||[]).includes(it.productId)) return false;
       const p = db.products.find(x=>x.id===it.productId);
       return p && p.qty < 0;
     }).map(it=>it.name);
@@ -2609,6 +2610,7 @@ function renderOrdersList(){
       ? `<div class="help-text" style="margin-top:3px;font-size:10px;">Received: ₹${received.toLocaleString('en-IN')} • Pending: ₹${pendingAmt.toLocaleString('en-IN')}${q.paymentNote ? ' • '+esc(q.paymentNote) : ''}</div>`
       : (q.paymentNote ? `<div class="help-text" style="margin-top:3px;font-size:10px;">${esc(q.paymentNote)}</div>` : '');
     const stockOutNames = (q.items||[]).filter(it=>{
+      if(!(q.shortfallProductIds||[]).includes(it.productId)) return false;
       const p = db.products.find(x=>x.id===it.productId);
       return p && p.qty < 0;
     }).map(it=>it.name);
@@ -2862,10 +2864,14 @@ function convertToOrder(id){
   const q = db.quotations.find(x=>x.id===id);
   if(!q || q.converted) return;
   const shortfalls = [];
+  const shortfallProductIds = [];
   (q.items||[]).forEach(it=>{
     const p = db.products.find(x=>x.id===it.productId);
     const deductQty = it.qtyBase!=null ? it.qtyBase : it.qty;
-    if(p && p.qty < deductQty) shortfalls.push(`${p.name}: need ${deductQty} ${p.unit||'Pcs'}, only ${p.qty} ${p.unit||'Pcs'} in stock (short by ${(deductQty-p.qty).toLocaleString('en-IN',{maximumFractionDigits:2})})`);
+    if(p && p.qty < deductQty){
+      shortfalls.push(`${p.name}: need ${deductQty} ${p.unit||'Pcs'}, only ${p.qty} ${p.unit||'Pcs'} in stock (short by ${(deductQty-p.qty).toLocaleString('en-IN',{maximumFractionDigits:2})})`);
+      shortfallProductIds.push(it.productId);
+    }
   });
   const baseMsg = 'Convert this quotation to an order? This will deduct item quantities from stock.';
   const msg = shortfalls.length
@@ -2882,6 +2888,7 @@ function convertToOrder(id){
   });
   q.converted = true;
   q.convertedDate = new Date().toISOString().slice(0,10);
+  q.shortfallProductIds = shortfallProductIds;
   q.poNumber = nextPoNumber();
   q.profitSnapshot = calcQuoteProfit(q);
   if(!q.piNumber){
