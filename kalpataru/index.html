@@ -516,6 +516,18 @@ tr:hover td{background:var(--surface2);}
 <div class="toast-container" id="toast-container"></div>
 
 <script>
+// ── AUTO-UPDATE ───────────────────────────────────────
+// Detects when a new version has been deployed and reloads this tab
+// automatically, so a tab left open for days never keeps running old
+// (possibly buggy) code.
+const APP_BUILD='2026-12-22T00';
+setInterval(()=>{
+  fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'})
+    .then(r=>r.text())
+    .then(html=>{ if(!html.includes(APP_BUILD)) location.reload(); })
+    .catch(()=>{});
+},120000);
+
 // ── FIREBASE ──────────────────────────────────────────
 // Shares the same Firebase project as SalesTrack Pro; data is kept
 // separate via the kalpataru_* collection prefix (see COL below).
