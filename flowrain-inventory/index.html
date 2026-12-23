@@ -1328,7 +1328,22 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
       </div>
       <div class="form-group">
         <label>Notes</label>
-        <textarea class="form-control" id="cc-notes" rows="2"></textarea>
+        <textarea class="form-control" id="cc-notes" rows="2" placeholder="Kya baat hui, kya update hai..."></textarea>
+        <div class="help-text" style="font-size:11px;color:#9ca3af;margin-top:3px;">Follow-up date change karte waqt yeh likhna zaroori hai</div>
+      </div>
+      <div class="form-group" id="cc-next-appt-group" style="display:none;">
+        <label>Next Appointment</label>
+        <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div style="font-size:13px;">
+            <div style="font-weight:700;color:#065f46;" id="cc-next-appt-date"></div>
+            <div style="color:#374151;margin-top:2px;" id="cc-next-appt-note"></div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="markCustomerFollowupDone()">✓ Mark Done</button>
+        </div>
+      </div>
+      <div class="form-group" id="cc-timeline-group" style="display:none;">
+        <label>Interactions</label>
+        <div id="cc-timeline-list" style="max-height:220px;overflow-y:auto;"></div>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" id="cc-cancel-btn">Cancel</button>
@@ -2508,7 +2523,7 @@ function moveLeadToCustomerOnConvert(q){
     cust.orders = cust.orders || [];
     cust.orders.push(orderEntry);
   } else {
-    db.crmCustomers.push({
+    const newCust = {
       id: db.crmCustomers.length ? Math.max(...db.crmCustomers.map(x=>x.id))+1 : 1,
       business: (lead && lead.business) || q.customer || 'Unknown',
       contact: (lead && lead.contact) || '',
@@ -2520,8 +2535,11 @@ function moveLeadToCustomerOnConvert(q){
       firstOrderDate: q.convertedDate,
       lastOrderDate: q.convertedDate,
       orders: [orderEntry],
+      history: [],
       createdAt: Date.now()
-    });
+    };
+    addLeadHistory(newCust, 'Order confirm hone ke baad Customer bana');
+    db.crmCustomers.push(newCust);
   }
   if(lead){
     db.leads = db.leads.filter(l=> l.id!==lead.id);
@@ -2550,8 +2568,9 @@ function renderCustomerFollowupRows(list, showDue){
   return list.map(c=>{
     const phone = (c.phone||'').replace(/\D/g,'');
     const orderCount = (c.orders||[]).length;
+    const lastNote = getLastLeadNote(c);
     return `<tr>
-      <td style="font-weight:600;">${esc(c.business)}</td>
+      <td style="font-weight:600;">${esc(c.business)}${lastNote ? `<div style="font-size:11px;font-weight:400;color:#6b7280;margin-top:3px;">💬 ${esc(lastNote)}</div>` : ''}</td>
       <td>${esc(c.contact||'-')}</td>
       <td>${esc(c.phone||'-')}</td>
       <td>${esc(c.product||'-')}</td>
@@ -2573,7 +2592,11 @@ function quickRescheduleCustomer(id){
   if(!val){ toast('Nayi follow-up date choose karein'); return; }
   const c = (db.crmCustomers||[]).find(x=>x.id===id);
   if(!c) return;
+  const note = prompt('Kya baat hui? (Yeh likhna zaroori hai)');
+  if(!note || !note.trim()){ toast('Baat/update likhna zaroori hai'); return; }
   c.followup = val;
+  const followupDisp = new Date(val+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  addLeadHistory(c, `${note.trim()} — Next follow-up: ${followupDisp}`);
   saveDB(db);
   renderCRMCustomers();
   toast('Follow-up date update ho gaya');
@@ -2628,7 +2651,45 @@ function editCRMCustomer(id){
   document.getElementById('cc-product').value = c.product||'';
   document.getElementById('cc-followup').value = c.followup||'';
   document.getElementById('cc-notes').value = c.notes||'';
+  const apptGroup = document.getElementById('cc-next-appt-group');
+  if(c.followup){
+    apptGroup.style.display = 'block';
+    const apptDisp = new Date(c.followup+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+    document.getElementById('cc-next-appt-date').textContent = apptDisp + (c.assignedTo ? ' — ' + c.assignedTo : '');
+    const lastNote = getLastLeadNote(c).replace(/\s*—\s*Next follow-up:.*$/,'');
+    document.getElementById('cc-next-appt-note').textContent = lastNote || 'Follow-up due';
+  } else {
+    apptGroup.style.display = 'none';
+  }
+  const tlGroup = document.getElementById('cc-timeline-group');
+  const tlList = document.getElementById('cc-timeline-list');
+  if((c.history||[]).length){
+    tlGroup.style.display = 'block';
+    tlList.innerHTML = [...c.history].reverse().map((h,idx)=>`
+      <div style="background:${idx===0?'#fff':'#f9fafb'};border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;margin-bottom:6px;${idx===0?'':'opacity:0.75;'}">
+        <div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;color:${idx===0?'#111827':'#9ca3af'};">
+          <strong>${esc(h.by)}</strong>
+          <span>${new Date(h.ts).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span>
+        </div>
+        <div style="font-size:12.5px;color:#374151;margin-top:3px;">${esc(h.text)}</div>
+      </div>`).join('');
+  } else {
+    tlGroup.style.display = 'none';
+  }
   document.getElementById('crm-cust-modal').classList.add('active');
+}
+function markCustomerFollowupDone(){
+  const id = Number(document.getElementById('cc-id').value);
+  const c = (db.crmCustomers||[]).find(x=>x.id===id);
+  if(!c) return;
+  const note = prompt('Appointment/follow-up poora ho gaya? Kya baat hui, likhein:');
+  if(!note || !note.trim()){ toast('Baat/update likhna zaroori hai'); return; }
+  addLeadHistory(c, `✓ Done: ${note.trim()}`);
+  c.followup = '';
+  saveDB(db);
+  editCRMCustomer(id);
+  renderCRMCustomers();
+  toast('Follow-up done mark ho gaya');
 }
 document.getElementById('cc-cancel-btn').addEventListener('click', ()=> document.getElementById('crm-cust-modal').classList.remove('active'));
 document.getElementById('crm-cust-form').addEventListener('submit', e=>{
@@ -2636,12 +2697,23 @@ document.getElementById('crm-cust-form').addEventListener('submit', e=>{
   const id = Number(document.getElementById('cc-id').value);
   const c = (db.crmCustomers||[]).find(x=>x.id===id);
   if(!c) return;
+  const newFollowup = document.getElementById('cc-followup').value;
+  const newNotes = document.getElementById('cc-notes').value.trim();
+  if(c.followup !== newFollowup && newFollowup && !newNotes){
+    toast('Follow-up date change karte waqt Notes mein baat/update likhna zaroori hai');
+    document.getElementById('cc-notes').focus();
+    return;
+  }
+  if(c.followup !== newFollowup && newFollowup){
+    const followupDisp = new Date(newFollowup+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+    addLeadHistory(c, `${newNotes ? newNotes + ' — ' : ''}Next follow-up: ${followupDisp}`);
+  }
   c.business = document.getElementById('cc-business').value.trim();
   c.contact = document.getElementById('cc-contact').value.trim();
   c.phone = document.getElementById('cc-phone').value.trim();
   c.product = document.getElementById('cc-product').value.trim();
-  c.followup = document.getElementById('cc-followup').value;
-  c.notes = document.getElementById('cc-notes').value.trim();
+  c.followup = newFollowup;
+  c.notes = newNotes;
   saveDB(db);
   document.getElementById('crm-cust-modal').classList.remove('active');
   renderCRMCustomers();
