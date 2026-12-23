@@ -188,6 +188,7 @@ tbody tr:nth-child(even){background:var(--surface2);}
 tbody tr:hover{background:rgba(95,174,47,0.08) !important;transform:translateX(2px);}
 tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
 .badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;}
+.crm-stage-btn.active{background:var(--primary);color:#fff;border-color:var(--primary);}
 .badge.ok{background:var(--success-bg);color:var(--success);}
 .badge.low{background:var(--warning-bg);color:var(--warning);animation:badgePulse 1.6s ease-in-out infinite;}
 .badge.out{background:var(--danger-bg);color:var(--danger);animation:badgePulse 1.6s ease-in-out infinite;}
@@ -282,6 +283,7 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
         <div class="nav-item" data-page="stock"><span class="nav-icon">🔄</span>Stock In/Out</div>
         <div class="nav-item" data-page="categories"><span class="nav-icon">🏷️</span>Categories</div>
         <div class="nav-item" data-page="reports"><span class="nav-icon">📈</span>Reports</div>
+        <div class="nav-item" data-page="crm"><span class="nav-icon">🎯</span>CRM</div>
         <div class="nav-item" data-page="quotations"><span class="nav-icon">📝</span>Quotations</div>
         <div class="nav-item" data-page="proforma"><span class="nav-icon">🧾</span>Proforma Invoice</div>
         <div class="nav-item" data-page="orders"><span class="nav-icon">🚚</span>All Orders</div>
@@ -535,6 +537,31 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
             <table><tbody id="monthly-sales-body"></tbody></table>
             <table><tbody id="yearly-sales-body"></tbody></table>
             <table><tbody id="sale-entries-body"></tbody></table>
+          </div>
+        </section>
+
+        <!-- CRM -->
+        <section class="page" id="page-crm">
+          <div class="card">
+            <div class="card-head">
+              <h3>🎯 Leads / CRM Pipeline</h3>
+              <button type="button" class="btn btn-primary btn-sm" id="add-lead-btn">+ Add Lead</button>
+            </div>
+            <div class="toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+              <input type="text" class="form-control" id="crm-search" placeholder="Search business, contact, mobile..." style="max-width:260px;">
+              <button type="button" class="btn btn-outline btn-sm crm-stage-btn active" data-stage="all" onclick="setCRMStage('all',this)">All</button>
+              <button type="button" class="btn btn-outline btn-sm crm-stage-btn" data-stage="new_inquiry" onclick="setCRMStage('new_inquiry',this)">🆕 New Inquiry</button>
+              <button type="button" class="btn btn-outline btn-sm crm-stage-btn" data-stage="discussion" onclick="setCRMStage('discussion',this)">💬 Discussion</button>
+              <button type="button" class="btn btn-outline btn-sm crm-stage-btn" data-stage="quotation" onclick="setCRMStage('quotation',this)">📄 Quotation</button>
+              <button type="button" class="btn btn-outline btn-sm crm-stage-btn" data-stage="negotiation" onclick="setCRMStage('negotiation',this)">🤝 Negotiation</button>
+              <button type="button" class="btn btn-outline btn-sm crm-stage-btn" data-stage="won" onclick="setCRMStage('won',this)">✅ Won</button>
+              <button type="button" class="btn btn-outline btn-sm crm-stage-btn" data-stage="lost" onclick="setCRMStage('lost',this)">💔 Lost</button>
+            </div>
+            <div id="crm-source-strip" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"></div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Business</th><th>Contact</th><th>Mobile</th><th>Source</th><th>Stage</th><th>Product Interest</th><th>Next Follow-up</th><th>Actions</th></tr></thead>
+              <tbody id="crm-body"></tbody>
+            </table></div>
           </div>
         </section>
 
@@ -1068,6 +1095,73 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
   </div>
 </div>
 
+<!-- LEAD MODAL -->
+<div class="modal-overlay" id="lead-modal">
+  <div class="modal">
+    <h3 id="lead-modal-title">Add Lead</h3>
+    <form id="lead-form">
+      <input type="hidden" id="lead-id">
+      <div class="form-group">
+        <label>Business Name</label>
+        <input type="text" class="form-control" id="lead-business" required>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Contact Person</label>
+          <input type="text" class="form-control" id="lead-contact">
+        </div>
+        <div class="form-group">
+          <label>Mobile Number</label>
+          <input type="tel" class="form-control" id="lead-phone" required>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Lead Source</label>
+          <select class="form-control" id="lead-source">
+            <option value="Google">Google</option>
+            <option value="IndiaMart">IndiaMart</option>
+            <option value="Reference">Reference</option>
+            <option value="Website">Website</option>
+            <option value="Walk-in">Walk-in</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Stage</label>
+          <select class="form-control" id="lead-stage">
+            <option value="new_inquiry">🆕 New Inquiry</option>
+            <option value="discussion">💬 Discussion</option>
+            <option value="quotation">📄 Quotation</option>
+            <option value="negotiation">🤝 Negotiation</option>
+            <option value="won">✅ Won</option>
+            <option value="lost">💔 Lost</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Product Interest</label>
+        <input type="text" class="form-control" id="lead-product" placeholder="e.g. 63mm Pipe">
+      </div>
+      <div class="form-group">
+        <label>Next Follow-up Date</label>
+        <input type="date" class="form-control" id="lead-followup">
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea class="form-control" id="lead-notes" rows="2"></textarea>
+      </div>
+      <div class="modal-actions" style="justify-content:space-between;">
+        <button type="button" class="btn btn-outline btn-sm" id="lead-to-quote-btn" style="display:none;">📝 Create Quotation</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-ghost" id="lead-cancel-btn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- PRODUCT MODAL -->
 <div class="modal-overlay" id="product-modal">
   <div class="modal">
@@ -1269,6 +1363,7 @@ function loadDB(){
   if(raw){
     const parsed = JSON.parse(raw);
     if(!parsed.quotations) parsed.quotations = [];
+    if(!parsed.leads) parsed.leads = [];
     parsed.products.forEach(p=>{ if(p.gst==null) p.gst = 0; });
     if(!parsed.sales) parsed.sales = [];
     if(!parsed.customers) parsed.customers = [];
@@ -1356,7 +1451,8 @@ function loadDB(){
       {id:9, username:'rahul', password:'rahul123', name:'Rahul Jain', role:'Accountant'},
       {id:10, username:'sunita', password:'sunita123', name:'Sunita Rao', role:'Sales Executive'}
     ],
-    quotations: []
+    quotations: [],
+    leads: []
   };
   localStorage.setItem(DB_KEY, JSON.stringify(seed));
   return seed;
@@ -1397,9 +1493,9 @@ function applyProfitVisibility(){
   if(productSalesCard) productSalesCard.style.display = admin ? 'block' : 'none';
 }
 const ROLE_PAGES = {
-  'Administrator': ['dashboard','products','stock','categories','reports','quotations','proforma','orders','customers','users','settings'],
+  'Administrator': ['dashboard','products','stock','categories','reports','crm','quotations','proforma','orders','customers','users','settings'],
   'Store Manager': ['dashboard','products','stock','categories','orders'],
-  'Sales Executive': ['dashboard','products','stock','categories','reports','quotations','proforma','customers'],
+  'Sales Executive': ['dashboard','products','stock','categories','reports','crm','quotations','proforma','customers'],
   'Accountant': ['dashboard','reports','quotations','proforma','orders','customers'],
   'Factory': ['stock']
 };
@@ -1594,6 +1690,7 @@ function renderAll(){
   renderUsers();
   renderQuotations();
   renderCustomers();
+  renderCRM();
 }
 
 function renderCustomers(){
@@ -1619,6 +1716,140 @@ function renderCustomers(){
   }).join('') : '<tr><td colspan="8" class="empty-row">No customers yet</td></tr>';
 }
 document.getElementById('customer-search').addEventListener('input', renderCustomers);
+
+/* ---------- CRM / LEADS ---------- */
+const LEAD_STAGE_META = {
+  new_inquiry:{label:'🆕 New Inquiry', color:'#2563eb'},
+  discussion:{label:'💬 Discussion', color:'#d97706'},
+  quotation:{label:'📄 Quotation', color:'#7c3aed'},
+  negotiation:{label:'🤝 Negotiation', color:'#9333ea'},
+  won:{label:'✅ Won', color:'#16a34a'},
+  lost:{label:'💔 Lost', color:'#dc2626'}
+};
+let crmStageFilter = 'all';
+function setCRMStage(stage, btn){
+  crmStageFilter = stage;
+  document.querySelectorAll('.crm-stage-btn').forEach(b=> b.classList.toggle('active', b===btn));
+  renderCRM();
+}
+function renderCRM(){
+  const body = document.getElementById('crm-body');
+  if(!body) return;
+  const search = (document.getElementById('crm-search').value||'').toLowerCase().trim();
+  let leads = [...(db.leads||[])];
+  if(crmStageFilter!=='all') leads = leads.filter(l=> l.stage===crmStageFilter);
+  if(search) leads = leads.filter(l=> (l.business||'').toLowerCase().includes(search) || (l.contact||'').toLowerCase().includes(search) || (l.phone||'').includes(search));
+  leads.sort((a,b)=> (b.createdAt||0)-(a.createdAt||0));
+  const today = new Date().toISOString().slice(0,10);
+  const strip = document.getElementById('crm-source-strip');
+  const srcCounts = {};
+  (db.leads||[]).forEach(l=>{ const s=l.source||'Other'; srcCounts[s]=(srcCounts[s]||0)+1; });
+  strip.innerHTML = Object.keys(srcCounts).length ? Object.entries(srcCounts).map(([s,c])=>`<span class="badge" style="background:#f1f5f9;color:#0f2a46;">${esc(s)}: ${c}</span>`).join('') : '';
+  if(!leads.length){ body.innerHTML = '<tr><td colspan="8" class="empty-row">Koi lead nahi</td></tr>'; return; }
+  body.innerHTML = leads.map(l=>{
+    const meta = LEAD_STAGE_META[l.stage] || LEAD_STAGE_META.new_inquiry;
+    const overdue = l.followup && l.followup < today && !['won','lost'].includes(l.stage);
+    const phone = (l.phone||'').replace(/\D/g,'');
+    return `<tr>
+      <td style="font-weight:600;">${esc(l.business)}</td>
+      <td>${esc(l.contact||'-')}</td>
+      <td>${esc(l.phone||'-')}</td>
+      <td><span class="badge" style="background:#f1f5f9;color:#0f2a46;">${esc(l.source||'-')}</span></td>
+      <td><span class="badge" style="background:${meta.color}22;color:${meta.color};">${meta.label}</span></td>
+      <td>${esc(l.product||'-')}</td>
+      <td style="color:${overdue?'#dc2626':'inherit'};font-weight:${overdue?'700':'400'};">${l.followup||'-'}${overdue?' ⚠':''}</td>
+      <td style="white-space:nowrap;">
+        ${phone?`<a href="https://wa.me/91${phone}" target="_blank" style="margin-right:6px;">💬</a>`:''}
+        <button type="button" class="btn btn-ghost btn-sm" onclick="editLead(${l.id})">✏️</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="deleteLead(${l.id})">🗑️</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function openAddLead(){
+  document.getElementById('lead-modal-title').textContent = 'Add Lead';
+  document.getElementById('lead-form').reset();
+  document.getElementById('lead-id').value = '';
+  document.getElementById('lead-stage').value = 'new_inquiry';
+  document.getElementById('lead-to-quote-btn').style.display = 'none';
+  document.getElementById('lead-modal').classList.add('active');
+}
+document.getElementById('add-lead-btn').addEventListener('click', openAddLead);
+document.getElementById('lead-cancel-btn').addEventListener('click', ()=> document.getElementById('lead-modal').classList.remove('active'));
+function editLead(id){
+  const l = (db.leads||[]).find(x=>x.id===id);
+  if(!l) return;
+  document.getElementById('lead-modal-title').textContent = 'Edit Lead';
+  document.getElementById('lead-id').value = l.id;
+  document.getElementById('lead-business').value = l.business||'';
+  document.getElementById('lead-contact').value = l.contact||'';
+  document.getElementById('lead-phone').value = l.phone||'';
+  document.getElementById('lead-source').value = l.source||'Google';
+  document.getElementById('lead-stage').value = l.stage||'new_inquiry';
+  document.getElementById('lead-product').value = l.product||'';
+  document.getElementById('lead-followup').value = l.followup||'';
+  document.getElementById('lead-notes').value = l.notes||'';
+  document.getElementById('lead-to-quote-btn').style.display = 'inline-flex';
+  document.getElementById('lead-modal').classList.add('active');
+}
+function deleteLead(id){
+  if(!confirm('Yeh lead delete karein?')) return;
+  db.leads = (db.leads||[]).filter(x=>x.id!==id);
+  saveDB(db);
+  renderCRM();
+  toast('Lead deleted');
+}
+document.getElementById('lead-form').addEventListener('submit', e=>{
+  e.preventDefault();
+  const id = document.getElementById('lead-id').value;
+  const data = {
+    business: document.getElementById('lead-business').value.trim(),
+    contact: document.getElementById('lead-contact').value.trim(),
+    phone: document.getElementById('lead-phone').value.trim(),
+    source: document.getElementById('lead-source').value,
+    stage: document.getElementById('lead-stage').value,
+    product: document.getElementById('lead-product').value.trim(),
+    followup: document.getElementById('lead-followup').value,
+    notes: document.getElementById('lead-notes').value.trim()
+  };
+  db.leads = db.leads || [];
+  if(id){
+    const l = db.leads.find(x=>x.id===Number(id));
+    if(l) Object.assign(l, data);
+  } else {
+    const newId = db.leads.length ? Math.max(...db.leads.map(x=>x.id))+1 : 1;
+    db.leads.push({id:newId, createdAt:Date.now(), ...data});
+  }
+  saveDB(db);
+  document.getElementById('lead-modal').classList.remove('active');
+  renderCRM();
+  toast('Lead saved');
+});
+document.getElementById('lead-to-quote-btn').addEventListener('click', ()=>{
+  const id = document.getElementById('lead-id').value;
+  startQuotationFromLead(id);
+});
+function startQuotationFromLead(id){
+  const l = (db.leads||[]).find(x=>x.id===Number(id));
+  if(!l) return;
+  document.getElementById('lead-modal').classList.remove('active');
+  document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+  const navItem = document.querySelector('.nav-item[data-page="quotations"]');
+  if(navItem) navItem.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-quotations').classList.add('active');
+  document.getElementById('page-title').textContent = 'Quotations';
+  editingQuoteId = null;
+  quoteDraftTerms = defaultTermsTemplate();
+  openNewQuotationPage();
+  document.getElementById('quote-customer').value = l.business;
+  document.getElementById('quote-customer-mobile').value = l.phone;
+  l.stage = 'quotation';
+  saveDB(db);
+  renderCRM();
+  toast('Lead se quotation form taiyar — items add karke save karein');
+}
+document.getElementById('crm-search').addEventListener('input', renderCRM);
 
 function openRateHistory(productId){
   const p = db.products.find(x=>x.id===productId);
