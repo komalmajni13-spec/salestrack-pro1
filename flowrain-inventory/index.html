@@ -582,7 +582,7 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
             </div>
             <div id="crm-source-strip" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"></div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Business</th><th>Contact</th><th>Mobile</th><th>Source</th><th>Stage</th><th>Product Interest</th><th>Next Follow-up</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Business</th><th>Contact</th><th>Mobile</th><th>Source</th><th>Stage</th><th>Product Interest</th><th>Next Follow-up</th><th>Assigned To</th><th>Actions</th></tr></thead>
               <tbody id="crm-body"></tbody>
             </table></div>
           </div>
@@ -1184,6 +1184,12 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
           <label>Mobile Number</label>
           <input type="tel" class="form-control" id="lead-phone" required>
         </div>
+      </div>
+      <div class="form-group" id="lead-assigned-group">
+        <label>Assigned To</label>
+        <select class="form-control" id="lead-assigned-to">
+          <option value="">Unassigned (sabhi executives ko dikhega)</option>
+        </select>
       </div>
       <div class="grid-2">
         <div class="form-group">
@@ -1880,11 +1886,17 @@ function renderCRM(){
   renderCRMCustomers();
   renderDashboardFollowups();
 }
+function isLeadVisibleToCurrentUser(l){
+  if(isAdmin()) return true;
+  if(!l.assignedTo) return true;
+  return l.assignedTo === (currentUser && currentUser.name);
+}
 function renderCRMPipeline(){
   const body = document.getElementById('crm-body');
   if(!body) return;
   const search = (document.getElementById('crm-search').value||'').toLowerCase().trim();
-  let leads = [...(db.leads||[])];
+  const visibleLeads = (db.leads||[]).filter(isLeadVisibleToCurrentUser);
+  let leads = [...visibleLeads];
   if(crmStageFilter!=='all') leads = leads.filter(l=> l.stage===crmStageFilter);
   if(search) leads = leads.filter(l=> (l.business||'').toLowerCase().includes(search) || (l.contact||'').toLowerCase().includes(search) || (l.phone||'').includes(search));
   leads.sort((a,b)=> (b.createdAt||0)-(a.createdAt||0));
@@ -1892,28 +1904,29 @@ function renderCRMPipeline(){
   const strip = document.getElementById('crm-source-strip');
   if(crmStageFilter==='lost'){
     const reasonCounts = {};
-    (db.leads||[]).filter(l=>l.stage==='lost').forEach(l=>{ const r=l.lostReason||'Not specified'; reasonCounts[r]=(reasonCounts[r]||0)+1; });
+    visibleLeads.filter(l=>l.stage==='lost').forEach(l=>{ const r=l.lostReason||'Not specified'; reasonCounts[r]=(reasonCounts[r]||0)+1; });
     strip.innerHTML = Object.keys(reasonCounts).length ? Object.entries(reasonCounts).map(([r,c])=>`<span class="badge" style="background:#fee2e2;color:#991b1b;">${esc(r)}: ${c}</span>`).join('') : '';
   } else {
     const srcCounts = {};
-    (db.leads||[]).forEach(l=>{ const s=l.source||'Other'; srcCounts[s]=(srcCounts[s]||0)+1; });
+    visibleLeads.forEach(l=>{ const s=l.source||'Other'; srcCounts[s]=(srcCounts[s]||0)+1; });
     strip.innerHTML = Object.keys(srcCounts).length ? Object.entries(srcCounts).map(([s,c])=>`<span class="badge" style="background:#f1f5f9;color:#0f2a46;">${esc(s)}: ${c}</span>`).join('') : '';
   }
   if(!leads.length){
     let msg = 'Koi lead nahi';
     if(search){
-      const matchCust = (db.crmCustomers||[]).find(c=> (c.business||'').toLowerCase().includes(search) || (c.contact||'').toLowerCase().includes(search) || (c.phone||'').includes(search));
+      const matchCust = (db.crmCustomers||[]).filter(c=> isAdmin() || !c.assignedTo || c.assignedTo === (currentUser && currentUser.name)).find(c=> (c.business||'').toLowerCase().includes(search) || (c.contact||'').toLowerCase().includes(search) || (c.phone||'').includes(search));
       if(matchCust){
         msg = `"${esc(document.getElementById('crm-search').value)}" Leads me nahi mila — yeh order confirm hone ke baad <strong>Customer</strong> ban chuka hai. <button type="button" class="btn btn-outline btn-sm" style="margin-left:8px;" onclick="jumpToCRMCustomer('${esc(matchCust.business).replace(/'/g,"\\'")}')">👥 Customers me dekhein</button>`;
       }
     }
-    body.innerHTML = `<tr><td colspan="8" class="empty-row">${msg}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="9" class="empty-row">${msg}</td></tr>`;
     return;
   }
   body.innerHTML = leads.map(l=>{
     const meta = LEAD_STAGE_META[l.stage] || LEAD_STAGE_META.new_inquiry;
     const overdue = l.followup && l.followup < today && !['won','lost'].includes(l.stage);
     const phone = (l.phone||'').replace(/\D/g,'');
+    const canSelfAssign = !isAdmin() && !l.assignedTo;
     return `<tr>
       <td style="font-weight:600;">${esc(l.business)}</td>
       <td>${esc(l.contact||'-')}</td>
@@ -1922,6 +1935,7 @@ function renderCRMPipeline(){
       <td><span class="badge" style="background:${meta.color}22;color:${meta.color};">${meta.label}</span>${l.stage==='lost' && l.lostReason ? `<div style="font-size:11px;color:#6b7280;margin-top:3px;">${esc(l.lostReason)}</div>` : ''}</td>
       <td>${esc(l.product||'-')}</td>
       <td style="color:${overdue?'#dc2626':'inherit'};font-weight:${overdue?'700':'400'};">${l.followup||'-'}${overdue?' ⚠':''}</td>
+      <td>${l.assignedTo ? esc(l.assignedTo) : (canSelfAssign ? `<button type="button" class="btn btn-outline btn-sm" onclick="assignLeadToMe(${l.id})">Assign to me</button>` : '<span style="color:#9ca3af;">Unassigned</span>')}</td>
       <td style="white-space:nowrap;">
         ${phone?`<a href="https://wa.me/91${phone}" target="_blank" style="margin-right:6px;">💬</a>`:''}
         <button type="button" class="btn btn-ghost btn-sm" onclick="editLead(${l.id})">✏️</button>
@@ -1935,6 +1949,24 @@ function toggleLostReasonField(){
   document.getElementById('lead-lost-reason-group').style.display = isLost ? 'block' : 'none';
 }
 document.getElementById('lead-stage').addEventListener('change', toggleLostReasonField);
+function populateLeadAssignedDropdown(){
+  const sel = document.getElementById('lead-assigned-to');
+  const execs = (db.users||[]).filter(u=>u.role==='Sales Executive');
+  sel.innerHTML = '<option value="">Unassigned (sabhi executives ko dikhega)</option>' +
+    execs.map(u=>`<option value="${esc(u.name)}">${esc(u.name)}</option>`).join('');
+}
+function setupLeadAssignedField(leadAssignedTo){
+  const group = document.getElementById('lead-assigned-group');
+  const sel = document.getElementById('lead-assigned-to');
+  if(isAdmin()){
+    group.style.display = 'block';
+    populateLeadAssignedDropdown();
+    sel.value = leadAssignedTo || '';
+    sel.disabled = false;
+  } else {
+    group.style.display = 'none';
+  }
+}
 function openAddLead(){
   document.getElementById('lead-modal-title').textContent = 'Add Lead';
   document.getElementById('lead-form').reset();
@@ -1942,6 +1974,7 @@ function openAddLead(){
   document.getElementById('lead-stage').value = 'new_inquiry';
   document.getElementById('lead-to-quote-btn').style.display = 'none';
   toggleLostReasonField();
+  setupLeadAssignedField(isAdmin() ? '' : (currentUser && currentUser.name) || '');
   document.getElementById('lead-modal').classList.add('active');
 }
 document.getElementById('add-lead-btn').addEventListener('click', openAddLead);
@@ -1961,8 +1994,17 @@ function editLead(id){
   document.getElementById('lead-notes').value = l.notes||'';
   document.getElementById('lead-lost-reason').value = l.lostReason||'';
   toggleLostReasonField();
+  setupLeadAssignedField(l.assignedTo||'');
   document.getElementById('lead-to-quote-btn').style.display = 'inline-flex';
   document.getElementById('lead-modal').classList.add('active');
+}
+function assignLeadToMe(id){
+  const l = (db.leads||[]).find(x=>x.id===id);
+  if(!l || !currentUser) return;
+  l.assignedTo = currentUser.name;
+  saveDB(db);
+  renderCRM();
+  toast('Lead aapko assign ho gaya');
 }
 function deleteLead(id){
   if(!confirm('Yeh lead delete karein?')) return;
@@ -1991,13 +2033,17 @@ document.getElementById('lead-form').addEventListener('submit', e=>{
     followup: document.getElementById('lead-followup').value,
     notes: document.getElementById('lead-notes').value.trim()
   };
+  if(isAdmin()){
+    data.assignedTo = document.getElementById('lead-assigned-to').value;
+  }
   db.leads = db.leads || [];
   if(id){
     const l = db.leads.find(x=>x.id===Number(id));
     if(l) Object.assign(l, data);
   } else {
     const newId = db.leads.length ? Math.max(...db.leads.map(x=>x.id))+1 : 1;
-    db.leads.push({id:newId, createdAt:Date.now(), ...data});
+    if(!isAdmin()) data.assignedTo = (currentUser && currentUser.name) || '';
+    db.leads.push({id:newId, createdAt:Date.now(), assignedTo:'', ...data});
   }
   saveDB(db);
   document.getElementById('lead-modal').classList.remove('active');
@@ -2076,7 +2122,7 @@ function renderCRMFollowups(){
   const tmr = new Date(todayDate); tmr.setDate(tmr.getDate()+1);
   const tomorrow = tmr.toISOString().slice(0,10);
   const closedStages = ['won','lost'];
-  const leads = db.leads||[];
+  const leads = (db.leads||[]).filter(isLeadVisibleToCurrentUser);
   const expired = leads.filter(l=> l.followup && l.followup < today && !closedStages.includes(l.stage));
   const todays = leads.filter(l=> l.followup === today && !closedStages.includes(l.stage));
   const tomorrows = leads.filter(l=> l.followup === tomorrow && !closedStages.includes(l.stage));
@@ -2126,6 +2172,7 @@ function moveLeadToCustomerOnConvert(q){
   if(cust){
     cust.lastOrderDate = q.convertedDate;
     if(lead && lead.product) cust.product = lead.product;
+    if(!cust.assignedTo) cust.assignedTo = (lead && lead.assignedTo) || q.employee || '';
   } else {
     db.crmCustomers.push({
       id: db.crmCustomers.length ? Math.max(...db.crmCustomers.map(x=>x.id))+1 : 1,
@@ -2135,6 +2182,7 @@ function moveLeadToCustomerOnConvert(q){
       product: (lead && lead.product) || '',
       followup: '',
       notes: (lead && lead.notes) || '',
+      assignedTo: (lead && lead.assignedTo) || q.employee || '',
       firstOrderDate: q.convertedDate,
       lastOrderDate: q.convertedDate,
       createdAt: Date.now()
@@ -2191,7 +2239,7 @@ function renderCRMCustomers(){
   const today = new Date().toISOString().slice(0,10);
   const tmr = new Date(); tmr.setDate(tmr.getDate()+1);
   const tomorrow = tmr.toISOString().slice(0,10);
-  let customers = db.crmCustomers||[];
+  let customers = (db.crmCustomers||[]).filter(c=> isAdmin() || !c.assignedTo || c.assignedTo === (currentUser && currentUser.name));
   const search = crmCustSearchTerm.toLowerCase().trim();
   if(search) customers = customers.filter(c=> (c.business||'').toLowerCase().includes(search) || (c.contact||'').toLowerCase().includes(search) || (c.phone||'').includes(search));
   const expired = customers.filter(c=> c.followup && c.followup < today);
@@ -2351,7 +2399,7 @@ function renderDashboardFollowups(){
   if(!body) return;
   const today = new Date().toISOString().slice(0,10);
   const closedStages = ['won','lost'];
-  const todays = (db.leads||[]).filter(l=> l.followup===today && !closedStages.includes(l.stage));
+  const todays = (db.leads||[]).filter(isLeadVisibleToCurrentUser).filter(l=> l.followup===today && !closedStages.includes(l.stage));
   document.getElementById('dashboard-followup-count').textContent = todays.length;
   if(!todays.length){ body.innerHTML = '<tr><td colspan="5" class="empty-row">Aaj koi follow-up nahi</td></tr>'; return; }
   body.innerHTML = todays.map(l=>{
