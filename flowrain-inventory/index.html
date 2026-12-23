@@ -190,6 +190,7 @@ tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:
 .badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;}
 .crm-stage-btn.active{background:var(--primary);color:#fff;border-color:var(--primary);}
 .crm-fu-filter-btn.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.crm-cust-filter-btn.active{background:var(--primary);color:#fff;border-color:var(--primary);}
 .fu-expired-btn{border-color:#dc2626;color:#dc2626;}
 .fu-expired-btn.active{background:#dc2626;color:#fff;border-color:#dc2626;}
 .badge.ok{background:var(--success-bg);color:var(--success);}
@@ -559,7 +560,8 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
         <section class="page" id="page-crm">
           <div class="toolbar" style="margin-bottom:14px;">
             <button type="button" class="btn btn-outline btn-sm crm-view-btn active" data-view="pipeline" onclick="setCRMView('pipeline',this)">📋 Pipeline</button>
-            <button type="button" class="btn btn-outline btn-sm crm-view-btn" data-view="followup" onclick="setCRMView('followup',this)">📅 Follow-ups</button>
+            <button type="button" class="btn btn-outline btn-sm crm-view-btn" data-view="followup" onclick="setCRMView('followup',this)">📅 Lead Follow-ups</button>
+            <button type="button" class="btn btn-outline btn-sm crm-view-btn" data-view="customers" onclick="setCRMView('customers',this)">👥 Customers</button>
           </div>
 
           <div id="crm-pipeline-view">
@@ -604,6 +606,30 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
               <div class="table-wrap"><table>
                 <thead><tr><th>Business</th><th>Mobile</th><th>Stage</th><th id="crm-fu-due-col" style="display:none;">Was Due</th><th>Product Interest</th><th>Reschedule / Action</th></tr></thead>
                 <tbody id="crm-followup-body"></tbody>
+              </table></div>
+            </div>
+          </div>
+
+          <div id="crm-customers-view" style="display:none;">
+            <div class="help-text" style="margin-bottom:10px;">Jab kisi lead ka order "Convert to Order" se confirm hota hai (Proforma Invoice / All Orders), wo yahan Customer bankar aa jata hai aur Leads list se hat jata hai. Inka follow-up (repeat order ke liye) yahin alag se liya jaata hai.</div>
+            <div class="card">
+              <div class="card-head">
+                <h3 id="crm-cust-heading">👥 Customers</h3>
+                <span class="badge" id="crm-cust-count" style="background:#fef3c7;color:#92400e;">0</span>
+              </div>
+              <div class="toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                <input type="text" class="form-control" id="crm-cust-search" placeholder="Search business, contact, mobile..." style="max-width:220px;">
+                <button type="button" class="btn btn-outline btn-sm crm-cust-filter-btn" data-cf="all" onclick="setCRMCustFilter('all',this)">All</button>
+                <button type="button" class="btn btn-outline btn-sm crm-cust-filter-btn fu-expired-btn" data-cf="expired" onclick="setCRMCustFilter('expired',this)">⚠ Expired <span id="cf-count-expired"></span></button>
+                <button type="button" class="btn btn-outline btn-sm crm-cust-filter-btn active" data-cf="today" onclick="setCRMCustFilter('today',this)">📅 Today <span id="cf-count-today"></span></button>
+                <button type="button" class="btn btn-outline btn-sm crm-cust-filter-btn" data-cf="tomorrow" onclick="setCRMCustFilter('tomorrow',this)">🔜 Tomorrow <span id="cf-count-tomorrow"></span></button>
+                <label style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;">Date se filter:
+                  <input type="date" class="form-control" id="crm-cust-date-pick" style="max-width:170px;">
+                </label>
+              </div>
+              <div class="table-wrap"><table>
+                <thead><tr><th>Business</th><th>Contact</th><th>Mobile</th><th>Product</th><th>Last Order</th><th>Next Follow-up</th><th>Actions</th></tr></thead>
+                <tbody id="crm-cust-body"></tbody>
               </table></div>
             </div>
           </div>
@@ -1206,6 +1232,46 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
   </div>
 </div>
 
+<!-- CRM CUSTOMER MODAL -->
+<div class="modal-overlay" id="crm-cust-modal">
+  <div class="modal">
+    <h3>Edit Customer</h3>
+    <form id="crm-cust-form">
+      <input type="hidden" id="cc-id">
+      <div class="form-group">
+        <label>Business Name</label>
+        <input type="text" class="form-control" id="cc-business" required>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Contact Person</label>
+          <input type="text" class="form-control" id="cc-contact">
+        </div>
+        <div class="form-group">
+          <label>Mobile Number</label>
+          <input type="tel" class="form-control" id="cc-phone">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Product</label>
+        <input type="text" class="form-control" id="cc-product">
+      </div>
+      <div class="form-group">
+        <label>Next Follow-up Date (repeat order)</label>
+        <input type="date" class="form-control" id="cc-followup">
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea class="form-control" id="cc-notes" rows="2"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cc-cancel-btn">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- PRODUCT MODAL -->
 <div class="modal-overlay" id="product-modal">
   <div class="modal">
@@ -1408,6 +1474,7 @@ function loadDB(){
     const parsed = JSON.parse(raw);
     if(!parsed.quotations) parsed.quotations = [];
     if(!parsed.leads) parsed.leads = [];
+    if(!parsed.crmCustomers) parsed.crmCustomers = [];
     parsed.products.forEach(p=>{ if(p.gst==null) p.gst = 0; });
     if(!parsed.sales) parsed.sales = [];
     if(!parsed.customers) parsed.customers = [];
@@ -1496,7 +1563,8 @@ function loadDB(){
       {id:10, username:'sunita', password:'sunita123', name:'Sunita Rao', role:'Sales Executive'}
     ],
     quotations: [],
-    leads: []
+    leads: [],
+    crmCustomers: []
   };
   localStorage.setItem(DB_KEY, JSON.stringify(seed));
   return seed;
@@ -1780,11 +1848,14 @@ function setCRMView(view, btn){
   document.querySelectorAll('.crm-view-btn').forEach(b=> b.classList.toggle('active', b===btn));
   document.getElementById('crm-pipeline-view').style.display = view==='pipeline' ? 'block' : 'none';
   document.getElementById('crm-followup-view').style.display = view==='followup' ? 'block' : 'none';
+  document.getElementById('crm-customers-view').style.display = view==='customers' ? 'block' : 'none';
   if(view==='followup') renderCRMFollowups();
+  if(view==='customers') renderCRMCustomers();
 }
 function renderCRM(){
   renderCRMPipeline();
   renderCRMFollowups();
+  renderCRMCustomers();
   renderDashboardFollowups();
 }
 function renderCRMPipeline(){
@@ -1988,6 +2059,147 @@ document.getElementById('crm-followup-date-pick').addEventListener('change', ()=
   crmFollowupFilter = 'date';
   document.querySelectorAll('.crm-fu-filter-btn').forEach(b=> b.classList.remove('active'));
   renderCRMFollowups();
+});
+
+/* ---------- CRM CUSTOMERS (order-confirmed leads) ---------- */
+function moveLeadToCustomerOnConvert(q){
+  db.leads = db.leads || [];
+  db.crmCustomers = db.crmCustomers || [];
+  const phoneDigits = (q.customerMobile||'').replace(/\D/g,'');
+  let lead = (q.customer) ? db.leads.find(l=> (l.business||'').toLowerCase()===q.customer.toLowerCase()) : null;
+  if(!lead && phoneDigits) lead = db.leads.find(l=> (l.phone||'').replace(/\D/g,'')===phoneDigits);
+  let cust = (q.customer) ? db.crmCustomers.find(c=> (c.business||'').toLowerCase()===q.customer.toLowerCase()) : null;
+  if(!cust && phoneDigits) cust = db.crmCustomers.find(c=> (c.phone||'').replace(/\D/g,'')===phoneDigits);
+  if(cust){
+    cust.lastOrderDate = q.convertedDate;
+    if(lead && lead.product) cust.product = lead.product;
+  } else {
+    db.crmCustomers.push({
+      id: db.crmCustomers.length ? Math.max(...db.crmCustomers.map(x=>x.id))+1 : 1,
+      business: (lead && lead.business) || q.customer || 'Unknown',
+      contact: (lead && lead.contact) || '',
+      phone: (lead && lead.phone) || q.customerMobile || '',
+      product: (lead && lead.product) || '',
+      followup: '',
+      notes: (lead && lead.notes) || '',
+      firstOrderDate: q.convertedDate,
+      lastOrderDate: q.convertedDate,
+      createdAt: Date.now()
+    });
+  }
+  if(lead){
+    db.leads = db.leads.filter(l=> l.id!==lead.id);
+  }
+}
+let crmCustFilter = 'today';
+let crmCustSearchTerm = '';
+function setCRMCustFilter(key, btn){
+  crmCustFilter = key;
+  document.querySelectorAll('.crm-cust-filter-btn').forEach(b=> b.classList.toggle('active', b===btn));
+  const datePick = document.getElementById('crm-cust-date-pick');
+  if(datePick) datePick.value = '';
+  renderCRMCustomers();
+}
+function renderCustomerFollowupRows(list, showDue){
+  const cols = showDue ? 7 : 6;
+  if(!list.length) return `<tr><td colspan="${cols}" class="empty-row">Koi customer nahi</td></tr>`;
+  return list.map(c=>{
+    const phone = (c.phone||'').replace(/\D/g,'');
+    return `<tr>
+      <td style="font-weight:600;">${esc(c.business)}</td>
+      <td>${esc(c.contact||'-')}</td>
+      <td>${esc(c.phone||'-')}</td>
+      <td>${esc(c.product||'-')}</td>
+      <td>${esc(c.lastOrderDate||'-')}</td>
+      <td style="white-space:nowrap;color:${showDue?'#dc2626':'inherit'};font-weight:${showDue?'700':'400'};">${esc(c.followup||'-')}</td>
+      <td style="white-space:nowrap;">
+        <input type="date" class="form-control" style="width:132px;display:inline-block;" id="qfc-date-${c.id}">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="quickRescheduleCustomer(${c.id})" title="Naya follow-up date set karein">✓</button>
+        ${phone?`<a href="https://wa.me/91${phone}" target="_blank" style="margin:0 2px;">💬</a>`:''}
+        <button type="button" class="btn btn-ghost btn-sm" onclick="editCRMCustomer(${c.id})">✏️</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function quickRescheduleCustomer(id){
+  const input = document.getElementById('qfc-date-'+id);
+  const val = input ? input.value : '';
+  if(!val){ toast('Nayi follow-up date choose karein'); return; }
+  const c = (db.crmCustomers||[]).find(x=>x.id===id);
+  if(!c) return;
+  c.followup = val;
+  saveDB(db);
+  renderCRMCustomers();
+  toast('Follow-up date update ho gaya');
+}
+function renderCRMCustomers(){
+  const body = document.getElementById('crm-cust-body');
+  if(!body) return;
+  const today = new Date().toISOString().slice(0,10);
+  const tmr = new Date(); tmr.setDate(tmr.getDate()+1);
+  const tomorrow = tmr.toISOString().slice(0,10);
+  let customers = db.crmCustomers||[];
+  const search = crmCustSearchTerm.toLowerCase().trim();
+  if(search) customers = customers.filter(c=> (c.business||'').toLowerCase().includes(search) || (c.contact||'').toLowerCase().includes(search) || (c.phone||'').includes(search));
+  const expired = customers.filter(c=> c.followup && c.followup < today);
+  const todays = customers.filter(c=> c.followup === today);
+  const tomorrows = customers.filter(c=> c.followup === tomorrow);
+  document.getElementById('cf-count-expired').textContent = '(' + expired.length + ')';
+  document.getElementById('cf-count-today').textContent = '(' + todays.length + ')';
+  document.getElementById('cf-count-tomorrow').textContent = '(' + tomorrows.length + ')';
+  document.getElementById('crm-cust-count').textContent = customers.length;
+
+  let list = customers, showDue = false, heading = '👥 Customers';
+  if(crmCustFilter === 'expired'){ list = expired; showDue = true; heading = '⚠ Expired Customer Follow-ups'; }
+  else if(crmCustFilter === 'today'){ list = todays; heading = "📅 Today's Customer Follow-ups (" + today + ')'; }
+  else if(crmCustFilter === 'tomorrow'){ list = tomorrows; heading = '🔜 Tomorrow ke Customer Follow-ups (' + tomorrow + ')'; }
+  else if(crmCustFilter === 'date'){
+    const datePick = document.getElementById('crm-cust-date-pick').value;
+    list = datePick ? customers.filter(c=> c.followup===datePick) : [];
+    heading = '🔍 Customer Follow-ups — ' + (datePick || 'date choose karein');
+  } else {
+    heading = '👥 All Customers';
+  }
+  document.getElementById('crm-cust-heading').textContent = heading;
+  body.innerHTML = renderCustomerFollowupRows(list, showDue);
+}
+document.getElementById('crm-cust-search').addEventListener('input', e=>{
+  crmCustSearchTerm = e.target.value;
+  renderCRMCustomers();
+});
+document.getElementById('crm-cust-date-pick').addEventListener('change', ()=>{
+  crmCustFilter = 'date';
+  document.querySelectorAll('.crm-cust-filter-btn').forEach(b=> b.classList.remove('active'));
+  renderCRMCustomers();
+});
+function editCRMCustomer(id){
+  const c = (db.crmCustomers||[]).find(x=>x.id===id);
+  if(!c) return;
+  document.getElementById('cc-id').value = c.id;
+  document.getElementById('cc-business').value = c.business||'';
+  document.getElementById('cc-contact').value = c.contact||'';
+  document.getElementById('cc-phone').value = c.phone||'';
+  document.getElementById('cc-product').value = c.product||'';
+  document.getElementById('cc-followup').value = c.followup||'';
+  document.getElementById('cc-notes').value = c.notes||'';
+  document.getElementById('crm-cust-modal').classList.add('active');
+}
+document.getElementById('cc-cancel-btn').addEventListener('click', ()=> document.getElementById('crm-cust-modal').classList.remove('active'));
+document.getElementById('crm-cust-form').addEventListener('submit', e=>{
+  e.preventDefault();
+  const id = Number(document.getElementById('cc-id').value);
+  const c = (db.crmCustomers||[]).find(x=>x.id===id);
+  if(!c) return;
+  c.business = document.getElementById('cc-business').value.trim();
+  c.contact = document.getElementById('cc-contact').value.trim();
+  c.phone = document.getElementById('cc-phone').value.trim();
+  c.product = document.getElementById('cc-product').value.trim();
+  c.followup = document.getElementById('cc-followup').value;
+  c.notes = document.getElementById('cc-notes').value.trim();
+  saveDB(db);
+  document.getElementById('crm-cust-modal').classList.remove('active');
+  renderCRMCustomers();
+  toast('Customer updated');
 });
 
 function openRateHistory(productId){
@@ -3229,6 +3441,7 @@ function convertToOrder(id){
     const n = (db.quotations||[]).filter(x=>x.piNumber).length + 1;
     q.piNumber = 'PI-' + String(n).padStart(5,'0');
   }
+  moveLeadToCustomerOnConvert(q);
   saveDB(db);
   renderAll();
   toast(`Converted to order ${q.poNumber}, Proforma Invoice ${q.piNumber} generated, stock updated`);
