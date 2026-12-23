@@ -594,7 +594,7 @@ const LUNCH_BREAK_END_MIN=14*60+15;   // 2:15 PM -- check-in during lunch break 
 const FULL_DAY_MIN_MINUTES=420;   // at least 7 hours actually worked to count as a full present day
 const HALF_DAY_MIN_MINUTES=240;   // at least 4 hours actually worked to count as half-day
 
-function minutesOfDay(ts){const d=new Date(ts);return d.getHours()*60+d.getMinutes();}
+function minutesOfDay(ts){const d=new Date(new Date(ts).getTime()+5.5*60*60000);return d.getUTCHours()*60+d.getUTCMinutes();} // always IST, regardless of device's own timezone setting
 function isLatePunch(checkIn){
   if(!checkIn) return false;
   const m=minutesOfDay(checkIn);
@@ -1518,8 +1518,8 @@ function renderAttendance(){
     const rec=attendance.find(a=>a.employeeId===emp.id && a.date===date);
     const status=rec?rec.status:'not-marked';
     attInitialStatus[emp.id]=status;
-    const checkIn=rec&&rec.checkIn?new Date(rec.checkIn).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):'-';
-    const checkOut=rec&&rec.checkOut?new Date(rec.checkOut).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):'-';
+    const checkIn=rec&&rec.checkIn?new Date(rec.checkIn).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}):'-';
+    const checkOut=rec&&rec.checkOut?new Date(rec.checkOut).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}):'-';
     const markedByMap={self:'<span class="badge badge-blue">Self</span>',auto:'<span class="badge badge-amber">Auto</span>'};
     const markedBy=rec?(markedByMap[rec.source]||'<span class="badge badge-gray">Admin</span>'):'';
     const lateBadge=rec&&rec.late?(rec.lateExcused
@@ -1595,15 +1595,15 @@ function renderMyAttendance(){
     inBtn.style.display='block'; outBtn.style.display='none';
     iconEl.textContent='⏳';
   }else if(rec.checkIn && !rec.checkOut){
-    const t=new Date(rec.checkIn).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+    const t=new Date(rec.checkIn).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'});
     const hint=rec.status==='half-day'?' <span class="badge badge-amber">1:30 ke baad — half-day</span>':'';
     const lateHint=rec.late?' <span class="badge badge-amber">Late punch-in</span>':'';
     statusEl.innerHTML=`<span class="badge badge-green">Checked in at ${t}</span>${hint}${lateHint}`;
     inBtn.style.display='none'; outBtn.style.display='block';
     iconEl.textContent='🟢';
   }else{
-    const ti=new Date(rec.checkIn).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
-    const to=new Date(rec.checkOut).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+    const ti=new Date(rec.checkIn).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'});
+    const to=new Date(rec.checkOut).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'});
     const badgeMap={present:'badge-green',absent:'badge-red','half-day':'badge-amber'};
     const lateHint=rec.late?' <span class="badge badge-amber">Late punch-in</span>':'';
     statusEl.innerHTML=`<span class="badge ${badgeMap[rec.status]||'badge-blue'}">Done for today: ${ti} → ${to} (${esc(rec.status)})</span>${lateHint}`;
@@ -1624,8 +1624,8 @@ function renderMyAttendance(){
     <div class="snap-pill pending"><div class="snap-n">${lateCount}</div><div class="snap-l">Late</div></div>`;
   document.getElementById('my-att-body').innerHTML=mine.length===0?`<tr><td colspan="4"><div class="empty-state"><div class="icon">📅</div><p>Is month koi record nahi</p></div></td></tr>`:
     mine.map(a=>{
-      const ci=a.checkIn?new Date(a.checkIn).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):'-';
-      const co=a.checkOut?new Date(a.checkOut).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):'-';
+      const ci=a.checkIn?new Date(a.checkIn).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}):'-';
+      const co=a.checkOut?new Date(a.checkOut).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}):'-';
       const badgeMap={present:'badge-green',absent:'badge-red',leave:'badge-amber','half-day':'badge-blue'};
       const lateBadge=a.late?' <span class="badge badge-amber">Late</span>':'';
       return `<tr><td class="date-chip">${a.date}</td><td>${ci}${lateBadge}</td><td>${co}</td><td><span class="badge ${badgeMap[a.status]||'badge-gray'}">${esc(a.status)}</span></td></tr>`;
@@ -1651,7 +1651,7 @@ async function employeeCheckIn(){
   await autoSyncLeaveFromAttendance(currentUser.id,curMonth());
   if(late){
     const emp=employees.find(e=>e.id===currentUser.id);
-    const t=new Date(now).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+    const t=new Date(now).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'});
     sendWhatsAppAlert(`Flowrain: ${emp?emp.name:'Employee'} ne aaj late check-in kiya (${t}, 9:50 AM ke baad).`);
   }
   toast((late?'Late punch-in noted (9:50 ke baad). ':'')+(status==='half-day'?'Check-in done! (1:30 ke baad aane se half-day count hoga)':'Check-in done!'));
