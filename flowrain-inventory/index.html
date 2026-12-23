@@ -189,6 +189,8 @@ tbody tr:hover{background:rgba(95,174,47,0.08) !important;transform:translateX(2
 tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
 .badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;}
 .crm-stage-btn.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.crm-fu-filter-btn.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.crm-fu-filter-btn[data-fu="expired"].active{background:#dc2626;color:#fff;border-color:#dc2626;}
 .badge.ok{background:var(--success-bg);color:var(--success);}
 .badge.low{background:var(--warning-bg);color:var(--warning);animation:badgePulse 1.6s ease-in-out infinite;}
 .badge.out{background:var(--danger-bg);color:var(--danger);animation:badgePulse 1.6s ease-in-out infinite;}
@@ -312,6 +314,18 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
             <h2 id="dash-greeting">👋 Welcome back!</h2>
             <p id="dash-date"></p>
           </div>
+
+          <div class="card" id="dashboard-followup-card" style="margin-bottom:16px;border-top:3px solid #d97706;">
+            <div class="card-head">
+              <h3>📅 Today's Follow-ups</h3>
+              <span class="badge" id="dashboard-followup-count" style="background:#fef3c7;color:#92400e;">0</span>
+            </div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Business</th><th>Mobile</th><th>Stage</th><th>Product Interest</th><th></th></tr></thead>
+              <tbody id="dashboard-followup-body"></tbody>
+            </table></div>
+          </div>
+
           <div id="admin-profit-section">
           <div class="section-title">🧮 Orders Profit (Converted Quotations)</div>
           <p class="help-text" style="margin:-4px 0 10px;">Purchase amount stock se aur sales amount converted orders se automatically fetch hota hai.</p>
@@ -572,38 +586,23 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
           </div>
 
           <div id="crm-followup-view" style="display:none;">
-            <div class="card" style="margin-bottom:14px;border:1.5px solid #dc2626;">
-              <div class="card-head">
-                <h3 style="color:#dc2626;">⚠ Expired Follow-ups</h3>
-                <span class="badge" id="crm-expired-count" style="background:#fee2e2;color:#dc2626;">0</span>
-              </div>
-              <div class="help-text" style="margin:-4px 0 10px;">Jin follow-ups ki date nikal chuki hai aur abhi tak li nahi gayi (Won/Lost chhodkar).</div>
-              <div class="table-wrap"><table>
-                <thead><tr><th>Business</th><th>Mobile</th><th>Stage</th><th>Was Due</th><th>Product Interest</th><th>Reschedule / Action</th></tr></thead>
-                <tbody id="crm-expired-body"></tbody>
-              </table></div>
-            </div>
-
-            <div class="card" style="margin-bottom:14px;">
-              <div class="card-head">
-                <h3>📅 Today's Follow-ups</h3>
-                <span class="badge" id="crm-today-count" style="background:#fef3c7;color:#92400e;">0</span>
-              </div>
-              <div class="table-wrap"><table>
-                <thead><tr><th>Business</th><th>Mobile</th><th>Stage</th><th>Product Interest</th><th>Reschedule / Action</th></tr></thead>
-                <tbody id="crm-today-body"></tbody>
-              </table></div>
-            </div>
-
             <div class="card">
               <div class="card-head">
-                <h3>🔍 Follow-ups by Date</h3>
-                <input type="date" class="form-control" id="crm-followup-date-pick" style="max-width:180px;">
+                <h3 id="crm-followup-heading">📅 Follow-ups</h3>
+                <span class="badge" id="crm-followup-count" style="background:#fef3c7;color:#92400e;">0</span>
               </div>
-              <div class="help-text" style="margin:-4px 0 10px;">Kisi bhi specific date (jaise kal) ke follow-ups ki count aur list dekhne ke liye date choose karein.</div>
+              <div class="toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                <button type="button" class="btn btn-outline btn-sm crm-fu-filter-btn" data-fu="expired" onclick="setCRMFollowupFilter('expired',this)" style="border-color:#dc2626;color:#dc2626;">⚠ Expired <span id="fu-count-expired"></span></button>
+                <button type="button" class="btn btn-outline btn-sm crm-fu-filter-btn active" data-fu="today" onclick="setCRMFollowupFilter('today',this)">📅 Today <span id="fu-count-today"></span></button>
+                <button type="button" class="btn btn-outline btn-sm crm-fu-filter-btn" data-fu="tomorrow" onclick="setCRMFollowupFilter('tomorrow',this)">🔜 Tomorrow <span id="fu-count-tomorrow"></span></button>
+                <label style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;">Date se filter:
+                  <input type="date" class="form-control" id="crm-followup-date-pick" style="max-width:170px;">
+                </label>
+              </div>
+              <div class="help-text" id="crm-followup-helptext" style="margin:-4px 0 10px;"></div>
               <div class="table-wrap"><table>
-                <thead><tr><th>Business</th><th>Mobile</th><th>Stage</th><th>Product Interest</th><th>Reschedule / Action</th></tr></thead>
-                <tbody id="crm-bydate-body"></tbody>
+                <thead><tr><th>Business</th><th>Mobile</th><th>Stage</th><th id="crm-fu-due-col" style="display:none;">Was Due</th><th>Product Interest</th><th>Reschedule / Action</th></tr></thead>
+                <tbody id="crm-followup-body"></tbody>
               </table></div>
             </div>
           </div>
@@ -1785,6 +1784,7 @@ function setCRMView(view, btn){
 function renderCRM(){
   renderCRMPipeline();
   renderCRMFollowups();
+  renderDashboardFollowups();
 }
 function renderCRMPipeline(){
   const body = document.getElementById('crm-body');
@@ -1935,35 +1935,59 @@ function quickRescheduleLead(id){
   renderCRM();
   toast('Follow-up date update ho gaya');
 }
+let crmFollowupFilter = 'today';
+function setCRMFollowupFilter(key, btn){
+  crmFollowupFilter = key;
+  document.querySelectorAll('.crm-fu-filter-btn').forEach(b=> b.classList.toggle('active', b===btn));
+  const datePick = document.getElementById('crm-followup-date-pick');
+  if(datePick) datePick.value = '';
+  renderCRMFollowups();
+}
 function renderCRMFollowups(){
-  const expiredBody = document.getElementById('crm-expired-body');
-  if(!expiredBody) return;
-  const today = new Date().toISOString().slice(0,10);
+  const body = document.getElementById('crm-followup-body');
+  if(!body) return;
+  const todayDate = new Date();
+  const today = todayDate.toISOString().slice(0,10);
+  const tmr = new Date(todayDate); tmr.setDate(tmr.getDate()+1);
+  const tomorrow = tmr.toISOString().slice(0,10);
   const closedStages = ['won','lost'];
   const leads = db.leads||[];
   const expired = leads.filter(l=> l.followup && l.followup < today && !closedStages.includes(l.stage));
   const todays = leads.filter(l=> l.followup === today && !closedStages.includes(l.stage));
-  document.getElementById('crm-expired-count').textContent = expired.length;
-  document.getElementById('crm-today-count').textContent = todays.length;
-  expiredBody.innerHTML = renderFollowupRows(expired, true);
-  document.getElementById('crm-today-body').innerHTML = renderFollowupRows(todays, false);
-  const datePick = document.getElementById('crm-followup-date-pick');
-  if(datePick && !datePick.value){
-    const tmr = new Date(); tmr.setDate(tmr.getDate()+1);
-    datePick.value = tmr.toISOString().slice(0,10);
+  const tomorrows = leads.filter(l=> l.followup === tomorrow && !closedStages.includes(l.stage));
+  document.getElementById('fu-count-expired').textContent = '(' + expired.length + ')';
+  document.getElementById('fu-count-today').textContent = '(' + todays.length + ')';
+  document.getElementById('fu-count-tomorrow').textContent = '(' + tomorrows.length + ')';
+
+  let list = todays, showDue = false, heading = "📅 Today's Follow-ups", help = '', badgeBg = '#fef3c7', badgeColor = '#92400e';
+  if(crmFollowupFilter === 'expired'){
+    list = expired; showDue = true; heading = '⚠ Expired Follow-ups';
+    help = 'Jin follow-ups ki date nikal chuki hai aur abhi tak li nahi gayi (Won/Lost chhodkar).';
+    badgeBg = '#fee2e2'; badgeColor = '#dc2626';
+  } else if(crmFollowupFilter === 'today'){
+    list = todays; heading = "📅 Today's Follow-ups (" + today + ')';
+  } else if(crmFollowupFilter === 'tomorrow'){
+    list = tomorrows; heading = '🔜 Tomorrow ke Follow-ups (' + tomorrow + ')';
+  } else if(crmFollowupFilter === 'date'){
+    const datePick = document.getElementById('crm-followup-date-pick').value;
+    list = datePick ? leads.filter(l=> l.followup===datePick && !closedStages.includes(l.stage)) : [];
+    heading = '🔍 Follow-ups — ' + (datePick || 'date choose karein');
+    help = 'Kisi bhi din (past ya future) ke follow-ups dekhne ke liye upar date choose karein.';
   }
-  renderCRMByDate();
+  document.getElementById('crm-followup-heading').textContent = heading;
+  const countBadge = document.getElementById('crm-followup-count');
+  countBadge.textContent = list.length;
+  countBadge.style.background = badgeBg;
+  countBadge.style.color = badgeColor;
+  document.getElementById('crm-followup-helptext').textContent = help;
+  document.getElementById('crm-fu-due-col').style.display = showDue ? '' : 'none';
+  body.innerHTML = renderFollowupRows(list, showDue);
 }
-function renderCRMByDate(){
-  const datePick = document.getElementById('crm-followup-date-pick');
-  const byDateBody = document.getElementById('crm-bydate-body');
-  if(!datePick || !byDateBody) return;
-  const date = datePick.value;
-  const closedStages = ['won','lost'];
-  const leads = (db.leads||[]).filter(l=> l.followup===date && !closedStages.includes(l.stage));
-  byDateBody.innerHTML = renderFollowupRows(leads, false);
-}
-document.getElementById('crm-followup-date-pick').addEventListener('change', renderCRMByDate);
+document.getElementById('crm-followup-date-pick').addEventListener('change', ()=>{
+  crmFollowupFilter = 'date';
+  document.querySelectorAll('.crm-fu-filter-btn').forEach(b=> b.classList.remove('active'));
+  renderCRMFollowups();
+});
 
 function openRateHistory(productId){
   const p = db.products.find(x=>x.id===productId);
@@ -2056,6 +2080,29 @@ function removeCustomerRate(productId){
   renderCustomerRatesTable();
 }
 
+function renderDashboardFollowups(){
+  const body = document.getElementById('dashboard-followup-body');
+  if(!body) return;
+  const today = new Date().toISOString().slice(0,10);
+  const closedStages = ['won','lost'];
+  const todays = (db.leads||[]).filter(l=> l.followup===today && !closedStages.includes(l.stage));
+  document.getElementById('dashboard-followup-count').textContent = todays.length;
+  if(!todays.length){ body.innerHTML = '<tr><td colspan="5" class="empty-row">Aaj koi follow-up nahi</td></tr>'; return; }
+  body.innerHTML = todays.map(l=>{
+    const meta = LEAD_STAGE_META[l.stage] || LEAD_STAGE_META.new_inquiry;
+    const phone = (l.phone||'').replace(/\D/g,'');
+    return `<tr>
+      <td style="font-weight:600;">${esc(l.business)}</td>
+      <td>${esc(l.phone||'-')}</td>
+      <td><span class="badge" style="background:${meta.color}22;color:${meta.color};">${meta.label}</span></td>
+      <td>${esc(l.product||'-')}</td>
+      <td style="white-space:nowrap;">
+        ${phone?`<a href="https://wa.me/91${phone}" target="_blank" style="margin-right:6px;">💬</a>`:''}
+        <button type="button" class="btn btn-ghost btn-sm" onclick="editLead(${l.id})">✏️</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
 function renderDashboard(){
   const greetEl = document.getElementById('dash-greeting');
   const dateEl = document.getElementById('dash-date');
@@ -2067,6 +2114,7 @@ function renderDashboard(){
   if(dateEl){
     dateEl.textContent = new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
   }
+  renderDashboardFollowups();
   const total = db.products.length;
   const value = db.products.reduce((s,p)=> s + p.qty*Number(p.price)*(1+(Number(p.gst)||0)/100), 0);
   const out = db.products.filter(p=> p.qty<=0).length;
