@@ -1209,6 +1209,18 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
           </select>
         </div>
       </div>
+      <div class="form-group" id="lead-lost-reason-group" style="display:none;">
+        <label>Lost Reason</label>
+        <select class="form-control" id="lead-lost-reason">
+          <option value="">-- Select Reason --</option>
+          <option value="Price too high">Price too high</option>
+          <option value="Competitor chosen">Competitor chosen</option>
+          <option value="No response / Not interested">No response / Not interested</option>
+          <option value="Budget not approved">Budget not approved</option>
+          <option value="Timing not right">Timing not right</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
       <div class="form-group">
         <label>Product Interest</label>
         <input type="text" class="form-control" id="lead-product" placeholder="e.g. 63mm Pipe">
@@ -1878,9 +1890,15 @@ function renderCRMPipeline(){
   leads.sort((a,b)=> (b.createdAt||0)-(a.createdAt||0));
   const today = new Date().toISOString().slice(0,10);
   const strip = document.getElementById('crm-source-strip');
-  const srcCounts = {};
-  (db.leads||[]).forEach(l=>{ const s=l.source||'Other'; srcCounts[s]=(srcCounts[s]||0)+1; });
-  strip.innerHTML = Object.keys(srcCounts).length ? Object.entries(srcCounts).map(([s,c])=>`<span class="badge" style="background:#f1f5f9;color:#0f2a46;">${esc(s)}: ${c}</span>`).join('') : '';
+  if(crmStageFilter==='lost'){
+    const reasonCounts = {};
+    (db.leads||[]).filter(l=>l.stage==='lost').forEach(l=>{ const r=l.lostReason||'Not specified'; reasonCounts[r]=(reasonCounts[r]||0)+1; });
+    strip.innerHTML = Object.keys(reasonCounts).length ? Object.entries(reasonCounts).map(([r,c])=>`<span class="badge" style="background:#fee2e2;color:#991b1b;">${esc(r)}: ${c}</span>`).join('') : '';
+  } else {
+    const srcCounts = {};
+    (db.leads||[]).forEach(l=>{ const s=l.source||'Other'; srcCounts[s]=(srcCounts[s]||0)+1; });
+    strip.innerHTML = Object.keys(srcCounts).length ? Object.entries(srcCounts).map(([s,c])=>`<span class="badge" style="background:#f1f5f9;color:#0f2a46;">${esc(s)}: ${c}</span>`).join('') : '';
+  }
   if(!leads.length){
     let msg = 'Koi lead nahi';
     if(search){
@@ -1901,7 +1919,7 @@ function renderCRMPipeline(){
       <td>${esc(l.contact||'-')}</td>
       <td>${esc(l.phone||'-')}</td>
       <td><span class="badge" style="background:#f1f5f9;color:#0f2a46;">${esc(l.source||'-')}</span></td>
-      <td><span class="badge" style="background:${meta.color}22;color:${meta.color};">${meta.label}</span></td>
+      <td><span class="badge" style="background:${meta.color}22;color:${meta.color};">${meta.label}</span>${l.stage==='lost' && l.lostReason ? `<div style="font-size:11px;color:#6b7280;margin-top:3px;">${esc(l.lostReason)}</div>` : ''}</td>
       <td>${esc(l.product||'-')}</td>
       <td style="color:${overdue?'#dc2626':'inherit'};font-weight:${overdue?'700':'400'};">${l.followup||'-'}${overdue?' ⚠':''}</td>
       <td style="white-space:nowrap;">
@@ -1912,12 +1930,18 @@ function renderCRMPipeline(){
     </tr>`;
   }).join('');
 }
+function toggleLostReasonField(){
+  const isLost = document.getElementById('lead-stage').value === 'lost';
+  document.getElementById('lead-lost-reason-group').style.display = isLost ? 'block' : 'none';
+}
+document.getElementById('lead-stage').addEventListener('change', toggleLostReasonField);
 function openAddLead(){
   document.getElementById('lead-modal-title').textContent = 'Add Lead';
   document.getElementById('lead-form').reset();
   document.getElementById('lead-id').value = '';
   document.getElementById('lead-stage').value = 'new_inquiry';
   document.getElementById('lead-to-quote-btn').style.display = 'none';
+  toggleLostReasonField();
   document.getElementById('lead-modal').classList.add('active');
 }
 document.getElementById('add-lead-btn').addEventListener('click', openAddLead);
@@ -1935,6 +1959,8 @@ function editLead(id){
   document.getElementById('lead-product').value = l.product||'';
   document.getElementById('lead-followup').value = l.followup||'';
   document.getElementById('lead-notes').value = l.notes||'';
+  document.getElementById('lead-lost-reason').value = l.lostReason||'';
+  toggleLostReasonField();
   document.getElementById('lead-to-quote-btn').style.display = 'inline-flex';
   document.getElementById('lead-modal').classList.add('active');
 }
@@ -1948,12 +1974,19 @@ function deleteLead(id){
 document.getElementById('lead-form').addEventListener('submit', e=>{
   e.preventDefault();
   const id = document.getElementById('lead-id').value;
+  const stage = document.getElementById('lead-stage').value;
+  if(stage==='lost' && !document.getElementById('lead-lost-reason').value){
+    toast('Lost reason select karein');
+    document.getElementById('lead-lost-reason').focus();
+    return;
+  }
   const data = {
     business: document.getElementById('lead-business').value.trim(),
     contact: document.getElementById('lead-contact').value.trim(),
     phone: document.getElementById('lead-phone').value.trim(),
     source: document.getElementById('lead-source').value,
-    stage: document.getElementById('lead-stage').value,
+    stage: stage,
+    lostReason: stage==='lost' ? document.getElementById('lead-lost-reason').value : '',
     product: document.getElementById('lead-product').value.trim(),
     followup: document.getElementById('lead-followup').value,
     notes: document.getElementById('lead-notes').value.trim()
