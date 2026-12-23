@@ -1852,6 +1852,16 @@ function setCRMView(view, btn){
   if(view==='followup') renderCRMFollowups();
   if(view==='customers') renderCRMCustomers();
 }
+function jumpToCRMCustomer(business){
+  const btn = document.querySelector('.crm-view-btn[data-view="customers"]');
+  setCRMView('customers', btn);
+  const search = document.getElementById('crm-cust-search');
+  search.value = business;
+  crmCustSearchTerm = business;
+  crmCustFilter = 'all';
+  document.querySelectorAll('.crm-cust-filter-btn').forEach(b=> b.classList.toggle('active', b.dataset.cf==='all'));
+  renderCRMCustomers();
+}
 function renderCRM(){
   renderCRMPipeline();
   renderCRMFollowups();
@@ -1871,7 +1881,17 @@ function renderCRMPipeline(){
   const srcCounts = {};
   (db.leads||[]).forEach(l=>{ const s=l.source||'Other'; srcCounts[s]=(srcCounts[s]||0)+1; });
   strip.innerHTML = Object.keys(srcCounts).length ? Object.entries(srcCounts).map(([s,c])=>`<span class="badge" style="background:#f1f5f9;color:#0f2a46;">${esc(s)}: ${c}</span>`).join('') : '';
-  if(!leads.length){ body.innerHTML = '<tr><td colspan="8" class="empty-row">Koi lead nahi</td></tr>'; return; }
+  if(!leads.length){
+    let msg = 'Koi lead nahi';
+    if(search){
+      const matchCust = (db.crmCustomers||[]).find(c=> (c.business||'').toLowerCase().includes(search) || (c.contact||'').toLowerCase().includes(search) || (c.phone||'').includes(search));
+      if(matchCust){
+        msg = `"${esc(document.getElementById('crm-search').value)}" Leads me nahi mila — yeh order confirm hone ke baad <strong>Customer</strong> ban chuka hai. <button type="button" class="btn btn-outline btn-sm" style="margin-left:8px;" onclick="jumpToCRMCustomer('${esc(matchCust.business).replace(/'/g,"\\'")}')">👥 Customers me dekhein</button>`;
+      }
+    }
+    body.innerHTML = `<tr><td colspan="8" class="empty-row">${msg}</td></tr>`;
+    return;
+  }
   body.innerHTML = leads.map(l=>{
     const meta = LEAD_STAGE_META[l.stage] || LEAD_STAGE_META.new_inquiry;
     const overdue = l.followup && l.followup < today && !['won','lost'].includes(l.stage);
