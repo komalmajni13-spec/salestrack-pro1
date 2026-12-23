@@ -562,13 +562,19 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
             <button type="button" class="btn btn-outline btn-sm crm-view-btn active" data-view="pipeline" onclick="setCRMView('pipeline',this)">📋 Pipeline</button>
             <button type="button" class="btn btn-outline btn-sm crm-view-btn" data-view="followup" onclick="setCRMView('followup',this)">📅 Lead Follow-ups</button>
             <button type="button" class="btn btn-outline btn-sm crm-view-btn" data-view="customers" onclick="setCRMView('customers',this)">👥 Customers</button>
+            <button type="button" class="btn btn-outline btn-sm crm-view-btn" data-view="report" onclick="setCRMView('report',this)">📊 Report</button>
           </div>
 
           <div id="crm-pipeline-view">
           <div class="card">
             <div class="card-head">
               <h3>🎯 Leads / CRM Pipeline</h3>
-              <button type="button" class="btn btn-primary btn-sm" id="add-lead-btn">+ Add Lead</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-outline btn-sm" id="lead-export-btn">⬇ Export CSV</button>
+                <button type="button" class="btn btn-outline btn-sm" id="lead-import-btn">⬆ Import CSV</button>
+                <input type="file" id="lead-import-file" accept=".csv" style="display:none;">
+                <button type="button" class="btn btn-primary btn-sm" id="add-lead-btn">+ Add Lead</button>
+              </div>
             </div>
             <div class="toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
               <input type="text" class="form-control" id="crm-search" placeholder="Search business, contact, mobile..." style="max-width:260px;">
@@ -628,9 +634,16 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
                 </label>
               </div>
               <div class="table-wrap"><table>
-                <thead><tr><th>Business</th><th>Contact</th><th>Mobile</th><th>Product</th><th>Last Order</th><th>Next Follow-up</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Business</th><th>Contact</th><th>Mobile</th><th>Product</th><th>Last Order</th><th>Orders</th><th>Next Follow-up</th><th>Actions</th></tr></thead>
                 <tbody id="crm-cust-body"></tbody>
               </table></div>
+            </div>
+          </div>
+
+          <div id="crm-report-view" style="display:none;">
+            <div class="card">
+              <div class="card-head"><h3>📊 Conversion Report</h3></div>
+              <div id="crm-report-body"></div>
             </div>
           </div>
         </section>
@@ -1239,6 +1252,10 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
         <label>Notes</label>
         <textarea class="form-control" id="lead-notes" rows="2"></textarea>
       </div>
+      <div class="form-group" id="lead-timeline-group" style="display:none;">
+        <label>Activity Timeline</label>
+        <div id="lead-timeline-list" style="max-height:150px;overflow-y:auto;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;font-size:12px;"></div>
+      </div>
       <div class="modal-actions" style="justify-content:space-between;">
         <button type="button" class="btn btn-outline btn-sm" id="lead-to-quote-btn" style="display:none;">📝 Create Quotation</button>
         <div style="display:flex;gap:8px;">
@@ -1287,6 +1304,20 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
         <button type="submit" class="btn btn-primary">Save</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- CRM CUSTOMER ORDER HISTORY MODAL -->
+<div class="modal-overlay" id="cc-history-modal">
+  <div class="modal">
+    <h3 id="cc-history-title">Order History</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Date</th><th>PO No.</th><th>PI No.</th><th>Amount (₹)</th></tr></thead>
+      <tbody id="cc-history-body"></tbody>
+    </table></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" onclick="document.getElementById('cc-history-modal').classList.remove('active')">Close</button>
+    </div>
   </div>
 </div>
 
@@ -1367,6 +1398,10 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
 </div>
 
 <div class="toast" id="toast"></div>
+<div id="followup-reminder-banner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:9999;background:#fef3c7;color:#92400e;padding:10px 16px;font-size:13px;font-weight:600;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.1);">
+  <span id="followup-reminder-text"></span>
+  <button type="button" onclick="document.getElementById('followup-reminder-banner').style.display='none'" style="margin-left:12px;background:none;border:none;font-weight:700;cursor:pointer;color:#92400e;">✕</button>
+</div>
 
 <script>
 (function(){
@@ -1672,6 +1707,7 @@ document.getElementById('login-form').addEventListener('submit', async e=>{
     applyRolePermissions(match.role, match.pages);
     renderAll();
     autoDownloadLrPhotos();
+    showFollowupReminderBanner();
   } else {
     document.getElementById('login-error').textContent = 'Invalid username or password';
     const card = document.querySelector('.login-card');
@@ -1867,8 +1903,10 @@ function setCRMView(view, btn){
   document.getElementById('crm-pipeline-view').style.display = view==='pipeline' ? 'block' : 'none';
   document.getElementById('crm-followup-view').style.display = view==='followup' ? 'block' : 'none';
   document.getElementById('crm-customers-view').style.display = view==='customers' ? 'block' : 'none';
+  document.getElementById('crm-report-view').style.display = view==='report' ? 'block' : 'none';
   if(view==='followup') renderCRMFollowups();
   if(view==='customers') renderCRMCustomers();
+  if(view==='report') renderCRMReport();
 }
 function jumpToCRMCustomer(business){
   const btn = document.querySelector('.crm-view-btn[data-view="customers"]');
@@ -1885,6 +1923,61 @@ function renderCRM(){
   renderCRMFollowups();
   renderCRMCustomers();
   renderDashboardFollowups();
+}
+function showFollowupReminderBanner(){
+  const today = new Date().toISOString().slice(0,10);
+  const closedStages = ['won','lost'];
+  const leads = (db.leads||[]).filter(isLeadVisibleToCurrentUser);
+  const leadOverdue = leads.filter(l=> l.followup && l.followup < today && !closedStages.includes(l.stage)).length;
+  const leadToday = leads.filter(l=> l.followup === today && !closedStages.includes(l.stage)).length;
+  const customers = (db.crmCustomers||[]).filter(c=> isAdmin() || !c.assignedTo || c.assignedTo === (currentUser && currentUser.name));
+  const custOverdue = customers.filter(c=> c.followup && c.followup < today).length;
+  const custToday = customers.filter(c=> c.followup === today).length;
+  const totalOverdue = leadOverdue + custOverdue;
+  const totalToday = leadToday + custToday;
+  const banner = document.getElementById('followup-reminder-banner');
+  if(!totalOverdue && !totalToday){ banner.style.display = 'none'; return; }
+  const parts = [];
+  if(totalOverdue) parts.push(`⚠ ${totalOverdue} follow-up(s) expired`);
+  if(totalToday) parts.push(`📅 ${totalToday} follow-up(s) aaj hain`);
+  document.getElementById('followup-reminder-text').textContent = parts.join(' • ');
+  banner.style.display = 'block';
+}
+function renderCRMReport(){
+  const body = document.getElementById('crm-report-body');
+  if(!body) return;
+  const leads = (db.leads||[]).filter(isLeadVisibleToCurrentUser);
+  const customers = (db.crmCustomers||[]).filter(c=> isAdmin() || !c.assignedTo || c.assignedTo === (currentUser && currentUser.name));
+  const won = leads.filter(l=>l.stage==='won').length;
+  const lost = leads.filter(l=>l.stage==='lost').length;
+  const open = leads.length - won - lost;
+  const totalClosed = won + lost;
+  const winRate = totalClosed ? Math.round((won/totalClosed)*100) : 0;
+  const bySource = {};
+  leads.forEach(l=>{ const s=l.source||'Other'; bySource[s]=bySource[s]||{total:0,won:0,lost:0}; bySource[s].total++; if(l.stage==='won') bySource[s].won++; if(l.stage==='lost') bySource[s].lost++; });
+  let execRows = '';
+  if(isAdmin()){
+    const byExec = {};
+    leads.forEach(l=>{ const e=l.assignedTo||'Unassigned'; byExec[e]=byExec[e]||{total:0,won:0,lost:0}; byExec[e].total++; if(l.stage==='won') byExec[e].won++; if(l.stage==='lost') byExec[e].lost++; });
+    execRows = `<h4 style="margin:18px 0 8px;">Executive-wise</h4><div class="table-wrap"><table><thead><tr><th>Executive</th><th>Total Leads</th><th>Won</th><th>Lost</th><th>Win Rate</th></tr></thead><tbody>${
+      Object.entries(byExec).map(([e,c])=>{ const tc=c.won+c.lost; const wr=tc?Math.round((c.won/tc)*100):0; return `<tr><td>${esc(e)}</td><td>${c.total}</td><td>${c.won}</td><td>${c.lost}</td><td>${wr}%</td></tr>`; }).join('')
+    }</tbody></table></div>`;
+  }
+  body.innerHTML = `
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
+      <div class="card" style="flex:1;min-width:120px;text-align:center;padding:14px;"><div style="font-size:22px;font-weight:700;">${leads.length}</div><div style="font-size:12px;color:#6b7280;">Total Leads</div></div>
+      <div class="card" style="flex:1;min-width:120px;text-align:center;padding:14px;"><div style="font-size:22px;font-weight:700;color:#16a34a;">${won}</div><div style="font-size:12px;color:#6b7280;">Won</div></div>
+      <div class="card" style="flex:1;min-width:120px;text-align:center;padding:14px;"><div style="font-size:22px;font-weight:700;color:#dc2626;">${lost}</div><div style="font-size:12px;color:#6b7280;">Lost</div></div>
+      <div class="card" style="flex:1;min-width:120px;text-align:center;padding:14px;"><div style="font-size:22px;font-weight:700;color:#2563eb;">${open}</div><div style="font-size:12px;color:#6b7280;">Open</div></div>
+      <div class="card" style="flex:1;min-width:120px;text-align:center;padding:14px;"><div style="font-size:22px;font-weight:700;">${winRate}%</div><div style="font-size:12px;color:#6b7280;">Win Rate</div></div>
+      <div class="card" style="flex:1;min-width:120px;text-align:center;padding:14px;"><div style="font-size:22px;font-weight:700;">${customers.length}</div><div style="font-size:12px;color:#6b7280;">Customers</div></div>
+    </div>
+    <h4 style="margin:0 0 8px;">Source-wise</h4>
+    <div class="table-wrap"><table><thead><tr><th>Source</th><th>Total Leads</th><th>Won</th><th>Lost</th><th>Win Rate</th></tr></thead><tbody>${
+      Object.entries(bySource).map(([s,c])=>{ const tc=c.won+c.lost; const wr=tc?Math.round((c.won/tc)*100):0; return `<tr><td>${esc(s)}</td><td>${c.total}</td><td>${c.won}</td><td>${c.lost}</td><td>${wr}%</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty-row">Koi data nahi</td></tr>'
+    }</tbody></table></div>
+    ${execRows}
+  `;
 }
 function isLeadVisibleToCurrentUser(l){
   if(isAdmin()) return true;
@@ -1935,7 +2028,7 @@ function renderCRMPipeline(){
       <td><span class="badge" style="background:${meta.color}22;color:${meta.color};">${meta.label}</span>${l.stage==='lost' && l.lostReason ? `<div style="font-size:11px;color:#6b7280;margin-top:3px;">${esc(l.lostReason)}</div>` : ''}</td>
       <td>${esc(l.product||'-')}</td>
       <td style="color:${overdue?'#dc2626':'inherit'};font-weight:${overdue?'700':'400'};">${l.followup||'-'}${overdue?' ⚠':''}</td>
-      <td>${l.assignedTo ? esc(l.assignedTo) : (canSelfAssign ? `<button type="button" class="btn btn-outline btn-sm" onclick="assignLeadToMe(${l.id})">Assign to me</button>` : '<span style="color:#9ca3af;">Unassigned</span>')}</td>
+      <td>${isAdmin() ? renderAssignedToSelect(l) : (l.assignedTo ? esc(l.assignedTo) : (canSelfAssign ? `<button type="button" class="btn btn-outline btn-sm" onclick="assignLeadToMe(${l.id})">Assign to me</button>` : '<span style="color:#9ca3af;">Unassigned</span>'))}</td>
       <td style="white-space:nowrap;">
         ${phone?`<a href="https://wa.me/91${phone}" target="_blank" style="margin-right:6px;">💬</a>`:''}
         <button type="button" class="btn btn-ghost btn-sm" onclick="editLead(${l.id})">✏️</button>
@@ -1975,9 +2068,81 @@ function openAddLead(){
   document.getElementById('lead-to-quote-btn').style.display = 'none';
   toggleLostReasonField();
   setupLeadAssignedField(isAdmin() ? '' : (currentUser && currentUser.name) || '');
+  document.getElementById('lead-timeline-group').style.display = 'none';
   document.getElementById('lead-modal').classList.add('active');
 }
 document.getElementById('add-lead-btn').addEventListener('click', openAddLead);
+function csvEscape(v){
+  v = String(v==null?'':v);
+  return /[",\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v;
+}
+function csvParseLine(line){
+  const out = []; let cur=''; let inQ=false;
+  for(let i=0;i<line.length;i++){
+    const ch=line[i];
+    if(inQ){
+      if(ch==='"' && line[i+1]==='"'){ cur+='"'; i++; }
+      else if(ch==='"'){ inQ=false; }
+      else cur+=ch;
+    } else {
+      if(ch==='"') inQ=true;
+      else if(ch===','){ out.push(cur); cur=''; }
+      else cur+=ch;
+    }
+  }
+  out.push(cur);
+  return out;
+}
+document.getElementById('lead-export-btn').addEventListener('click', ()=>{
+  const leads = (db.leads||[]).filter(isLeadVisibleToCurrentUser);
+  const cols = ['business','contact','phone','source','stage','product','followup','assignedTo','notes','lostReason'];
+  const rows = [cols.join(',')].concat(leads.map(l=> cols.map(c=>csvEscape(l[c])).join(',')));
+  const blob = new Blob([rows.join('\n')], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'leads_export_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+document.getElementById('lead-import-btn').addEventListener('click', ()=> document.getElementById('lead-import-file').click());
+document.getElementById('lead-import-file').addEventListener('change', e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    const text = ev.target.result;
+    const lines = text.split(/\r?\n/).filter(l=>l.trim().length);
+    if(!lines.length){ toast('CSV khaali hai'); return; }
+    const header = csvParseLine(lines[0]).map(h=>h.trim());
+    db.leads = db.leads || [];
+    let added = 0, skipped = 0;
+    for(let i=1;i<lines.length;i++){
+      const vals = csvParseLine(lines[i]);
+      const row = {};
+      header.forEach((h,idx)=> row[h] = (vals[idx]||'').trim());
+      if(!row.business || !row.phone){ skipped++; continue; }
+      const phoneDigits = row.phone.replace(/\D/g,'');
+      if(db.leads.some(l=> (l.phone||'').replace(/\D/g,'')===phoneDigits)){ skipped++; continue; }
+      const newId = db.leads.length ? Math.max(...db.leads.map(x=>x.id))+1 : 1;
+      const newLead = {
+        id:newId, createdAt:Date.now(),
+        business: row.business, contact: row.contact||'', phone: row.phone,
+        source: row.source || 'Other', stage: row.stage || 'new_inquiry',
+        product: row.product||'', followup: row.followup||'',
+        assignedTo: isAdmin() ? (row.assignedTo||'') : ((currentUser && currentUser.name)||''),
+        notes: row.notes||'', lostReason: row.lostReason||'', history:[]
+      };
+      addLeadHistory(newLead, 'Imported from CSV');
+      db.leads.push(newLead);
+      added++;
+    }
+    saveDB(db);
+    renderCRM();
+    toast(`${added} leads import hue, ${skipped} skip hue (duplicate ya incomplete)`);
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+});
 document.getElementById('lead-cancel-btn').addEventListener('click', ()=> document.getElementById('lead-modal').classList.remove('active'));
 function editLead(id){
   const l = (db.leads||[]).find(x=>x.id===id);
@@ -1996,15 +2161,43 @@ function editLead(id){
   toggleLostReasonField();
   setupLeadAssignedField(l.assignedTo||'');
   document.getElementById('lead-to-quote-btn').style.display = 'inline-flex';
+  const tlGroup = document.getElementById('lead-timeline-group');
+  const tlList = document.getElementById('lead-timeline-list');
+  if((l.history||[]).length){
+    tlGroup.style.display = 'block';
+    tlList.innerHTML = [...l.history].reverse().map(h=>`<div style="padding:3px 0;border-bottom:1px solid #eee;">${new Date(h.ts).toLocaleString('en-IN')} — <strong>${esc(h.by)}</strong>: ${esc(h.text)}</div>`).join('');
+  } else {
+    tlGroup.style.display = 'none';
+  }
   document.getElementById('lead-modal').classList.add('active');
+}
+function addLeadHistory(l, text){
+  l.history = l.history || [];
+  l.history.push({ts: Date.now(), by: (currentUser && currentUser.name) || 'System', text});
 }
 function assignLeadToMe(id){
   const l = (db.leads||[]).find(x=>x.id===id);
   if(!l || !currentUser) return;
   l.assignedTo = currentUser.name;
+  addLeadHistory(l, `Self-assigned by ${currentUser.name}`);
   saveDB(db);
   renderCRM();
   toast('Lead aapko assign ho gaya');
+}
+function renderAssignedToSelect(l){
+  const execs = (db.users||[]).filter(u=>u.role==='Sales Executive');
+  const opts = ['<option value="">Unassigned</option>'].concat(execs.map(u=>`<option value="${esc(u.name)}" ${l.assignedTo===u.name?'selected':''}>${esc(u.name)}</option>`));
+  return `<select class="form-control" style="min-width:120px;" onchange="reassignLead(${l.id}, this.value)">${opts.join('')}</select>`;
+}
+function reassignLead(id, newAssignee){
+  const l = (db.leads||[]).find(x=>x.id===id);
+  if(!l) return;
+  const oldAssignee = l.assignedTo || 'Unassigned';
+  l.assignedTo = newAssignee;
+  addLeadHistory(l, `Transferred from ${oldAssignee} to ${newAssignee || 'Unassigned'} by ${(currentUser && currentUser.name)||'Admin'}`);
+  saveDB(db);
+  renderCRM();
+  toast('Lead transfer ho gaya');
 }
 function deleteLead(id){
   if(!confirm('Yeh lead delete karein?')) return;
@@ -2039,11 +2232,32 @@ document.getElementById('lead-form').addEventListener('submit', e=>{
   db.leads = db.leads || [];
   if(id){
     const l = db.leads.find(x=>x.id===Number(id));
-    if(l) Object.assign(l, data);
+    if(l){
+      if(l.stage !== data.stage){
+        const oldMeta = LEAD_STAGE_META[l.stage]||{label:l.stage};
+        const newMeta = LEAD_STAGE_META[data.stage]||{label:data.stage};
+        addLeadHistory(l, `Stage changed: ${oldMeta.label} → ${newMeta.label}${data.stage==='lost' && data.lostReason ? ' (' + data.lostReason + ')' : ''}`);
+      }
+      if(l.followup !== data.followup && data.followup){
+        addLeadHistory(l, `Follow-up date set to ${data.followup}`);
+      }
+      if(isAdmin() && l.assignedTo !== data.assignedTo){
+        addLeadHistory(l, `Assigned to ${data.assignedTo || 'Unassigned'}`);
+      }
+      Object.assign(l, data);
+    }
   } else {
+    const phoneDigits = data.phone.replace(/\D/g,'');
+    const dupLead = db.leads.find(x=> (x.phone||'').replace(/\D/g,'')===phoneDigits);
+    const dupCust = (db.crmCustomers||[]).find(x=> (x.phone||'').replace(/\D/g,'')===phoneDigits);
+    if((dupLead || dupCust) && !confirm(dupLead ? `Yeh mobile number "${dupLead.business}" lead mein pehle se hai. Phir bhi add karein?` : `Yeh mobile number customer "${dupCust.business}" ke paas pehle se hai. Phir bhi add karein?`)){
+      return;
+    }
     const newId = db.leads.length ? Math.max(...db.leads.map(x=>x.id))+1 : 1;
     if(!isAdmin()) data.assignedTo = (currentUser && currentUser.name) || '';
-    db.leads.push({id:newId, createdAt:Date.now(), assignedTo:'', ...data});
+    const newLead = {id:newId, createdAt:Date.now(), assignedTo:'', history:[], ...data};
+    addLeadHistory(newLead, 'Lead created');
+    db.leads.push(newLead);
   }
   saveDB(db);
   document.getElementById('lead-modal').classList.remove('active');
@@ -2169,10 +2383,13 @@ function moveLeadToCustomerOnConvert(q){
   if(!lead && phoneDigits) lead = db.leads.find(l=> (l.phone||'').replace(/\D/g,'')===phoneDigits);
   let cust = (q.customer) ? db.crmCustomers.find(c=> (c.business||'').toLowerCase()===q.customer.toLowerCase()) : null;
   if(!cust && phoneDigits) cust = db.crmCustomers.find(c=> (c.phone||'').replace(/\D/g,'')===phoneDigits);
+  const orderEntry = {date: q.convertedDate, poNumber: q.poNumber||'', piNumber: q.piNumber||'', amount: Number(q.total)||0};
   if(cust){
     cust.lastOrderDate = q.convertedDate;
     if(lead && lead.product) cust.product = lead.product;
     if(!cust.assignedTo) cust.assignedTo = (lead && lead.assignedTo) || q.employee || '';
+    cust.orders = cust.orders || [];
+    cust.orders.push(orderEntry);
   } else {
     db.crmCustomers.push({
       id: db.crmCustomers.length ? Math.max(...db.crmCustomers.map(x=>x.id))+1 : 1,
@@ -2185,6 +2402,7 @@ function moveLeadToCustomerOnConvert(q){
       assignedTo: (lead && lead.assignedTo) || q.employee || '',
       firstOrderDate: q.convertedDate,
       lastOrderDate: q.convertedDate,
+      orders: [orderEntry],
       createdAt: Date.now()
     });
   }
@@ -2201,17 +2419,27 @@ function setCRMCustFilter(key, btn){
   if(datePick) datePick.value = '';
   renderCRMCustomers();
 }
+function viewCustomerOrders(id){
+  const c = (db.crmCustomers||[]).find(x=>x.id===id);
+  if(!c) return;
+  document.getElementById('cc-history-title').textContent = 'Order History — ' + c.business;
+  const orders = c.orders || [];
+  document.getElementById('cc-history-body').innerHTML = orders.length ? orders.map(o=>`<tr><td>${esc(o.date)}</td><td>${esc(o.poNumber||'-')}</td><td>${esc(o.piNumber||'-')}</td><td>₹${Number(o.amount||0).toLocaleString('en-IN')}</td></tr>`).join('') : '<tr><td colspan="4" class="empty-row">Koi order nahi</td></tr>';
+  document.getElementById('cc-history-modal').classList.add('active');
+}
 function renderCustomerFollowupRows(list, showDue){
-  const cols = showDue ? 7 : 6;
+  const cols = showDue ? 8 : 7;
   if(!list.length) return `<tr><td colspan="${cols}" class="empty-row">Koi customer nahi</td></tr>`;
   return list.map(c=>{
     const phone = (c.phone||'').replace(/\D/g,'');
+    const orderCount = (c.orders||[]).length;
     return `<tr>
       <td style="font-weight:600;">${esc(c.business)}</td>
       <td>${esc(c.contact||'-')}</td>
       <td>${esc(c.phone||'-')}</td>
       <td>${esc(c.product||'-')}</td>
       <td>${esc(c.lastOrderDate||'-')}</td>
+      <td><button type="button" class="btn btn-outline btn-sm" onclick="viewCustomerOrders(${c.id})">${orderCount} order${orderCount===1?'':'s'}</button></td>
       <td style="white-space:nowrap;color:${showDue?'#dc2626':'inherit'};font-weight:${showDue?'700':'400'};">${esc(c.followup||'-')}</td>
       <td style="white-space:nowrap;">
         <input type="date" class="form-control" style="width:132px;display:inline-block;" id="qfc-date-${c.id}">
