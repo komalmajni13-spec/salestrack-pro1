@@ -190,7 +190,8 @@ tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:
 .badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;}
 .crm-stage-btn.active{background:var(--primary);color:#fff;border-color:var(--primary);}
 .crm-fu-filter-btn.active{background:var(--primary);color:#fff;border-color:var(--primary);}
-.crm-fu-filter-btn[data-fu="expired"].active{background:#dc2626;color:#fff;border-color:#dc2626;}
+.fu-expired-btn{border-color:#dc2626;color:#dc2626;}
+.fu-expired-btn.active{background:#dc2626;color:#fff;border-color:#dc2626;}
 .badge.ok{background:var(--success-bg);color:var(--success);}
 .badge.low{background:var(--warning-bg);color:var(--warning);animation:badgePulse 1.6s ease-in-out infinite;}
 .badge.out{background:var(--danger-bg);color:var(--danger);animation:badgePulse 1.6s ease-in-out infinite;}
@@ -592,7 +593,7 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
                 <span class="badge" id="crm-followup-count" style="background:#fef3c7;color:#92400e;">0</span>
               </div>
               <div class="toolbar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
-                <button type="button" class="btn btn-outline btn-sm crm-fu-filter-btn" data-fu="expired" onclick="setCRMFollowupFilter('expired',this)" style="border-color:#dc2626;color:#dc2626;">⚠ Expired <span id="fu-count-expired"></span></button>
+                <button type="button" class="btn btn-outline btn-sm crm-fu-filter-btn fu-expired-btn" data-fu="expired" onclick="setCRMFollowupFilter('expired',this)">⚠ Expired <span id="fu-count-expired"></span></button>
                 <button type="button" class="btn btn-outline btn-sm crm-fu-filter-btn active" data-fu="today" onclick="setCRMFollowupFilter('today',this)">📅 Today <span id="fu-count-today"></span></button>
                 <button type="button" class="btn btn-outline btn-sm crm-fu-filter-btn" data-fu="tomorrow" onclick="setCRMFollowupFilter('tomorrow',this)">🔜 Tomorrow <span id="fu-count-tomorrow"></span></button>
                 <label style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;">Date se filter:
