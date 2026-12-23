@@ -589,7 +589,7 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
             <div id="crm-source-strip" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"></div>
             <div id="crm-cust-match-note" style="display:none;"></div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Business</th><th>Contact</th><th>Mobile</th><th>Source</th><th>Stage</th><th>Product Interest</th><th>Next Follow-up</th><th>Assigned To</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Business</th><th>Contact</th><th>Mobile</th><th>City</th><th>State</th><th>GSTIN</th><th>Source</th><th>Stage</th><th>Product Interest</th><th>Next Follow-up</th><th>Assigned To</th><th>Actions</th></tr></thead>
               <tbody id="crm-body"></tbody>
             </table></div>
           </div>
@@ -1198,6 +1198,24 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
           <label>Mobile Number</label>
           <input type="tel" class="form-control" id="lead-phone" required>
         </div>
+      </div>
+      <div class="form-group">
+        <label>Address</label>
+        <input type="text" class="form-control" id="lead-address" placeholder="Optional address">
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>City</label>
+          <input type="text" class="form-control" id="lead-city">
+        </div>
+        <div class="form-group">
+          <label>State</label>
+          <input type="text" class="form-control" id="lead-state">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>GSTIN</label>
+        <input type="text" class="form-control" id="lead-gstin" placeholder="e.g. 27ABCDE1234F1Z5">
       </div>
       <div class="form-group" id="lead-assigned-group">
         <label>Assigned To</label>
@@ -1992,7 +2010,7 @@ function renderCRMPipeline(){
   const visibleLeads = (db.leads||[]).filter(isLeadVisibleToCurrentUser);
   let leads = [...visibleLeads];
   if(crmStageFilter!=='all') leads = leads.filter(l=> l.stage===crmStageFilter);
-  if(search) leads = leads.filter(l=> (l.business||'').toLowerCase().includes(search) || (l.contact||'').toLowerCase().includes(search) || (l.phone||'').includes(search));
+  if(search) leads = leads.filter(l=> (l.business||'').toLowerCase().includes(search) || (l.contact||'').toLowerCase().includes(search) || (l.phone||'').includes(search) || (l.city||'').toLowerCase().includes(search) || (l.state||'').toLowerCase().includes(search) || (l.gstin||'').toLowerCase().includes(search));
   leads.sort((a,b)=> (b.createdAt||0)-(a.createdAt||0));
   const matchNote = document.getElementById('crm-cust-match-note');
   if(search){
@@ -2020,7 +2038,7 @@ function renderCRMPipeline(){
     strip.innerHTML = Object.keys(srcCounts).length ? Object.entries(srcCounts).map(([s,c])=>`<span class="badge" style="background:#f1f5f9;color:#0f2a46;">${esc(s)}: ${c}</span>`).join('') : '';
   }
   if(!leads.length){
-    body.innerHTML = `<tr><td colspan="9" class="empty-row">Koi lead nahi</td></tr>`;
+    body.innerHTML = `<tr><td colspan="12" class="empty-row">Koi lead nahi</td></tr>`;
     return;
   }
   body.innerHTML = leads.map(l=>{
@@ -2032,6 +2050,9 @@ function renderCRMPipeline(){
       <td style="font-weight:600;">${esc(l.business)}</td>
       <td>${esc(l.contact||'-')}</td>
       <td>${esc(l.phone||'-')}</td>
+      <td>${esc(l.city||'-')}</td>
+      <td>${esc(l.state||'-')}</td>
+      <td>${esc(l.gstin||'-')}</td>
       <td><span class="badge" style="background:#f1f5f9;color:#0f2a46;">${esc(l.source||'-')}</span></td>
       <td><span class="badge" style="background:${meta.color}22;color:${meta.color};">${meta.label}</span>${l.stage==='lost' && l.lostReason ? `<div style="font-size:11px;color:#6b7280;margin-top:3px;">${esc(l.lostReason)}</div>` : ''}</td>
       <td>${esc(l.product||'-')}</td>
@@ -2103,7 +2124,7 @@ function csvParseLine(line){
 }
 document.getElementById('lead-export-btn').addEventListener('click', ()=>{
   const leads = (db.leads||[]).filter(isLeadVisibleToCurrentUser);
-  const cols = ['business','contact','phone','source','stage','product','followup','assignedTo','notes','lostReason'];
+  const cols = ['business','contact','phone','address','city','state','gstin','source','stage','product','followup','assignedTo','notes','lostReason'];
   const rows = [cols.join(',')].concat(leads.map(l=> cols.map(c=>csvEscape(l[c])).join(',')));
   const blob = new Blob([rows.join('\n')], {type:'text/csv'});
   const url = URL.createObjectURL(blob);
@@ -2135,6 +2156,7 @@ document.getElementById('lead-import-file').addEventListener('change', e=>{
       const newLead = {
         id:newId, createdAt:Date.now(),
         business: row.business, contact: row.contact||'', phone: row.phone,
+        address: row.address||'', city: row.city||'', state: row.state||'', gstin: row.gstin||'',
         source: row.source || 'Other', stage: row.stage || 'new_inquiry',
         product: row.product||'', followup: row.followup||'',
         assignedTo: isAdmin() ? (row.assignedTo||'') : ((currentUser && currentUser.name)||''),
@@ -2160,6 +2182,10 @@ function editLead(id){
   document.getElementById('lead-business').value = l.business||'';
   document.getElementById('lead-contact').value = l.contact||'';
   document.getElementById('lead-phone').value = l.phone||'';
+  document.getElementById('lead-address').value = l.address||'';
+  document.getElementById('lead-city').value = l.city||'';
+  document.getElementById('lead-state').value = l.state||'';
+  document.getElementById('lead-gstin').value = l.gstin||'';
   document.getElementById('lead-source').value = l.source||'Google';
   document.getElementById('lead-stage').value = l.stage||'new_inquiry';
   document.getElementById('lead-product').value = l.product||'';
@@ -2227,6 +2253,10 @@ document.getElementById('lead-form').addEventListener('submit', e=>{
     business: document.getElementById('lead-business').value.trim(),
     contact: document.getElementById('lead-contact').value.trim(),
     phone: document.getElementById('lead-phone').value.trim(),
+    address: document.getElementById('lead-address').value.trim(),
+    city: document.getElementById('lead-city').value.trim(),
+    state: document.getElementById('lead-state').value.trim(),
+    gstin: document.getElementById('lead-gstin').value.trim().toUpperCase(),
     source: document.getElementById('lead-source').value,
     stage: stage,
     lostReason: stage==='lost' ? document.getElementById('lead-lost-reason').value : '',
