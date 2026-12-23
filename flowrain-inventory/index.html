@@ -1273,9 +1273,19 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
         <textarea class="form-control" id="lead-notes" rows="2" placeholder="Kya baat hui, kya update hai..."></textarea>
         <div class="help-text" style="font-size:11px;color:#9ca3af;margin-top:3px;">Follow-up date change karte waqt yeh likhna zaroori hai</div>
       </div>
+      <div class="form-group" id="lead-next-appt-group" style="display:none;">
+        <label>Next Appointment</label>
+        <div id="lead-next-appt-box" style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div style="font-size:13px;">
+            <div style="font-weight:700;color:#065f46;" id="lead-next-appt-date"></div>
+            <div style="color:#374151;margin-top:2px;" id="lead-next-appt-note"></div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="markLeadFollowupDone()">✓ Mark Done</button>
+        </div>
+      </div>
       <div class="form-group" id="lead-timeline-group" style="display:none;">
-        <label>Activity Timeline</label>
-        <div id="lead-timeline-list" style="max-height:150px;overflow-y:auto;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;font-size:12px;"></div>
+        <label>Interactions</label>
+        <div id="lead-timeline-list" style="max-height:220px;overflow-y:auto;"></div>
       </div>
       <div class="modal-actions" style="justify-content:space-between;">
         <button type="button" class="btn btn-outline btn-sm" id="lead-to-quote-btn" style="display:none;">📝 Create Quotation</button>
@@ -2100,6 +2110,7 @@ function openAddLead(){
   toggleLostReasonField();
   setupLeadAssignedField(isAdmin() ? '' : (currentUser && currentUser.name) || '');
   document.getElementById('lead-timeline-group').style.display = 'none';
+  document.getElementById('lead-next-appt-group').style.display = 'none';
   document.getElementById('lead-modal').classList.add('active');
 }
 document.getElementById('add-lead-btn').addEventListener('click', openAddLead);
@@ -2212,15 +2223,45 @@ function editLead(id){
   toggleLostReasonField();
   setupLeadAssignedField(l.assignedTo||'');
   document.getElementById('lead-to-quote-btn').style.display = 'inline-flex';
+  const apptGroup = document.getElementById('lead-next-appt-group');
+  if(l.followup && !['won','lost'].includes(l.stage)){
+    apptGroup.style.display = 'block';
+    const apptDisp = new Date(l.followup+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+    document.getElementById('lead-next-appt-date').textContent = apptDisp + (l.assignedTo ? ' — ' + l.assignedTo : '');
+    const lastNote = getLastLeadNote(l).replace(/\s*—\s*Next follow-up:.*$/,'');
+    document.getElementById('lead-next-appt-note').textContent = lastNote || 'Follow-up due';
+  } else {
+    apptGroup.style.display = 'none';
+  }
   const tlGroup = document.getElementById('lead-timeline-group');
   const tlList = document.getElementById('lead-timeline-list');
   if((l.history||[]).length){
     tlGroup.style.display = 'block';
-    tlList.innerHTML = [...l.history].reverse().map(h=>`<div style="padding:3px 0;border-bottom:1px solid #eee;">${new Date(h.ts).toLocaleString('en-IN')} — <strong>${esc(h.by)}</strong>: ${esc(h.text)}</div>`).join('');
+    tlList.innerHTML = [...l.history].reverse().map((h,idx)=>`
+      <div style="background:${idx===0?'#fff':'#f9fafb'};border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;margin-bottom:6px;${idx===0?'':'opacity:0.75;'}">
+        <div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;color:${idx===0?'#111827':'#9ca3af'};">
+          <strong>${esc(h.by)}</strong>
+          <span>${new Date(h.ts).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span>
+        </div>
+        <div style="font-size:12.5px;color:#374151;margin-top:3px;">${esc(h.text)}</div>
+      </div>`).join('');
   } else {
     tlGroup.style.display = 'none';
   }
   document.getElementById('lead-modal').classList.add('active');
+}
+function markLeadFollowupDone(){
+  const id = Number(document.getElementById('lead-id').value);
+  const l = (db.leads||[]).find(x=>x.id===id);
+  if(!l) return;
+  const note = prompt('Appointment/follow-up poora ho gaya? Kya baat hui, likhein:');
+  if(!note || !note.trim()){ toast('Baat/update likhna zaroori hai'); return; }
+  addLeadHistory(l, `✓ Done: ${note.trim()}`);
+  l.followup = '';
+  saveDB(db);
+  editLead(id);
+  renderCRM();
+  toast('Follow-up done mark ho gaya');
 }
 function addLeadHistory(l, text){
   l.history = l.history || [];
