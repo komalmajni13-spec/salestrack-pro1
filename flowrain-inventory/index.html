@@ -2058,7 +2058,7 @@ function renderCRMPipeline(){
       <td><span class="badge" style="background:#f1f5f9;color:#0f2a46;">${esc(l.source||'-')}</span></td>
       <td><span class="badge" style="background:${meta.color}22;color:${meta.color};">${meta.label}</span>${l.stage==='lost' && l.lostReason ? `<div style="font-size:11px;color:#6b7280;margin-top:3px;">${esc(l.lostReason)}</div>` : ''}</td>
       <td>${esc(l.product||'-')}</td>
-      <td style="color:${overdue?'#dc2626':'inherit'};font-weight:${overdue?'700':'400'};">${l.followup||'-'}${overdue?' ⚠':''}</td>
+      <td style="color:${overdue?'#dc2626':'inherit'};font-weight:${overdue?'700':'400'};">${l.followup||'-'}${overdue?' ⚠':''}${getLastLeadNote(l) ? `<div style="font-size:11px;font-weight:400;color:#6b7280;margin-top:3px;">💬 ${esc(getLastLeadNote(l))}</div>` : ''}</td>
       <td>${isAdmin() ? renderAssignedToSelect(l) : (l.assignedTo ? esc(l.assignedTo) : (canSelfAssign ? `<button type="button" class="btn btn-outline btn-sm" onclick="assignLeadToMe(${l.id})">Assign to me</button>` : '<span style="color:#9ca3af;">Unassigned</span>'))}</td>
       <td style="white-space:nowrap;">
         ${phone?`<a href="https://wa.me/91${phone}" target="_blank" style="margin-right:6px;">💬</a>`:''}
@@ -2356,13 +2356,19 @@ function startQuotationFromLead(id){
 }
 document.getElementById('crm-search').addEventListener('input', renderCRM);
 
+function getLastLeadNote(l){
+  if(!l.history || !l.history.length) return '';
+  const last = l.history[l.history.length-1];
+  return last ? last.text : '';
+}
 function renderFollowupRows(list, showDue){
   const cols = showDue ? 6 : 5;
   if(!list.length) return `<tr><td colspan="${cols}" class="empty-row">Koi follow-up nahi</td></tr>`;
   return list.map(l=>{
     const meta = LEAD_STAGE_META[l.stage] || LEAD_STAGE_META.new_inquiry;
+    const lastNote = getLastLeadNote(l);
     return `<tr>
-      <td style="font-weight:600;">${esc(l.business)}</td>
+      <td style="font-weight:600;">${esc(l.business)}${lastNote ? `<div style="font-size:11px;font-weight:400;color:#6b7280;margin-top:3px;">💬 ${esc(lastNote)}</div>` : ''}</td>
       <td>${esc(l.phone||'-')}</td>
       <td><span class="badge" style="background:${meta.color}22;color:${meta.color};">${meta.label}</span></td>
       ${showDue ? `<td style="color:#dc2626;font-weight:700;">${esc(l.followup||'-')}</td>` : ''}
@@ -2381,7 +2387,11 @@ function quickRescheduleLead(id){
   if(!val){ toast('Nayi follow-up date choose karein'); return; }
   const l = (db.leads||[]).find(x=>x.id===id);
   if(!l) return;
+  const note = prompt('Kya baat hui? (Yeh likhna zaroori hai)');
+  if(!note || !note.trim()){ toast('Baat/update likhna zaroori hai'); return; }
   l.followup = val;
+  const followupDisp = new Date(val+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  addLeadHistory(l, `${note.trim()} — Next follow-up: ${followupDisp}`);
   saveDB(db);
   renderCRM();
   toast('Follow-up date update ho gaya');
