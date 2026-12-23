@@ -587,6 +587,7 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
               <button type="button" class="btn btn-outline btn-sm crm-stage-btn" data-stage="lost" onclick="setCRMStage('lost',this)">💔 Lost</button>
             </div>
             <div id="crm-source-strip" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"></div>
+            <div id="crm-cust-match-note" style="display:none;"></div>
             <div class="table-wrap"><table>
               <thead><tr><th>Business</th><th>Contact</th><th>Mobile</th><th>Source</th><th>Stage</th><th>Product Interest</th><th>Next Follow-up</th><th>Assigned To</th><th>Actions</th></tr></thead>
               <tbody id="crm-body"></tbody>
@@ -1993,6 +1994,20 @@ function renderCRMPipeline(){
   if(crmStageFilter!=='all') leads = leads.filter(l=> l.stage===crmStageFilter);
   if(search) leads = leads.filter(l=> (l.business||'').toLowerCase().includes(search) || (l.contact||'').toLowerCase().includes(search) || (l.phone||'').includes(search));
   leads.sort((a,b)=> (b.createdAt||0)-(a.createdAt||0));
+  const matchNote = document.getElementById('crm-cust-match-note');
+  if(search){
+    const matchedCusts = (db.crmCustomers||[]).filter(c=> isAdmin() || !c.assignedTo || c.assignedTo === (currentUser && currentUser.name)).filter(c=> (c.business||'').toLowerCase().includes(search) || (c.contact||'').toLowerCase().includes(search) || (c.phone||'').includes(search));
+    if(matchedCusts.length){
+      matchNote.style.display = 'block';
+      matchNote.innerHTML = `<div class="help-text" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 10px;margin-bottom:10px;">👥 Customers me bhi mila: ${matchedCusts.map(c=>`<button type="button" class="btn btn-outline btn-sm" style="margin:2px 4px 2px 0;" onclick="jumpToCRMCustomer('${esc(c.business).replace(/'/g,"\\'")}')">${esc(c.business)} (${esc(c.phone||'-')})</button>`).join('')}</div>`;
+    } else {
+      matchNote.style.display = 'none';
+      matchNote.innerHTML = '';
+    }
+  } else {
+    matchNote.style.display = 'none';
+    matchNote.innerHTML = '';
+  }
   const today = new Date().toISOString().slice(0,10);
   const strip = document.getElementById('crm-source-strip');
   if(crmStageFilter==='lost'){
@@ -2005,14 +2020,7 @@ function renderCRMPipeline(){
     strip.innerHTML = Object.keys(srcCounts).length ? Object.entries(srcCounts).map(([s,c])=>`<span class="badge" style="background:#f1f5f9;color:#0f2a46;">${esc(s)}: ${c}</span>`).join('') : '';
   }
   if(!leads.length){
-    let msg = 'Koi lead nahi';
-    if(search){
-      const matchCust = (db.crmCustomers||[]).filter(c=> isAdmin() || !c.assignedTo || c.assignedTo === (currentUser && currentUser.name)).find(c=> (c.business||'').toLowerCase().includes(search) || (c.contact||'').toLowerCase().includes(search) || (c.phone||'').includes(search));
-      if(matchCust){
-        msg = `"${esc(document.getElementById('crm-search').value)}" Leads me nahi mila — yeh order confirm hone ke baad <strong>Customer</strong> ban chuka hai. <button type="button" class="btn btn-outline btn-sm" style="margin-left:8px;" onclick="jumpToCRMCustomer('${esc(matchCust.business).replace(/'/g,"\\'")}')">👥 Customers me dekhein</button>`;
-      }
-    }
-    body.innerHTML = `<tr><td colspan="9" class="empty-row">${msg}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="9" class="empty-row">Koi lead nahi</td></tr>`;
     return;
   }
   body.innerHTML = leads.map(l=>{
