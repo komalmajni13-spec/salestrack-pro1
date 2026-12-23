@@ -392,10 +392,6 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
               <div class="stat-icon">💰</div>
               <div class="stat-body"><div class="stat-label">Stock Value</div><div class="stat-value" id="stat-value">₹0</div></div>
             </div>
-            <div class="stat-card amber">
-              <div class="stat-icon">⚠️</div>
-              <div class="stat-body"><div class="stat-label">Low Stock</div><div class="stat-value" id="stat-low">0</div></div>
-            </div>
             <div class="stat-card red">
               <div class="stat-icon">🚫</div>
               <div class="stat-body"><div class="stat-label">Out of Stock</div><div class="stat-value" id="stat-out">0</div></div>
@@ -407,14 +403,6 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
             <div class="table-wrap"><table>
               <thead><tr><th>Employee Name</th><th>Quotations</th><th>Pending Quotation</th><th>Rejected Quotation</th></tr></thead>
               <tbody id="emp-quote-body"></tbody>
-            </table></div>
-          </div>
-
-          <div class="card">
-            <div class="card-head"><h3>⚠️ Low Stock Alerts</h3></div>
-            <div class="table-wrap"><table>
-              <thead><tr><th>Product</th><th>Category</th><th>Qty</th><th>Min Level</th><th>Status</th></tr></thead>
-              <tbody id="low-stock-body"></tbody>
             </table></div>
           </div>
 
@@ -1108,14 +1096,9 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
       </div>
       <div class="grid-2">
         <div class="form-group">
-          <label>Opening Qty</label>
+          <label>Opening Qty (Pcs)</label>
           <input type="number" min="0" step="0.01" class="form-control" id="product-qty" required>
-          <select class="form-control" id="product-qty-entry-unit" style="margin-top:6px;">
-            <option value="base">Base unit me entered</option>
-            <option value="alt1">Alt Unit 1 me entered</option>
-            <option value="alt2">Alt Unit 2 me entered</option>
-          </select>
-          <div class="help-text" id="product-qty-entry-preview" style="margin-top:4px;font-weight:bold;"></div>
+          <input type="hidden" id="product-qty-entry-unit" value="base">
         </div>
         <div class="form-group">
           <label>Unit</label>
@@ -1135,55 +1118,24 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
       </div>
       <div class="grid-2">
         <div class="form-group">
-          <label>Min Stock Level</label>
-          <input type="number" min="0" class="form-control" id="product-min" required value="5">
-        </div>
-        <div class="form-group">
           <label>Purchase Rate (₹ per piece / base unit)</label>
           <input type="number" min="0" step="0.01" class="form-control" id="product-price" required>
           <input type="hidden" id="product-rate-entry-unit" value="base">
           <div class="help-text" id="product-rate-entry-preview" style="margin-top:4px;font-weight:bold;display:none;"></div>
         </div>
-      </div>
-      <div class="grid-2">
         <div class="form-group">
           <label>GST % (this product)</label>
           <input type="number" min="0" step="0.01" class="form-control" id="product-gst" value="0" required>
         </div>
       </div>
       <div class="help-text" id="product-total-preview" style="text-align:left;margin-top:-8px;margin-bottom:14px;"></div>
-      <div class="sub-section-title" style="margin-top:4px;">PACK / CASE CONVERSION (OPTIONAL)</div>
-      <div class="help-text" style="margin-bottom:8px;">Stock hamesha base unit (jaise Pcs) me count hoti hai. Dono niche wale alternate unit ek doosre se independent hain — sirf ek bharein (jaise sirf Bag) ya dono, jo bhi is product pe lagu ho. Size hamesha base unit (Pcs) ke hisab se bharein.</div>
-      <div class="grid-2">
-        <div class="form-group">
-          <label>Alternate Unit 1 Name (e.g. Pkt)</label>
-          <input type="text" class="form-control" id="product-alt1-unit" placeholder="e.g. Pkt">
-        </div>
-        <div class="form-group">
-          <label id="product-alt1-size-label">Conversion Value</label>
-          <select class="form-control" id="product-alt1-mode" style="margin-bottom:6px;">
-            <option value="multiply">Yeh bada unit hai (1 Unit1 = X Base)</option>
-            <option value="divide">Yeh chhota unit hai (X Unit1 = 1 Base)</option>
-          </select>
-          <input type="number" min="0" step="0.01" class="form-control" id="product-alt1-size" placeholder="e.g. 100">
-          <div class="help-text" id="product-alt1-preview" style="margin-top:4px;font-weight:bold;"></div>
-        </div>
-      </div>
-      <div class="grid-2">
-        <div class="form-group">
-          <label>Alternate Unit 2 Name (e.g. Bag)</label>
-          <input type="text" class="form-control" id="product-alt2-unit" placeholder="e.g. Bag">
-        </div>
-        <div class="form-group">
-          <label id="product-alt2-size-label">Conversion Value</label>
-          <select class="form-control" id="product-alt2-mode" style="margin-bottom:6px;">
-            <option value="multiply">Yeh bada unit hai (1 Unit2 = X Base)</option>
-            <option value="divide">Yeh chhota unit hai (X Unit2 = 1 Base)</option>
-          </select>
-          <input type="number" min="0" step="0.01" class="form-control" id="product-alt2-size" placeholder="e.g. 2000">
-          <div class="help-text" id="product-alt2-preview" style="margin-top:4px;font-weight:bold;"></div>
-        </div>
-      </div>
+      <input type="hidden" id="product-alt1-unit" value="">
+      <input type="hidden" id="product-alt1-mode" value="multiply">
+      <input type="hidden" id="product-alt1-size" value="">
+      <input type="hidden" id="product-alt2-unit" value="">
+      <input type="hidden" id="product-alt2-mode" value="multiply">
+      <input type="hidden" id="product-alt2-size" value="">
+      <input type="hidden" id="product-min" value="0">
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" id="product-cancel-btn">Cancel</button>
         <button type="submit" class="btn btn-primary">Save</button>
@@ -1555,7 +1507,6 @@ window.addEventListener('resize', checkMobile);
 
 function stockStatus(p){
   if(p.qty <= 0) return {label:'Out of Stock', cls:'out'};
-  if(p.qty <= p.min) return {label:'Low Stock', cls:'low'};
   return {label:'In Stock', cls:'ok'};
 }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -1773,24 +1724,15 @@ function renderDashboard(){
   }
   const total = db.products.length;
   const value = db.products.reduce((s,p)=> s + p.qty*Number(p.price)*(1+(Number(p.gst)||0)/100), 0);
-  const low = db.products.filter(p=> p.qty>0 && p.qty<=p.min).length;
   const out = db.products.filter(p=> p.qty<=0).length;
   document.getElementById('stat-total').textContent = total;
   document.getElementById('stat-value').textContent = '₹' + value.toLocaleString('en-IN');
-  document.getElementById('stat-low').textContent = low;
   document.getElementById('stat-out').textContent = out;
 
   renderOrdersProfit();
   renderPeriodSales();
   renderQuoteSummaryStats();
   renderEmpQuoteSummary();
-
-  const lowBody = document.getElementById('low-stock-body');
-  const lowItems = db.products.filter(p=> p.qty<=p.min);
-  lowBody.innerHTML = lowItems.length ? lowItems.map(p=>{
-    const st = stockStatus(p);
-    return `<tr><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${p.qty}</td><td>${p.min}</td><td><span class="badge ${st.cls}">${st.label}</span></td></tr>`;
-  }).join('') : '<tr><td colspan="5" class="empty-row">No low stock items 🎉</td></tr>';
 
   const recentBody = document.getElementById('recent-moves-body');
   const recent = [...db.movements].reverse().slice(0,8);
@@ -3842,17 +3784,9 @@ document.getElementById('add-product-btn').addEventListener('click', ()=>{
   document.getElementById('product-modal-title').textContent = 'Add Product';
   document.getElementById('product-form').reset();
   document.getElementById('product-id').value = '';
-  document.getElementById('product-min').value = 5;
+  document.getElementById('product-min').value = 0;
   document.getElementById('product-gst').value = 0;
   document.getElementById('product-unit').value = 'Pcs';
-  document.getElementById('product-alt1-unit').value = '';
-  document.getElementById('product-alt1-mode').value = 'multiply';
-  document.getElementById('product-alt1-size').value = '';
-  document.getElementById('product-alt2-unit').value = '';
-  document.getElementById('product-alt2-mode').value = 'multiply';
-  document.getElementById('product-alt2-size').value = '';
-  document.getElementById('product-qty-entry-unit').value = 'base';
-  document.getElementById('product-rate-entry-unit').value = 'base';
   renderCategorySelects();
   updateProductTotalPreview();
   updateQtyEntryPreview();
@@ -3872,34 +3806,11 @@ function editProduct(id){
   document.getElementById('product-sku').value = p.sku||'';
   document.getElementById('product-hsn').value = p.hsn||'';
   document.getElementById('product-qty').value = p.qty;
-  document.getElementById('product-qty-entry-unit').value = 'base';
-  document.getElementById('product-rate-entry-unit').value = 'base';
   document.getElementById('product-unit').value = p.unit||'Pcs';
-  document.getElementById('product-min').value = p.min;
+  document.getElementById('product-min').value = p.min||0;
   document.getElementById('product-gst').value = p.gst||0;
-  document.getElementById('product-alt1-unit').value = p.altUnit1||'';
-  if(p.altUnit1Size>0 && p.altUnit1Size<1){
-    document.getElementById('product-alt1-mode').value = 'divide';
-    document.getElementById('product-alt1-size').value = Math.round(1/p.altUnit1Size*100)/100;
-  } else {
-    document.getElementById('product-alt1-mode').value = 'multiply';
-    document.getElementById('product-alt1-size').value = p.altUnit1Size||'';
-  }
-  document.getElementById('product-alt2-unit').value = p.altUnit2||'';
-  if(p.altUnit2Size>0 && p.altUnit2Size<1){
-    document.getElementById('product-alt2-mode').value = 'divide';
-    document.getElementById('product-alt2-size').value = Math.round(1/p.altUnit2Size*100)/100;
-  } else {
-    document.getElementById('product-alt2-mode').value = 'multiply';
-    document.getElementById('product-alt2-size').value = p.altUnit2Size||'';
-  }
-  document.getElementById('product-rate-entry-unit').value = 'base';
   document.getElementById('product-price').value = Number(p.price);
   updateProductTotalPreview();
-  updateAltUnitPreview(1);
-  updateAltUnitPreview(2);
-  updateQtyEntryPreview();
-  updateRateEntryPreview();
   productModal.classList.add('active');
 }
 function updateProductTotalPreview(){
@@ -3910,70 +3821,12 @@ function updateProductTotalPreview(){
 }
 document.getElementById('product-price').addEventListener('input', updateProductTotalPreview);
 document.getElementById('product-gst').addEventListener('input', updateProductTotalPreview);
-function updateAltUnitPreview(n){
-  const baseUnit = document.getElementById('product-unit').value || 'Base Unit';
-  const altUnit = document.getElementById(`product-alt${n}-unit`).value.trim();
-  const mode = document.getElementById(`product-alt${n}-mode`).value;
-  const v = Number(document.getElementById(`product-alt${n}-size`).value)||0;
-  const el = document.getElementById(`product-alt${n}-preview`);
-  if(!altUnit || !v){ el.textContent=''; return; }
-  if(mode==='divide'){
-    el.textContent = `✅ ${v} ${altUnit} = 1 ${baseUnit}`;
-  } else {
-    el.textContent = `✅ 1 ${altUnit} = ${v} ${baseUnit}`;
-  }
-}
-['alt1-unit','alt1-mode','alt1-size'].forEach(id=>{ const el=document.getElementById(`product-${id}`); el.addEventListener('input', ()=>updateAltUnitPreview(1)); el.addEventListener('change', ()=>updateAltUnitPreview(1)); });
-['alt2-unit','alt2-mode','alt2-size'].forEach(id=>{ const el=document.getElementById(`product-${id}`); el.addEventListener('input', ()=>updateAltUnitPreview(2)); el.addEventListener('change', ()=>updateAltUnitPreview(2)); });
-document.getElementById('product-unit').addEventListener('change', ()=>{ updateAltUnitPreview(1); updateAltUnitPreview(2); });
-function altFactorFromForm(n){
-  const v = Number(document.getElementById(`product-alt${n}-size`).value)||0;
-  if(!v) return 0;
-  return document.getElementById(`product-alt${n}-mode`).value==='divide' ? 1/v : v;
-}
-function qtyEntryFactor(){
-  const which = document.getElementById('product-qty-entry-unit').value;
-  if(which==='alt1') return altFactorFromForm(1);
-  if(which==='alt2') return altFactorFromForm(2);
-  return 1;
-}
-function updateQtyEntryPreview(){
-  const el = document.getElementById('product-qty-entry-preview');
-  const which = document.getElementById('product-qty-entry-unit').value;
-  const baseUnit = document.getElementById('product-unit').value || 'Base Unit';
-  const qty = Number(document.getElementById('product-qty').value)||0;
-  if(which==='base' || !qty){ el.textContent=''; return; }
-  const factor = qtyEntryFactor();
-  const unitName = which==='alt1' ? document.getElementById('product-alt1-unit').value.trim() : document.getElementById('product-alt2-unit').value.trim();
-  if(!unitName || !factor){ el.textContent=''; return; }
-  const baseQty = qty*factor;
-  el.textContent = `✅ ${qty} ${unitName} = ${baseQty.toLocaleString('en-IN',{maximumFractionDigits:2})} ${baseUnit} (isi se stock/value calculate hoga)`;
-}
-['product-qty','product-qty-entry-unit','product-alt1-size','product-alt1-mode','product-alt1-unit','product-alt2-size','product-alt2-mode','product-alt2-unit','product-unit'].forEach(id=>{
-  document.getElementById(id).addEventListener('input', updateQtyEntryPreview);
-  document.getElementById(id).addEventListener('change', updateQtyEntryPreview);
-});
-function updateRateEntryPreview(){
-  const el = document.getElementById('product-rate-entry-preview');
-  const which = document.getElementById('product-rate-entry-unit').value;
-  const baseUnit = document.getElementById('product-unit').value || 'Base Unit';
-  const rate = Number(document.getElementById('product-price').value)||0;
-  if(which==='base' || !rate){ el.textContent=''; return; }
-  const factor = qtyEntryFactorFor(which);
-  const unitName = which==='alt1' ? document.getElementById('product-alt1-unit').value.trim() : document.getElementById('product-alt2-unit').value.trim();
-  if(!unitName || !factor){ el.textContent=''; return; }
-  const basePrice = rate/factor;
-  el.textContent = `✅ ₹${rate} per ${unitName} = ₹${basePrice.toLocaleString('en-IN',{maximumFractionDigits:4})} per ${baseUnit} (isi se cost/profit calculate hoga)`;
-}
-function qtyEntryFactorFor(which){
-  if(which==='alt1') return altFactorFromForm(1);
-  if(which==='alt2') return altFactorFromForm(2);
-  return 1;
-}
-['product-price','product-rate-entry-unit','product-alt1-size','product-alt1-mode','product-alt1-unit','product-alt2-size','product-alt2-mode','product-alt2-unit','product-unit'].forEach(id=>{
-  document.getElementById(id).addEventListener('input', updateRateEntryPreview);
-  document.getElementById(id).addEventListener('change', updateRateEntryPreview);
-});
+function updateAltUnitPreview(){}
+function altFactorFromForm(){ return 0; }
+function qtyEntryFactor(){ return 1; }
+function updateQtyEntryPreview(){}
+function updateRateEntryPreview(){}
+function qtyEntryFactorFor(){ return 1; }
 function deleteProduct(id){
   if(!confirm('Delete this product?')) return;
   db.products = db.products.filter(p=>p.id!==id);
@@ -3985,30 +3838,16 @@ function deleteProduct(id){
 document.getElementById('product-form').addEventListener('submit', e=>{
   e.preventDefault();
   const id = document.getElementById('product-id').value;
-  if(document.getElementById('product-qty-entry-unit').value!=='base' && !qtyEntryFactor()){
-    toast('Pehle Alt Unit ka naam aur size bharo, ya "Base unit me entered" select karo');
-    return;
-  }
-  const rateEntryUnit = document.getElementById('product-rate-entry-unit').value;
-  const rateFactor = rateEntryUnit==='alt1' ? altFactorFromForm(1) : (rateEntryUnit==='alt2' ? altFactorFromForm(2) : 1);
-  if(rateEntryUnit!=='base' && !rateFactor){
-    toast('Pehle Alt Unit ka naam aur size bharo, ya "Base unit ke liye" select karo');
-    return;
-  }
   const data = {
     name: document.getElementById('product-name').value.trim(),
     category: document.getElementById('product-category').value,
     sku: document.getElementById('product-sku').value.trim(),
     hsn: document.getElementById('product-hsn').value.trim(),
-    qty: Number(document.getElementById('product-qty').value) * qtyEntryFactor(),
+    qty: Number(document.getElementById('product-qty').value),
     unit: document.getElementById('product-unit').value,
-    min: Number(document.getElementById('product-min').value),
-    price: Number(document.getElementById('product-price').value) / rateFactor,
-    gst: Number(document.getElementById('product-gst').value),
-    altUnit1: document.getElementById('product-alt1-unit').value.trim(),
-    altUnit1Size: (()=>{ const v=Number(document.getElementById('product-alt1-size').value)||0; return v>0 ? (document.getElementById('product-alt1-mode').value==='divide' ? 1/v : v) : 0; })(),
-    altUnit2: document.getElementById('product-alt2-unit').value.trim(),
-    altUnit2Size: (()=>{ const v=Number(document.getElementById('product-alt2-size').value)||0; return v>0 ? (document.getElementById('product-alt2-mode').value==='divide' ? 1/v : v) : 0; })()
+    min: 0,
+    price: Number(document.getElementById('product-price').value),
+    gst: Number(document.getElementById('product-gst').value)
   };
   if(id){
     const p = db.products.find(x=>x.id===Number(id));
