@@ -542,6 +542,12 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
 
         <!-- CRM -->
         <section class="page" id="page-crm">
+          <div class="toolbar" style="margin-bottom:14px;">
+            <button type="button" class="btn btn-outline btn-sm crm-view-btn active" data-view="pipeline" onclick="setCRMView('pipeline',this)">📋 Pipeline</button>
+            <button type="button" class="btn btn-outline btn-sm crm-view-btn" data-view="followup" onclick="setCRMView('followup',this)">📅 Follow-ups</button>
+          </div>
+
+          <div id="crm-pipeline-view">
           <div class="card">
             <div class="card-head">
               <h3>🎯 Leads / CRM Pipeline</h3>
@@ -562,6 +568,44 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
               <thead><tr><th>Business</th><th>Contact</th><th>Mobile</th><th>Source</th><th>Stage</th><th>Product Interest</th><th>Next Follow-up</th><th>Actions</th></tr></thead>
               <tbody id="crm-body"></tbody>
             </table></div>
+          </div>
+          </div>
+
+          <div id="crm-followup-view" style="display:none;">
+            <div class="card" style="margin-bottom:14px;border:1.5px solid #dc2626;">
+              <div class="card-head">
+                <h3 style="color:#dc2626;">⚠ Expired Follow-ups</h3>
+                <span class="badge" id="crm-expired-count" style="background:#fee2e2;color:#dc2626;">0</span>
+              </div>
+              <div class="help-text" style="margin:-4px 0 10px;">Jin follow-ups ki date nikal chuki hai aur abhi tak li nahi gayi (Won/Lost chhodkar).</div>
+              <div class="table-wrap"><table>
+                <thead><tr><th>Business</th><th>Mobile</th><th>Stage</th><th>Was Due</th><th>Product Interest</th><th>Reschedule / Action</th></tr></thead>
+                <tbody id="crm-expired-body"></tbody>
+              </table></div>
+            </div>
+
+            <div class="card" style="margin-bottom:14px;">
+              <div class="card-head">
+                <h3>📅 Today's Follow-ups</h3>
+                <span class="badge" id="crm-today-count" style="background:#fef3c7;color:#92400e;">0</span>
+              </div>
+              <div class="table-wrap"><table>
+                <thead><tr><th>Business</th><th>Mobile</th><th>Stage</th><th>Product Interest</th><th>Reschedule / Action</th></tr></thead>
+                <tbody id="crm-today-body"></tbody>
+              </table></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>🔍 Follow-ups by Date</h3>
+                <input type="date" class="form-control" id="crm-followup-date-pick" style="max-width:180px;">
+              </div>
+              <div class="help-text" style="margin:-4px 0 10px;">Kisi bhi specific date (jaise kal) ke follow-ups ki count aur list dekhne ke liye date choose karein.</div>
+              <div class="table-wrap"><table>
+                <thead><tr><th>Business</th><th>Mobile</th><th>Stage</th><th>Product Interest</th><th>Reschedule / Action</th></tr></thead>
+                <tbody id="crm-bydate-body"></tbody>
+              </table></div>
+            </div>
           </div>
         </section>
 
@@ -1732,7 +1776,17 @@ function setCRMStage(stage, btn){
   document.querySelectorAll('.crm-stage-btn').forEach(b=> b.classList.toggle('active', b===btn));
   renderCRM();
 }
+function setCRMView(view, btn){
+  document.querySelectorAll('.crm-view-btn').forEach(b=> b.classList.toggle('active', b===btn));
+  document.getElementById('crm-pipeline-view').style.display = view==='pipeline' ? 'block' : 'none';
+  document.getElementById('crm-followup-view').style.display = view==='followup' ? 'block' : 'none';
+  if(view==='followup') renderCRMFollowups();
+}
 function renderCRM(){
+  renderCRMPipeline();
+  renderCRMFollowups();
+}
+function renderCRMPipeline(){
   const body = document.getElementById('crm-body');
   if(!body) return;
   const search = (document.getElementById('crm-search').value||'').toLowerCase().trim();
@@ -1850,6 +1904,66 @@ function startQuotationFromLead(id){
   toast('Lead se quotation form taiyar — items add karke save karein');
 }
 document.getElementById('crm-search').addEventListener('input', renderCRM);
+
+function renderFollowupRows(list, showDue){
+  const cols = showDue ? 6 : 5;
+  if(!list.length) return `<tr><td colspan="${cols}" class="empty-row">Koi follow-up nahi</td></tr>`;
+  return list.map(l=>{
+    const meta = LEAD_STAGE_META[l.stage] || LEAD_STAGE_META.new_inquiry;
+    return `<tr>
+      <td style="font-weight:600;">${esc(l.business)}</td>
+      <td>${esc(l.phone||'-')}</td>
+      <td><span class="badge" style="background:${meta.color}22;color:${meta.color};">${meta.label}</span></td>
+      ${showDue ? `<td style="color:#dc2626;font-weight:700;">${esc(l.followup||'-')}</td>` : ''}
+      <td>${esc(l.product||'-')}</td>
+      <td style="white-space:nowrap;">
+        <input type="date" class="form-control" style="width:132px;display:inline-block;" id="qf-date-${l.id}">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="quickRescheduleLead(${l.id})" title="Naya follow-up date set karein">✓</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="editLead(${l.id})">✏️</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function quickRescheduleLead(id){
+  const input = document.getElementById('qf-date-'+id);
+  const val = input ? input.value : '';
+  if(!val){ toast('Nayi follow-up date choose karein'); return; }
+  const l = (db.leads||[]).find(x=>x.id===id);
+  if(!l) return;
+  l.followup = val;
+  saveDB(db);
+  renderCRM();
+  toast('Follow-up date update ho gaya');
+}
+function renderCRMFollowups(){
+  const expiredBody = document.getElementById('crm-expired-body');
+  if(!expiredBody) return;
+  const today = new Date().toISOString().slice(0,10);
+  const closedStages = ['won','lost'];
+  const leads = db.leads||[];
+  const expired = leads.filter(l=> l.followup && l.followup < today && !closedStages.includes(l.stage));
+  const todays = leads.filter(l=> l.followup === today && !closedStages.includes(l.stage));
+  document.getElementById('crm-expired-count').textContent = expired.length;
+  document.getElementById('crm-today-count').textContent = todays.length;
+  expiredBody.innerHTML = renderFollowupRows(expired, true);
+  document.getElementById('crm-today-body').innerHTML = renderFollowupRows(todays, false);
+  const datePick = document.getElementById('crm-followup-date-pick');
+  if(datePick && !datePick.value){
+    const tmr = new Date(); tmr.setDate(tmr.getDate()+1);
+    datePick.value = tmr.toISOString().slice(0,10);
+  }
+  renderCRMByDate();
+}
+function renderCRMByDate(){
+  const datePick = document.getElementById('crm-followup-date-pick');
+  const byDateBody = document.getElementById('crm-bydate-body');
+  if(!datePick || !byDateBody) return;
+  const date = datePick.value;
+  const closedStages = ['won','lost'];
+  const leads = (db.leads||[]).filter(l=> l.followup===date && !closedStages.includes(l.stage));
+  byDateBody.innerHTML = renderFollowupRows(leads, false);
+}
+document.getElementById('crm-followup-date-pick').addEventListener('change', renderCRMByDate);
 
 function openRateHistory(productId){
   const p = db.products.find(x=>x.id===productId);
