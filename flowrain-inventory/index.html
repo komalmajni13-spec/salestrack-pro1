@@ -2273,10 +2273,13 @@ function markLeadFollowupDone(){
   if(!note || !note.trim()){ toast('Baat/update likhna zaroori hai'); return; }
   addLeadHistory(l, `✓ Done: ${note.trim()}`);
   l.followup = '';
+  l.notes = '';
   saveDB(db);
   editLead(id);
+  document.getElementById('lead-notes').value = '';
   renderCRM();
-  toast('Follow-up done mark ho gaya');
+  toast('Done! Ab agla follow-up date aur uski baat (Notes) daalkar Save karein');
+  document.getElementById('lead-followup').focus();
 }
 function addLeadHistory(l, text){
   l.history = l.history || [];
@@ -2686,10 +2689,13 @@ function markCustomerFollowupDone(){
   if(!note || !note.trim()){ toast('Baat/update likhna zaroori hai'); return; }
   addLeadHistory(c, `✓ Done: ${note.trim()}`);
   c.followup = '';
+  c.notes = '';
   saveDB(db);
   editCRMCustomer(id);
+  document.getElementById('cc-notes').value = '';
   renderCRMCustomers();
-  toast('Follow-up done mark ho gaya');
+  toast('Done! Ab agla follow-up date aur uski baat (Notes) daalkar Save karein');
+  document.getElementById('cc-followup').focus();
 }
 document.getElementById('cc-cancel-btn').addEventListener('click', ()=> document.getElementById('crm-cust-modal').classList.remove('active'));
 document.getElementById('crm-cust-form').addEventListener('submit', e=>{
