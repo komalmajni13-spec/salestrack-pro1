@@ -1270,7 +1270,8 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
       </div>
       <div class="form-group">
         <label>Notes</label>
-        <textarea class="form-control" id="lead-notes" rows="2"></textarea>
+        <textarea class="form-control" id="lead-notes" rows="2" placeholder="Kya baat hui, kya update hai..."></textarea>
+        <div class="help-text" style="font-size:11px;color:#9ca3af;margin-top:3px;">Follow-up date change karte waqt yeh likhna zaroori hai</div>
       </div>
       <div class="form-group" id="lead-timeline-group" style="display:none;">
         <label>Activity Timeline</label>
@@ -2265,6 +2266,16 @@ document.getElementById('lead-form').addEventListener('submit', e=>{
     document.getElementById('lead-lost-reason').focus();
     return;
   }
+  const newFollowup = document.getElementById('lead-followup').value;
+  const newNotes = document.getElementById('lead-notes').value.trim();
+  if(id){
+    const existingLead = (db.leads||[]).find(x=>x.id===Number(id));
+    if(existingLead && existingLead.followup !== newFollowup && newFollowup && !newNotes){
+      toast('Follow-up date change karte waqt Notes mein baat/update likhna zaroori hai');
+      document.getElementById('lead-notes').focus();
+      return;
+    }
+  }
   const data = {
     business: document.getElementById('lead-business').value.trim(),
     contact: document.getElementById('lead-contact').value.trim(),
@@ -2293,7 +2304,8 @@ document.getElementById('lead-form').addEventListener('submit', e=>{
         addLeadHistory(l, `Stage changed: ${oldMeta.label} → ${newMeta.label}${data.stage==='lost' && data.lostReason ? ' (' + data.lostReason + ')' : ''}`);
       }
       if(l.followup !== data.followup && data.followup){
-        addLeadHistory(l, `Follow-up date set to ${data.followup}`);
+        const followupDisp = new Date(data.followup+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+        addLeadHistory(l, `${data.notes ? data.notes + ' — ' : ''}Next follow-up: ${followupDisp}`);
       }
       if(isAdmin() && l.assignedTo !== data.assignedTo){
         addLeadHistory(l, `Assigned to ${data.assignedTo || 'Unassigned'}`);
