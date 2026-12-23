@@ -572,6 +572,7 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button type="button" class="btn btn-outline btn-sm" id="lead-export-btn">⬇ Export CSV</button>
                 <button type="button" class="btn btn-outline btn-sm" id="lead-import-btn">⬆ Import CSV</button>
+                <button type="button" class="btn btn-outline btn-sm" id="lead-sample-btn">📋 Sample Format</button>
                 <input type="file" id="lead-import-file" accept=".csv" style="display:none;">
                 <button type="button" class="btn btn-primary btn-sm" id="add-lead-btn">+ Add Lead</button>
               </div>
@@ -2132,6 +2133,21 @@ document.getElementById('lead-export-btn').addEventListener('click', ()=>{
   a.href = url; a.download = 'leads_export_' + new Date().toISOString().slice(0,10) + '.csv';
   a.click();
   URL.revokeObjectURL(url);
+});
+document.getElementById('lead-sample-btn').addEventListener('click', ()=>{
+  const cols = ['business','contact','phone','address','city','state','gstin','source','stage','product','followup','assignedTo','notes','lostReason'];
+  const sampleRows = [
+    {business:'Shree Ganesh Hardware', contact:'Rajesh Patel', phone:'9876543210', address:'Shop No. 12, Station Road', city:'Surat', state:'Gujarat', gstin:'24ABCDE1234F1Z5', source:'IndiaMart', stage:'new_inquiry', product:'63mm Pipe', followup:'2026-12-30', assignedTo:'', notes:'IndiaMart se enquiry aayi', lostReason:''},
+    {business:'Vishal Plumbing Store', contact:'Vishal Shah', phone:'9123456780', address:'Near Bus Stand', city:'Ahmedabad', state:'Gujarat', gstin:'', source:'Reference', stage:'discussion', product:'Service Saddle', followup:'2027-01-02', assignedTo:'Ravi Sharma', notes:'', lostReason:''}
+  ];
+  const rows = [cols.join(',')].concat(sampleRows.map(r=> cols.map(c=>csvEscape(r[c])).join(',')));
+  const blob = new Blob([rows.join('\n')], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'leads_sample_format.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Sample format download ho gaya — isi tarah apni sheet taiyar karein');
 });
 document.getElementById('lead-import-btn').addEventListener('click', ()=> document.getElementById('lead-import-file').click());
 document.getElementById('lead-import-file').addEventListener('change', e=>{
