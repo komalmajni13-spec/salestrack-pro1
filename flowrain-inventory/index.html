@@ -1295,11 +1295,9 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
           <div id="lead-next-appt-form" style="display:none;">
             <label style="font-size:11.5px;font-weight:700;color:#065f46;display:block;margin-bottom:4px;">Kya baat hui?</label>
             <textarea class="form-control" id="lead-mark-done-note" rows="2" placeholder="Jaise: Customer se baat hui, unhe quotation chahiye..."></textarea>
-            <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:8px;">
-              <div style="flex:1;min-width:160px;">
-                <label style="font-size:11.5px;font-weight:700;color:#065f46;display:block;margin-bottom:4px;">Agla follow-up kab lena hai? (optional)</label>
-                <input type="date" class="form-control" id="lead-mark-done-next-date">
-              </div>
+            <label style="font-size:11.5px;font-weight:700;color:#065f46;display:block;margin:10px 0 4px;">Agla follow-up kab lena hai? (optional)</label>
+            <input type="date" class="form-control" id="lead-mark-done-next-date">
+            <div style="display:flex;gap:10px;margin-top:10px;">
               <button type="button" class="btn btn-primary btn-sm" onclick="saveLeadMarkDone()">✓ Save</button>
               <button type="button" class="btn btn-ghost btn-sm" onclick="cancelLeadMarkDone()">Cancel</button>
             </div>
@@ -1367,11 +1365,9 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
           <div id="cc-next-appt-form" style="display:none;">
             <label style="font-size:11.5px;font-weight:700;color:#065f46;display:block;margin-bottom:4px;">Kya baat hui?</label>
             <textarea class="form-control" id="cc-mark-done-note" rows="2" placeholder="Jaise: Customer se baat hui, repeat order ke liye bola..."></textarea>
-            <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:8px;">
-              <div style="flex:1;min-width:160px;">
-                <label style="font-size:11.5px;font-weight:700;color:#065f46;display:block;margin-bottom:4px;">Agla follow-up kab lena hai? (optional)</label>
-                <input type="date" class="form-control" id="cc-mark-done-next-date">
-              </div>
+            <label style="font-size:11.5px;font-weight:700;color:#065f46;display:block;margin:10px 0 4px;">Agla follow-up kab lena hai? (optional)</label>
+            <input type="date" class="form-control" id="cc-mark-done-next-date">
+            <div style="display:flex;gap:10px;margin-top:10px;">
               <button type="button" class="btn btn-primary btn-sm" onclick="saveCustomerMarkDone()">✓ Save</button>
               <button type="button" class="btn btn-ghost btn-sm" onclick="cancelCustomerMarkDone()">Cancel</button>
             </div>
