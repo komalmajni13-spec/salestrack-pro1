@@ -1284,12 +1284,26 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
       </div>
       <div class="form-group" id="lead-next-appt-group" style="display:none;">
         <label>Next Appointment</label>
-        <div id="lead-next-appt-box" style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-          <div style="font-size:13px;">
-            <div style="font-weight:700;color:#065f46;" id="lead-next-appt-date"></div>
-            <div style="color:#374151;margin-top:2px;" id="lead-next-appt-note"></div>
+        <div id="lead-next-appt-box" style="background:#ecfdf5;border-left:4px solid #16a34a;border:1px solid #a7f3d0;border-radius:10px;padding:12px 14px;">
+          <div id="lead-next-appt-view" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div style="font-size:13px;">
+              <div style="font-weight:700;color:#065f46;" id="lead-next-appt-date"></div>
+              <div style="color:#374151;margin-top:2px;" id="lead-next-appt-note"></div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="openLeadMarkDoneForm()">✓ Baat hui / Mark Done</button>
           </div>
-          <button type="button" class="btn btn-outline btn-sm" onclick="markLeadFollowupDone()">✓ Mark Done</button>
+          <div id="lead-next-appt-form" style="display:none;">
+            <label style="font-size:11.5px;font-weight:700;color:#065f46;display:block;margin-bottom:4px;">Kya baat hui?</label>
+            <textarea class="form-control" id="lead-mark-done-note" rows="2" placeholder="Jaise: Customer se baat hui, unhe quotation chahiye..."></textarea>
+            <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:8px;">
+              <div style="flex:1;min-width:160px;">
+                <label style="font-size:11.5px;font-weight:700;color:#065f46;display:block;margin-bottom:4px;">Agla follow-up kab lena hai? (optional)</label>
+                <input type="date" class="form-control" id="lead-mark-done-next-date">
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="saveLeadMarkDone()">✓ Save</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="cancelLeadMarkDone()">Cancel</button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="form-group" id="lead-timeline-group" style="display:none;">
@@ -1342,12 +1356,26 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
       </div>
       <div class="form-group" id="cc-next-appt-group" style="display:none;">
         <label>Next Appointment</label>
-        <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-          <div style="font-size:13px;">
-            <div style="font-weight:700;color:#065f46;" id="cc-next-appt-date"></div>
-            <div style="color:#374151;margin-top:2px;" id="cc-next-appt-note"></div>
+        <div style="background:#ecfdf5;border-left:4px solid #16a34a;border:1px solid #a7f3d0;border-radius:10px;padding:12px 14px;">
+          <div id="cc-next-appt-view" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div style="font-size:13px;">
+              <div style="font-weight:700;color:#065f46;" id="cc-next-appt-date"></div>
+              <div style="color:#374151;margin-top:2px;" id="cc-next-appt-note"></div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="openCustomerMarkDoneForm()">✓ Baat hui / Mark Done</button>
           </div>
-          <button type="button" class="btn btn-outline btn-sm" onclick="markCustomerFollowupDone()">✓ Mark Done</button>
+          <div id="cc-next-appt-form" style="display:none;">
+            <label style="font-size:11.5px;font-weight:700;color:#065f46;display:block;margin-bottom:4px;">Kya baat hui?</label>
+            <textarea class="form-control" id="cc-mark-done-note" rows="2" placeholder="Jaise: Customer se baat hui, repeat order ke liye bola..."></textarea>
+            <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:8px;">
+              <div style="flex:1;min-width:160px;">
+                <label style="font-size:11.5px;font-weight:700;color:#065f46;display:block;margin-bottom:4px;">Agla follow-up kab lena hai? (optional)</label>
+                <input type="date" class="form-control" id="cc-mark-done-next-date">
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="saveCustomerMarkDone()">✓ Save</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="cancelCustomerMarkDone()">Cancel</button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="form-group" id="cc-timeline-group" style="display:none;">
@@ -2328,6 +2356,8 @@ function editLead(id){
   setupLeadAssignedField(l.assignedTo||'');
   document.getElementById('lead-to-quote-btn').style.display = 'inline-flex';
   const apptGroup = document.getElementById('lead-next-appt-group');
+  document.getElementById('lead-next-appt-form').style.display = 'none';
+  document.getElementById('lead-next-appt-view').style.display = 'flex';
   if(l.followup && !['won','lost'].includes(l.stage)){
     apptGroup.style.display = 'block';
     const apptDisp = new Date(l.followup+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
@@ -2354,21 +2384,37 @@ function editLead(id){
   }
   document.getElementById('lead-modal').classList.add('active');
 }
-function markLeadFollowupDone(){
+function openLeadMarkDoneForm(){
+  document.getElementById('lead-next-appt-view').style.display = 'none';
+  document.getElementById('lead-next-appt-form').style.display = 'block';
+  document.getElementById('lead-mark-done-note').value = '';
+  document.getElementById('lead-mark-done-next-date').value = '';
+  document.getElementById('lead-mark-done-note').focus();
+}
+function cancelLeadMarkDone(){
+  document.getElementById('lead-next-appt-form').style.display = 'none';
+  document.getElementById('lead-next-appt-view').style.display = 'flex';
+}
+function saveLeadMarkDone(){
   const id = Number(document.getElementById('lead-id').value);
   const l = (db.leads||[]).find(x=>x.id===id);
   if(!l) return;
-  const note = prompt('Appointment/follow-up poora ho gaya? Kya baat hui, likhein:');
-  if(!note || !note.trim()){ toast('Baat/update likhna zaroori hai'); return; }
-  addLeadHistory(l, `✓ Done: ${note.trim()}`);
-  l.followup = '';
+  const note = document.getElementById('lead-mark-done-note').value.trim();
+  const nextDate = document.getElementById('lead-mark-done-next-date').value;
+  if(!note){ toast('Baat/update likhna zaroori hai'); document.getElementById('lead-mark-done-note').focus(); return; }
+  if(nextDate){
+    const followupDisp = new Date(nextDate+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+    addLeadHistory(l, `✓ ${note} — Next follow-up: ${followupDisp}`);
+    l.followup = nextDate;
+  } else {
+    addLeadHistory(l, `✓ Done: ${note}`);
+    l.followup = '';
+  }
   l.notes = '';
   saveDB(db);
   editLead(id);
-  document.getElementById('lead-notes').value = '';
   renderCRM();
-  toast('Done! Ab agla follow-up date aur uski baat (Notes) daalkar Save karein');
-  document.getElementById('lead-followup').focus();
+  toast(nextDate ? 'Follow-up update ho gaya' : 'Done mark ho gaya');
 }
 function addLeadHistory(l, text){
   l.history = l.history || [];
@@ -2530,25 +2576,29 @@ function renderFollowupRows(list, showDue){
       <td><span class="badge" style="background:${meta.color}22;color:${meta.color};">${meta.label}</span></td>
       ${showDue ? `<td style="color:#dc2626;font-weight:700;">${esc(l.followup||'-')}</td>` : ''}
       <td>${esc(l.product||'-')}</td>
-      <td style="white-space:nowrap;">
-        <input type="date" class="form-control" style="width:132px;display:inline-block;" id="qf-date-${l.id}">
-        <button type="button" class="btn btn-ghost btn-sm" onclick="quickRescheduleLead(${l.id})" title="Naya follow-up date set karein">✓</button>
-        <button type="button" class="btn btn-ghost btn-sm" onclick="editLead(${l.id})">✏️</button>
+      <td style="white-space:nowrap;min-width:260px;">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <input type="text" class="form-control" style="width:140px;display:inline-block;" id="qf-note-${l.id}" placeholder="Baat kya hui...">
+          <input type="date" class="form-control" style="width:124px;display:inline-block;" id="qf-date-${l.id}">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="quickRescheduleLead(${l.id})" title="Note + naya follow-up date save karein">✓</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="editLead(${l.id})">✏️</button>
+        </div>
       </td>
     </tr>`;
   }).join('');
 }
 function quickRescheduleLead(id){
-  const input = document.getElementById('qf-date-'+id);
-  const val = input ? input.value : '';
-  if(!val){ toast('Nayi follow-up date choose karein'); return; }
+  const dateInput = document.getElementById('qf-date-'+id);
+  const noteInput = document.getElementById('qf-note-'+id);
+  const val = dateInput ? dateInput.value : '';
+  const note = noteInput ? noteInput.value.trim() : '';
+  if(!note){ toast('Baat/update likhna zaroori hai'); if(noteInput) noteInput.focus(); return; }
+  if(!val){ toast('Nayi follow-up date choose karein'); if(dateInput) dateInput.focus(); return; }
   const l = (db.leads||[]).find(x=>x.id===id);
   if(!l) return;
-  const note = prompt('Kya baat hui? (Yeh likhna zaroori hai)');
-  if(!note || !note.trim()){ toast('Baat/update likhna zaroori hai'); return; }
   l.followup = val;
   const followupDisp = new Date(val+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
-  addLeadHistory(l, `${note.trim()} — Next follow-up: ${followupDisp}`);
+  addLeadHistory(l, `${note} — Next follow-up: ${followupDisp}`);
   saveDB(db);
   renderCRM();
   toast('Follow-up date update ho gaya');
@@ -2678,26 +2728,30 @@ function renderCustomerFollowupRows(list, showDue){
       <td>${esc(c.product||'-')}</td>
       <td><button type="button" class="btn btn-outline btn-sm" onclick="viewCustomerOrders(${c.id})">${orderCount} order${orderCount===1?'':'s'}</button></td>
       <td style="max-width:160px;">${esc(getLastLeadNote(c)||'-')}</td>
-      <td style="white-space:nowrap;">
-        <input type="date" class="form-control" style="width:132px;display:inline-block;" id="qfc-date-${c.id}">
-        <button type="button" class="btn btn-ghost btn-sm" onclick="quickRescheduleCustomer(${c.id})" title="Naya follow-up date set karein">✓</button>
-        ${phone?`<a href="https://wa.me/91${phone}" target="_blank" style="margin:0 2px;">💬</a>`:''}
-        <button type="button" class="btn btn-ghost btn-sm" onclick="editCRMCustomer(${c.id})">✏️</button>
+      <td style="white-space:nowrap;min-width:260px;">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <input type="text" class="form-control" style="width:140px;display:inline-block;" id="qfc-note-${c.id}" placeholder="Baat kya hui...">
+          <input type="date" class="form-control" style="width:124px;display:inline-block;" id="qfc-date-${c.id}">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="quickRescheduleCustomer(${c.id})" title="Note + naya follow-up date save karein">✓</button>
+          ${phone?`<a href="https://wa.me/91${phone}" target="_blank" style="margin:0 2px;">💬</a>`:''}
+          <button type="button" class="btn btn-ghost btn-sm" onclick="editCRMCustomer(${c.id})">✏️</button>
+        </div>
       </td>
     </tr>`;
   }).join('');
 }
 function quickRescheduleCustomer(id){
-  const input = document.getElementById('qfc-date-'+id);
-  const val = input ? input.value : '';
-  if(!val){ toast('Nayi follow-up date choose karein'); return; }
+  const dateInput = document.getElementById('qfc-date-'+id);
+  const noteInput = document.getElementById('qfc-note-'+id);
+  const val = dateInput ? dateInput.value : '';
+  const note = noteInput ? noteInput.value.trim() : '';
+  if(!note){ toast('Baat/update likhna zaroori hai'); if(noteInput) noteInput.focus(); return; }
+  if(!val){ toast('Nayi follow-up date choose karein'); if(dateInput) dateInput.focus(); return; }
   const c = (db.crmCustomers||[]).find(x=>x.id===id);
   if(!c) return;
-  const note = prompt('Kya baat hui? (Yeh likhna zaroori hai)');
-  if(!note || !note.trim()){ toast('Baat/update likhna zaroori hai'); return; }
   c.followup = val;
   const followupDisp = new Date(val+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
-  addLeadHistory(c, `${note.trim()} — Next follow-up: ${followupDisp}`);
+  addLeadHistory(c, `${note} — Next follow-up: ${followupDisp}`);
   saveDB(db);
   renderCRMCustomers();
   toast('Follow-up date update ho gaya');
@@ -2753,6 +2807,8 @@ function editCRMCustomer(id){
   document.getElementById('cc-followup').value = c.followup||'';
   document.getElementById('cc-notes').value = c.notes||'';
   const apptGroup = document.getElementById('cc-next-appt-group');
+  document.getElementById('cc-next-appt-form').style.display = 'none';
+  document.getElementById('cc-next-appt-view').style.display = 'flex';
   if(c.followup){
     apptGroup.style.display = 'block';
     const apptDisp = new Date(c.followup+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
@@ -2779,21 +2835,37 @@ function editCRMCustomer(id){
   }
   document.getElementById('crm-cust-modal').classList.add('active');
 }
-function markCustomerFollowupDone(){
+function openCustomerMarkDoneForm(){
+  document.getElementById('cc-next-appt-view').style.display = 'none';
+  document.getElementById('cc-next-appt-form').style.display = 'block';
+  document.getElementById('cc-mark-done-note').value = '';
+  document.getElementById('cc-mark-done-next-date').value = '';
+  document.getElementById('cc-mark-done-note').focus();
+}
+function cancelCustomerMarkDone(){
+  document.getElementById('cc-next-appt-form').style.display = 'none';
+  document.getElementById('cc-next-appt-view').style.display = 'flex';
+}
+function saveCustomerMarkDone(){
   const id = Number(document.getElementById('cc-id').value);
   const c = (db.crmCustomers||[]).find(x=>x.id===id);
   if(!c) return;
-  const note = prompt('Appointment/follow-up poora ho gaya? Kya baat hui, likhein:');
-  if(!note || !note.trim()){ toast('Baat/update likhna zaroori hai'); return; }
-  addLeadHistory(c, `✓ Done: ${note.trim()}`);
-  c.followup = '';
+  const note = document.getElementById('cc-mark-done-note').value.trim();
+  const nextDate = document.getElementById('cc-mark-done-next-date').value;
+  if(!note){ toast('Baat/update likhna zaroori hai'); document.getElementById('cc-mark-done-note').focus(); return; }
+  if(nextDate){
+    const followupDisp = new Date(nextDate+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+    addLeadHistory(c, `✓ ${note} — Next follow-up: ${followupDisp}`);
+    c.followup = nextDate;
+  } else {
+    addLeadHistory(c, `✓ Done: ${note}`);
+    c.followup = '';
+  }
   c.notes = '';
   saveDB(db);
   editCRMCustomer(id);
-  document.getElementById('cc-notes').value = '';
   renderCRMCustomers();
-  toast('Done! Ab agla follow-up date aur uski baat (Notes) daalkar Save karein');
-  document.getElementById('cc-followup').focus();
+  toast(nextDate ? 'Follow-up update ho gaya' : 'Done mark ho gaya');
 }
 document.getElementById('cc-cancel-btn').addEventListener('click', ()=> document.getElementById('crm-cust-modal').classList.remove('active'));
 document.getElementById('crm-cust-form').addEventListener('submit', e=>{
