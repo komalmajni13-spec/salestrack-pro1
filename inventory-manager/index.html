@@ -2425,7 +2425,7 @@ function renderQuotations(){
 }
 function renderProformaList(){
   const body = document.getElementById('proforma-list-body');
-  let list = [...db.quotations].filter(q=>q.converted).reverse();
+  let list = [...db.quotations].filter(q=>q.converted).sort((a,b)=> (b.convertedDate||b.date||'').localeCompare(a.convertedDate||a.date||'') || (b.id-a.id));
   if(!canSeeAllProforma()) list = list.filter(q=>q.employee === (currentUser && currentUser.name));
   const admin = isAdmin();
   body.innerHTML = list.length ? list.map(q=>{
@@ -2436,7 +2436,7 @@ function renderProformaList(){
       return p && p.qty < 0;
     }).map(it=>it.name);
     const stockOutNote = stockOutNames.length ? `<div style="color:var(--danger);font-size:11px;font-weight:600;margin-top:3px;">⚠️ Stock Out: ${esc(stockOutNames.join(', '))}</div>` : '';
-    return `<tr><td>${esc(q.piNumber||'-')}</td><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.date)}</td><td>${esc(q.customer)}${stockOutNote}</td><td>₹${Number(q.total).toLocaleString('en-IN')}</td>
+    return `<tr><td>${esc(q.piNumber||'-')}</td><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.convertedDate||q.date)}</td><td>${esc(q.customer)}${stockOutNote}</td><td>₹${Number(q.total).toLocaleString('en-IN')}</td>
       <td><span class="badge ok">Generated</span></td>
       <td>${admin ? (profit ? `₹${profit.profitAmt.toLocaleString('en-IN',{maximumFractionDigits:2})} (${profit.profitPct.toFixed(1)}%)` : '-') : '—'}</td>
       <td class="row-actions">
@@ -2597,7 +2597,7 @@ function shareQuoteWhatsApp(id){
 }
 function renderOrdersList(){
   const body = document.getElementById('orders-list-body');
-  let list = (db.quotations||[]).filter(q=>q.converted).slice().reverse();
+  let list = (db.quotations||[]).filter(q=>q.converted).slice().sort((a,b)=> (b.convertedDate||b.date||'').localeCompare(a.convertedDate||a.date||'') || (b.id-a.id));
   if(!canSeeAllProforma()) list = list.filter(q=>q.employee === (currentUser && currentUser.name));
   const admin = isAdmin();
   body.innerHTML = list.length ? list.map(q=>{
@@ -2615,7 +2615,7 @@ function renderOrdersList(){
       return p && p.qty < 0;
     }).map(it=>it.name);
     const stockOutNote = stockOutNames.length ? `<div style="color:var(--danger);font-size:11px;font-weight:600;margin-top:3px;">⚠️ Stock Out: ${esc(stockOutNames.join(', '))}</div>` : '';
-    return `<tr><td>${esc(q.poNumber||'-')}</td><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.date)}</td><td>${esc(q.customer)}${stockOutNote}</td><td>${esc(q.employee)}</td><td>₹${Number(q.total).toLocaleString('en-IN')}</td>
+    return `<tr><td>${esc(q.poNumber||'-')}</td><td>${esc(q.number||('QT-'+String(q.id).padStart(5,'0')))}</td><td>${esc(q.convertedDate||q.date)}</td><td>${esc(q.customer)}${stockOutNote}</td><td>${esc(q.employee)}</td><td>₹${Number(q.total).toLocaleString('en-IN')}</td>
       <td>
         <div style="display:flex;align-items:center;gap:4px;">
           <select class="form-control" style="font-size:12px;padding:4px 6px;" onchange="onPaymentStatusChange(${q.id},this.value)">
