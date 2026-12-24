@@ -320,7 +320,10 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
           <div class="card" id="dashboard-followup-card" style="margin-bottom:16px;border-top:3px solid #d97706;">
             <div class="card-head">
               <h3>📅 Today's Follow-ups</h3>
-              <span class="badge" id="dashboard-followup-count" style="background:#fef3c7;color:#92400e;">0</span>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <span class="badge" id="dashboard-followup-count" style="background:#fef3c7;color:#92400e;">0</span>
+                <span class="badge" id="dashboard-overdue-count" style="background:#fee2e2;color:#dc2626;cursor:pointer;display:none;" onclick="goToOverdueFollowups()" title="Overdue follow-ups dekhein">⚠ 0 Overdue</span>
+              </div>
             </div>
             <div class="table-wrap"><table>
               <thead><tr><th>Business</th><th>Mobile</th><th>Stage</th><th>Product Interest</th><th></th></tr></thead>
@@ -589,8 +592,14 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
             </div>
             <div id="crm-source-strip" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"></div>
             <div id="crm-cust-match-note" style="display:none;"></div>
+            <div id="crm-bulk-bar" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 12px;margin-bottom:10px;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span id="crm-bulk-count" style="font-size:12.5px;font-weight:600;color:#1d4ed8;">0 selected</span>
+              <select class="form-control" id="crm-bulk-assign-select" style="max-width:220px;display:inline-block;width:auto;"></select>
+              <button type="button" class="btn btn-primary btn-sm" onclick="bulkReassignLeads()">Reassign Selected</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="clearLeadSelection()">Cancel</button>
+            </div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Business</th><th>Contact</th><th>Mobile</th><th>Source</th><th>Stage</th><th>Since</th><th>Assigned To</th><th>Last Talk</th><th>Next</th><th>Requirements</th><th>Notes</th><th>Actions</th></tr></thead>
+              <thead><tr><th class="crm-bulk-col" style="display:none;"><input type="checkbox" id="crm-select-all" onchange="toggleSelectAllLeads(this)"></th><th>Business</th><th>Contact</th><th>Mobile</th><th>Source</th><th>Stage</th><th>Since</th><th>Assigned To</th><th>Last Talk</th><th>Next</th><th>Requirements</th><th>Notes</th><th>Actions</th></tr></thead>
               <tbody id="crm-body"></tbody>
             </table></div>
           </div>
@@ -636,7 +645,7 @@ mark.search-hit{background:#fde68a;color:#78350f;border-radius:3px;padding:0 1px
                 </label>
               </div>
               <div class="table-wrap"><table>
-                <thead><tr><th>Business</th><th>Contact</th><th>Mobile</th><th>Product</th><th>Last Order</th><th>Orders</th><th>Next Follow-up</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Business</th><th>Contact</th><th>Mobile</th><th>Last Talk</th><th>Next</th><th>Product</th><th>Orders</th><th>Notes</th><th>Actions</th></tr></thead>
                 <tbody id="crm-cust-body"></tbody>
               </table></div>
             </div>
@@ -1954,6 +1963,18 @@ function setCRMView(view, btn){
   if(view==='customers') renderCRMCustomers();
   if(view==='report') renderCRMReport();
 }
+function goToOverdueFollowups(){
+  document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+  const navItem = document.querySelector('.nav-item[data-page="crm"]');
+  if(navItem) navItem.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-crm').classList.add('active');
+  document.getElementById('page-title').textContent = 'CRM';
+  const btn = document.querySelector('.crm-view-btn[data-view="followup"]');
+  setCRMView('followup', btn);
+  const fuBtn = document.querySelector('.crm-fu-filter-btn[data-fu="expired"]');
+  setCRMFollowupFilter('expired', fuBtn);
+}
 function jumpToCRMCustomer(business){
   const btn = document.querySelector('.crm-view-btn[data-view="customers"]');
   setCRMView('customers', btn);
@@ -2018,10 +2039,27 @@ function renderCRMReport(){
       <div class="card" style="flex:1;min-width:120px;text-align:center;padding:14px;"><div style="font-size:22px;font-weight:700;">${winRate}%</div><div style="font-size:12px;color:#6b7280;">Win Rate</div></div>
       <div class="card" style="flex:1;min-width:120px;text-align:center;padding:14px;"><div style="font-size:22px;font-weight:700;">${customers.length}</div><div style="font-size:12px;color:#6b7280;">Customers</div></div>
     </div>
-    <h4 style="margin:0 0 8px;">Source-wise</h4>
-    <div class="table-wrap"><table><thead><tr><th>Source</th><th>Total Leads</th><th>Won</th><th>Lost</th><th>Win Rate</th></tr></thead><tbody>${
-      Object.entries(bySource).map(([s,c])=>{ const tc=c.won+c.lost; const wr=tc?Math.round((c.won/tc)*100):0; return `<tr><td>${esc(s)}</td><td>${c.total}</td><td>${c.won}</td><td>${c.lost}</td><td>${wr}%</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty-row">Koi data nahi</td></tr>'
+    <h4 style="margin:0 0 8px;">Stage-wise Funnel</h4>
+    <div class="card" style="padding:16px;margin-bottom:18px;">
+      ${(()=>{
+        const order = [['new_inquiry','🆕 New Inquiry'],['discussion','💬 Discussion'],['quotation','📄 Quotation'],['negotiation','🤝 Negotiation'],['won','✅ Won']];
+        const base = leads.length || 1;
+        return order.map(([key,label])=>{
+          const count = leads.filter(l=>l.stage===key).length;
+          const pct = Math.round((count/base)*100);
+          const color = key==='won' ? '#16a34a' : '#2563eb';
+          return `<div style="margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px;"><span style="font-weight:600;">${label}</span><span>${count} (${pct}%)</span></div>
+            <div style="background:#f1f5f9;border-radius:6px;height:16px;overflow:hidden;"><div style="background:${color};height:100%;width:${Math.max(pct,count?3:0)}%;border-radius:6px;"></div></div>
+          </div>`;
+        }).join('') + `<div style="font-size:12px;color:#6b7280;margin-top:4px;">💔 Lost: ${lost} (${leads.length?Math.round((lost/leads.length)*100):0}%)</div>`;
+      })()}
+    </div>
+    <h4 style="margin:0 0 8px;">Source-wise Conversion</h4>
+    <div class="table-wrap"><table><thead><tr><th>Source</th><th>Total Leads</th><th>Won</th><th>Lost</th><th>Win Rate</th><th>Conversion %</th></tr></thead><tbody>${
+      Object.entries(bySource).sort((a,b)=>b[1].total-a[1].total).map(([s,c])=>{ const tc=c.won+c.lost; const wr=tc?Math.round((c.won/tc)*100):0; const conv=c.total?Math.round((c.won/c.total)*100):0; return `<tr><td>${esc(s)}</td><td>${c.total}</td><td>${c.won}</td><td>${c.lost}</td><td>${wr}%</td><td style="font-weight:600;color:${conv>=30?'#16a34a':conv>=10?'#d97706':'#6b7280'};">${conv}%</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty-row">Koi data nahi</td></tr>'
     }</tbody></table></div>
+    <div class="help-text" style="margin:4px 0 0;">Win Rate = Won ÷ (Won+Lost) closed leads mein se. Conversion % = Won ÷ us source ke total leads (overall performance).</div>
     ${execRows}
   `;
 }
@@ -2064,16 +2102,21 @@ function renderCRMPipeline(){
     visibleLeads.forEach(l=>{ const s=l.source||'Other'; srcCounts[s]=(srcCounts[s]||0)+1; });
     strip.innerHTML = Object.keys(srcCounts).length ? Object.entries(srcCounts).map(([s,c])=>`<span class="badge" style="background:#f1f5f9;color:#0f2a46;">${esc(s)}: ${c}</span>`).join('') : '';
   }
+  document.querySelectorAll('.crm-bulk-col').forEach(el=> el.style.display = isAdmin() ? 'table-cell' : 'none');
+  if(!isAdmin()){ selectedLeadIds.clear(); updateBulkBar(); }
   if(!leads.length){
-    body.innerHTML = `<tr><td colspan="12" class="empty-row">Koi lead nahi</td></tr>`;
+    body.innerHTML = `<tr><td colspan="13" class="empty-row">Koi lead nahi</td></tr>`;
     return;
   }
+  const visibleIds = new Set(leads.map(l=>l.id));
+  [...selectedLeadIds].forEach(id=>{ if(!visibleIds.has(id)) selectedLeadIds.delete(id); });
   body.innerHTML = leads.map(l=>{
     const meta = LEAD_STAGE_META[l.stage] || LEAD_STAGE_META.new_inquiry;
     const overdue = l.followup && l.followup < today && !['won','lost'].includes(l.stage);
     const phone = (l.phone||'').replace(/\D/g,'');
     const canSelfAssign = !isAdmin() && !l.assignedTo;
     return `<tr>
+      <td class="crm-bulk-col" style="display:${isAdmin()?'table-cell':'none'};"><input type="checkbox" class="crm-lead-check" data-id="${l.id}" ${selectedLeadIds.has(l.id)?'checked':''} onchange="toggleLeadSelect(${l.id}, this.checked)"></td>
       <td style="font-weight:600;">${esc(l.business)}</td>
       <td>${esc(l.contact||'-')}</td>
       <td>${esc(l.phone||'-')}</td>
@@ -2092,6 +2135,52 @@ function renderCRMPipeline(){
       </td>
     </tr>`;
   }).join('');
+}
+let selectedLeadIds = new Set();
+function toggleLeadSelect(id, checked){
+  if(checked) selectedLeadIds.add(id); else selectedLeadIds.delete(id);
+  updateBulkBar();
+}
+function toggleSelectAllLeads(checkboxEl){
+  document.querySelectorAll('.crm-lead-check').forEach(cb=>{
+    cb.checked = checkboxEl.checked;
+    const id = Number(cb.dataset.id);
+    if(checkboxEl.checked) selectedLeadIds.add(id); else selectedLeadIds.delete(id);
+  });
+  updateBulkBar();
+}
+function clearLeadSelection(){
+  selectedLeadIds.clear();
+  renderCRMPipeline();
+}
+function updateBulkBar(){
+  const bar = document.getElementById('crm-bulk-bar');
+  if(!bar) return;
+  if(selectedLeadIds.size){
+    bar.style.display = 'flex';
+    document.getElementById('crm-bulk-count').textContent = selectedLeadIds.size + ' selected';
+    const sel = document.getElementById('crm-bulk-assign-select');
+    const execs = (db.users||[]).filter(u=>u.role==='Sales Executive');
+    sel.innerHTML = '<option value="">-- Executive choose karein --</option>' + execs.map(u=>`<option value="${esc(u.name)}">${esc(u.name)}</option>`).join('') + '<option value="__unassign__">Unassign</option>';
+  } else {
+    bar.style.display = 'none';
+  }
+}
+function bulkReassignLeads(){
+  const sel = document.getElementById('crm-bulk-assign-select');
+  const raw = sel.value;
+  if(!raw){ toast('Executive choose karein ya Unassign select karein'); return; }
+  const name = raw === '__unassign__' ? '' : raw;
+  if(!selectedLeadIds.size){ toast('Koi lead select nahi kiya'); return; }
+  const ids = [...selectedLeadIds];
+  ids.forEach(id=>{
+    const l = (db.leads||[]).find(x=>x.id===id);
+    if(l) l.assignedTo = name;
+  });
+  saveDB(db);
+  selectedLeadIds.clear();
+  renderCRM();
+  toast(`${ids.length} lead(s) ${name ? 'reassign ho gaye: ' + name : 'unassign ho gaye'}`);
 }
 function toggleLostReasonField(){
   const isLost = document.getElementById('lead-stage').value === 'lost';
@@ -2575,20 +2664,20 @@ function viewCustomerOrders(id){
   document.getElementById('cc-history-modal').classList.add('active');
 }
 function renderCustomerFollowupRows(list, showDue){
-  const cols = showDue ? 8 : 7;
+  const cols = 9;
   if(!list.length) return `<tr><td colspan="${cols}" class="empty-row">Koi customer nahi</td></tr>`;
   return list.map(c=>{
     const phone = (c.phone||'').replace(/\D/g,'');
     const orderCount = (c.orders||[]).length;
-    const lastNote = getLastLeadNote(c);
     return `<tr>
-      <td style="font-weight:600;">${esc(c.business)}${lastNote ? `<div style="font-size:11px;font-weight:400;color:#6b7280;margin-top:3px;">💬 ${esc(lastNote)}</div>` : ''}</td>
+      <td style="font-weight:600;">${esc(c.business)}</td>
       <td>${esc(c.contact||'-')}</td>
       <td>${esc(c.phone||'-')}</td>
+      <td style="white-space:nowrap;">${getLastLeadDate(c)}</td>
+      <td style="white-space:nowrap;color:${showDue?'#dc2626':'inherit'};font-weight:${showDue?'700':'400'};">${fmtShortDate(c.followup)}${showDue?' ⚠':''}</td>
       <td>${esc(c.product||'-')}</td>
-      <td>${esc(c.lastOrderDate||'-')}</td>
       <td><button type="button" class="btn btn-outline btn-sm" onclick="viewCustomerOrders(${c.id})">${orderCount} order${orderCount===1?'':'s'}</button></td>
-      <td style="white-space:nowrap;color:${showDue?'#dc2626':'inherit'};font-weight:${showDue?'700':'400'};">${esc(c.followup||'-')}</td>
+      <td style="max-width:160px;">${esc(getLastLeadNote(c)||'-')}</td>
       <td style="white-space:nowrap;">
         <input type="date" class="form-control" style="width:132px;display:inline-block;" id="qfc-date-${c.id}">
         <button type="button" class="btn btn-ghost btn-sm" onclick="quickRescheduleCustomer(${c.id})" title="Naya follow-up date set karein">✓</button>
@@ -2832,7 +2921,15 @@ function renderDashboardFollowups(){
   const today = new Date().toISOString().slice(0,10);
   const closedStages = ['won','lost'];
   const todays = (db.leads||[]).filter(isLeadVisibleToCurrentUser).filter(l=> l.followup===today && !closedStages.includes(l.stage));
+  const overdueLeads = (db.leads||[]).filter(isLeadVisibleToCurrentUser).filter(l=> l.followup && l.followup<today && !closedStages.includes(l.stage));
+  const overdueCustomers = (db.crmCustomers||[]).filter(c=> isAdmin() || !c.assignedTo || c.assignedTo === (currentUser && currentUser.name)).filter(c=> c.followup && c.followup<today);
+  const overdueTotal = overdueLeads.length + overdueCustomers.length;
   document.getElementById('dashboard-followup-count').textContent = todays.length;
+  const overdueBadge = document.getElementById('dashboard-overdue-count');
+  if(overdueBadge){
+    overdueBadge.style.display = overdueTotal ? 'inline-block' : 'none';
+    overdueBadge.textContent = `⚠ ${overdueTotal} Overdue`;
+  }
   if(!todays.length){ body.innerHTML = '<tr><td colspan="5" class="empty-row">Aaj koi follow-up nahi</td></tr>'; return; }
   body.innerHTML = todays.map(l=>{
     const meta = LEAD_STAGE_META[l.stage] || LEAD_STAGE_META.new_inquiry;
