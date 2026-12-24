@@ -520,7 +520,7 @@ tr:hover td{background:var(--surface2);}
 // Detects when a new version has been deployed and reloads this tab
 // automatically, so a tab left open for days never keeps running old
 // (possibly buggy) code.
-const APP_BUILD='2026-12-22T00';
+const APP_BUILD='2026-12-24T01';
 setInterval(()=>{
   fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'})
     .then(r=>r.text())
@@ -583,6 +583,44 @@ async function seedDefaults(){
   users=[...DEFAULT_SEED];
 }
 
+// Some device somewhere may still be running an old, pre-fix copy of this
+// page (opened long ago, never reloaded) that force-overwrites every user
+// back to the literal DEFAULT_SEED values. We can't reach that device from
+// here, so instead every up-to-date device keeps a backup of the real,
+// admin-entered user data and auto-restores it the moment it notices a
+// default-seed wipe happened.
+async function backupUsers(list){
+  const real=list.filter(u=>{
+    const d=DEFAULT_SEED.find(x=>x.id===u.id);
+    return !d||u.name!==d.name||u.username!==d.username||u.password!==d.password;
+  });
+  if(real.length>0){
+    await db.collection(COL.meta).doc('usersBackup').set({users:real,at:Date.now()});
+  }
+}
+
+async function restoreFromBackupIfWiped(list){
+  const looksWiped=list.some(u=>{
+    const d=DEFAULT_SEED.find(x=>x.id===u.id);
+    return d&&u.name===d.name&&u.username===d.username&&u.password===d.password&&d.id!=='u0';
+  });
+  if(!looksWiped) return list;
+  const snap=await db.collection(COL.meta).doc('usersBackup').get();
+  if(!snap.exists) return list;
+  const backup=snap.data().users||[];
+  let restored=[...list];
+  for(const bu of backup){
+    const cur=restored.find(u=>u.id===bu.id);
+    const def=DEFAULT_SEED.find(x=>x.id===bu.id);
+    const wasWiped=cur&&def&&cur.name===def.name&&cur.username===def.username&&cur.password===def.password;
+    if(wasWiped&&(bu.name!==cur.name||bu.username!==cur.username||bu.password!==cur.password)){
+      await fsSet(COL.users,bu.id,bu);
+      restored=restored.map(u=>u.id===bu.id?bu:u);
+    }
+  }
+  return restored;
+}
+
 async function init(){
   showLoading(true);
   try{
@@ -594,6 +632,9 @@ async function init(){
       for(const du of DEFAULT_SEED){await fsSet(COL.users,du.id,du);}
       await db.collection(COL.meta).doc('seed').set({version:SEED_VERSION});
       users=[...DEFAULT_SEED];
+    } else {
+      users=await restoreFromBackupIfWiped(users);
+      await backupUsers(users);
     }
   }catch(e){
     // Firestore offline fallback
