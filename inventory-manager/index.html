@@ -2287,6 +2287,9 @@ document.getElementById('quote-save-btn').addEventListener('click', async ()=>{
   const notes = document.getElementById('quote-notes').value.trim();
   if(!customer){ toast('Enter customer name'); return; }
   if(!quoteDraftItems.length){ toast('Add at least one item'); return; }
+  if(discount >= 50){
+    if(!confirm(`⚠️ Aapne ${discount}% discount daala hai, ye bahut zyada hai aur total amount bahut kam ya zero ho sakta hai. Kya ye sahi hai? (Discount field % mein hai, ₹ mein nahi)`)) return;
+  }
   const subtotal = quoteDraftItems.reduce((s,it)=>s+it.total,0);
   const transportGst = transport * (TRANSPORT_GST_RATE/100);
   const total = Math.round(subtotal * (1 - discount/100) + transport + transportGst);
