@@ -2405,6 +2405,12 @@ function editQuote(id){
   document.getElementById('quote-transport-row').style.display = q.transport ? 'flex' : 'none';
   renderQuoteTerms();
   renderQuoteDraft();
+  document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+  const quotationsNav = document.querySelector('.nav-item[data-page="quotations"]');
+  if(quotationsNav) quotationsNav.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-quotations').classList.add('active');
+  document.getElementById('page-title').textContent = 'Quotations';
   document.getElementById('quotations-list-view').style.display = 'none';
   document.getElementById('new-quotation-card').style.display = 'block';
   window.scrollTo({top:0, behavior:'smooth'});
