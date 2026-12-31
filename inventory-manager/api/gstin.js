@@ -13,7 +13,11 @@ export default async function handler(req, res) {
     const upstream = await fetch('https://gstinapi.com/api/get-taxpayer-info/' + gstin, {
       headers: { 'x-api-key': apiKey }
     });
-    const raw = await upstream.json();
+    const text = await upstream.text();
+    let raw;
+    try { raw = JSON.parse(text); } catch(parseErr) {
+      return res.status(502).json({ success: false, message: `GST lookup upstream returned non-JSON (status ${upstream.status}): ${text.slice(0,200)}` });
+    }
     if (!upstream.ok || !raw || !raw.taxpayer_data) {
       return res.status(upstream.status || 502).json({ success: false, message: (raw && (raw.message || raw.error)) || 'GSTIN lookup failed' });
     }
