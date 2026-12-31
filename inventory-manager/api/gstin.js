@@ -38,6 +38,6 @@ export default async function handler(req, res) {
       }
     });
   } catch (e) {
-    res.status(502).json({ success: false, message: 'GST lookup service unavailable' });
+    res.status(502).json({ success: false, message: 'GST lookup service unavailable: ' + (e && e.message ? e.message : String(e)) });
   }
 }
