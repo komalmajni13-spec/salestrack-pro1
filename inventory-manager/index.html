@@ -2949,9 +2949,9 @@ function numberToWordsIN(num){
   if(rest) parts.push(threeDigit(rest));
   return parts.join(' ') + ' Rupees';
 }
-function printQuote(id){ downloadDocumentPDF(id, 'quotation', 'print'); }
+function printQuote(id){ printDocument(id, 'quotation'); }
 function downloadQuotePDF(id){ downloadDocumentPDF(id, 'quotation', 'download'); }
-function printProforma(id){ downloadDocumentPDF(id, 'proforma', 'print'); }
+function printProforma(id){ printDocument(id, 'proforma'); }
 function generateProforma(id, mode){
   const q = db.quotations.find(x=>x.id===id);
   if(!q) return;
@@ -2961,7 +2961,8 @@ function generateProforma(id, mode){
     saveDB(db);
     renderProformaList();
   }
-  downloadDocumentPDF(id, 'proforma', mode||'print');
+  if(mode==='download') downloadDocumentPDF(id, 'proforma', 'download');
+  else printDocument(id, 'proforma');
 }
 function buildDocParts(id, docType){
   const q = db.quotations.find(x=>x.id===id);
