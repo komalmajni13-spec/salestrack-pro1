@@ -3377,8 +3377,16 @@ function downloadDocumentPDF(id, docType, mode){
     }).from(target).toPdf().get('pdf')).then(pdf=> stampPdfHeaderFooter(pdf, parts, headerSnap).then(()=>pdf)).then(pdf=>{
       if(mode==='print'){
         const blobUrl = pdf.output('bloburl');
-        const win = window.open(blobUrl, '_blank');
-        if(!win) toast('Please allow popups to print the document');
+        const iframe = document.createElement('iframe');
+        iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+        iframe.src = blobUrl;
+        document.body.appendChild(iframe);
+        iframe.onload = ()=>{
+          setTimeout(()=>{
+            try{ iframe.contentWindow.focus(); iframe.contentWindow.print(); }
+            catch(e){ window.open(blobUrl, '_blank'); }
+          }, 300);
+        };
       } else {
         pdf.save(fileBase + '.pdf');
       }
