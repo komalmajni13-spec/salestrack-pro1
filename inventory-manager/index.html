@@ -2950,7 +2950,7 @@ function numberToWordsIN(num){
   return parts.join(' ') + ' Rupees';
 }
 function printQuote(id){ printDocument(id, 'quotation'); }
-function downloadQuotePDF(id){ downloadDocumentPDF(id, 'quotation', 'download'); }
+function downloadQuotePDF(id){ printDocument(id, 'quotation'); }
 function printProforma(id){ printDocument(id, 'proforma'); }
 function generateProforma(id, mode){
   const q = db.quotations.find(x=>x.id===id);
@@ -2961,8 +2961,7 @@ function generateProforma(id, mode){
     saveDB(db);
     renderProformaList();
   }
-  if(mode==='download') downloadDocumentPDF(id, 'proforma', 'download');
-  else printDocument(id, 'proforma');
+  printDocument(id, 'proforma');
 }
 function buildDocParts(id, docType){
   const q = db.quotations.find(x=>x.id===id);
