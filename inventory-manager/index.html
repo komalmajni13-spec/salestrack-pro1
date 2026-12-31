@@ -3252,24 +3252,28 @@ function autoFitDocumentHeight(target, availableHeightRaw){
   const availableHeightPx = availableHeightRaw - 12;
   const naturalHeight = target.scrollHeight;
   if(naturalHeight <= availableHeightPx) return;
-  const minRatio = 0.55;
+  const minRatio = 0.35;
   const applyRatio = (ratio)=>{
     target.querySelectorAll('*').forEach(el=>{
       const base = el.__autofitBase || (el.__autofitBase = {
         pt: parseFloat(getComputedStyle(el).paddingTop)||0,
         pb: parseFloat(getComputedStyle(el).paddingBottom)||0,
         mt: parseFloat(getComputedStyle(el).marginTop)||0,
-        mb: parseFloat(getComputedStyle(el).marginBottom)||0
+        mb: parseFloat(getComputedStyle(el).marginBottom)||0,
+        fs: parseFloat(getComputedStyle(el).fontSize)||0,
+        lh: (()=>{ const v = getComputedStyle(el).lineHeight; const n = parseFloat(v); return (v.endsWith('px') && !isNaN(n)) ? n : null; })()
       });
       if(base.pt) el.style.paddingTop = (base.pt*ratio)+'px';
       if(base.pb) el.style.paddingBottom = (base.pb*ratio)+'px';
       if(base.mt) el.style.marginTop = (base.mt*ratio)+'px';
       if(base.mb) el.style.marginBottom = (base.mb*ratio)+'px';
+      if(base.fs) el.style.fontSize = (base.fs*Math.max(ratio,0.7))+'px';
+      if(base.lh!=null) el.style.lineHeight = (base.lh*Math.max(ratio,0.7))+'px';
     });
   };
   let ratio = Math.max(minRatio, availableHeightPx/naturalHeight);
   applyRatio(ratio);
-  for(let i=0;i<6;i++){
+  for(let i=0;i<10;i++){
     const afterHeight = target.scrollHeight;
     if(afterHeight <= availableHeightPx || ratio <= minRatio) break;
     ratio = Math.max(minRatio, ratio * (availableHeightPx/afterHeight));
