@@ -1289,31 +1289,37 @@ function mergeMovements(localArr, cloudArr){
   });
   return merged;
 }
+async function doCloudSync(){
+  if(!sbClient) return;
+  try{
+    const { data: row } = await sbClient.from('app_state').select('data').eq('id','main').maybeSingle();
+    const cloud = row && row.data;
+    const current = db;
+    if(cloud){
+      const delQ = (current._deletedIds && current._deletedIds.quotations) || [];
+      const delP = (current._deletedIds && current._deletedIds.products) || [];
+      current.quotations = mergeArraysById(current.quotations, cloud.quotations, delQ);
+      current.products = mergeArraysById(current.products, cloud.products, delP);
+      current.movements = mergeMovements(current.movements, cloud.movements);
+      const localGstins = new Set((current.customers||[]).map(c=>c.gstin||c.name));
+      (cloud.customers||[]).forEach(c=>{
+        const key = c.gstin||c.name;
+        if(!localGstins.has(key)){ current.customers.push(c); localGstins.add(key); }
+      });
+      localStorage.setItem(DB_KEY, JSON.stringify(current));
+      if(typeof renderAll === 'function') renderAll();
+    }
+    await sbClient.from('app_state').upsert({ id:'main', data: current, updated_at: new Date().toISOString() });
+  }catch(e){ console.warn('Cloud sync failed:', e); }
+}
 function syncToCloud(data){
   if(!sbClient) return;
   clearTimeout(_cloudSyncTimer);
-  _cloudSyncTimer = setTimeout(async ()=>{
-    try{
-      const { data: row } = await sbClient.from('app_state').select('data').eq('id','main').maybeSingle();
-      const cloud = row && row.data;
-      const current = db;
-      if(cloud){
-        const delQ = (current._deletedIds && current._deletedIds.quotations) || [];
-        const delP = (current._deletedIds && current._deletedIds.products) || [];
-        current.quotations = mergeArraysById(current.quotations, cloud.quotations, delQ);
-        current.products = mergeArraysById(current.products, cloud.products, delP);
-        current.movements = mergeMovements(current.movements, cloud.movements);
-        const localGstins = new Set((current.customers||[]).map(c=>c.gstin||c.name));
-        (cloud.customers||[]).forEach(c=>{
-          const key = c.gstin||c.name;
-          if(!localGstins.has(key)){ current.customers.push(c); localGstins.add(key); }
-        });
-        localStorage.setItem(DB_KEY, JSON.stringify(current));
-        if(typeof renderAll === 'function') renderAll();
-      }
-      await sbClient.from('app_state').upsert({ id:'main', data: current, updated_at: new Date().toISOString() });
-    }catch(e){ console.warn('Cloud sync failed:', e); }
-  }, 500);
+  _cloudSyncTimer = setTimeout(doCloudSync, 500);
+}
+async function flushCloudSync(){
+  clearTimeout(_cloudSyncTimer);
+  await doCloudSync();
 }
 async function pullFromCloud(){
   if(!sbClient) return false;
@@ -2949,25 +2955,17 @@ function nextPiNumber(){
   });
   return 'PI-' + String(maxN+1).padStart(5,'0');
 }
-async function assignPiNumber(q){
+function assignPiNumberSync(q){
   if(q.piNumber) return;
-  for(let attempt=0; attempt<3; attempt++){
-    try{ await Promise.race([pullFromCloud(), new Promise(r=>setTimeout(r,8000))]); }catch(err){}
-    let number = nextPiNumber();
-    while(db.quotations.some(x=>x.piNumber===number && x.id!==q.id)){
-      const m = /PI-(\d+)/.exec(number);
-      number = 'PI-' + String(Number(m[1])+1).padStart(5,'0');
-    }
-    q.piNumber = number;
-    await saveDB(db);
-    try{ await Promise.race([pullFromCloud(), new Promise(r=>setTimeout(r,8000))]); }catch(err){}
-    const fresh = db.quotations.find(x=>x.id===q.id);
-    const stolenBySomeoneElse = db.quotations.some(x=>x.piNumber===number && x.id!==q.id);
-    if(fresh && fresh.piNumber===number && !stolenBySomeoneElse) return;
-    delete q.piNumber;
+  let number = nextPiNumber();
+  while(db.quotations.some(x=>x.piNumber===number && x.id!==q.id)){
+    const m = /PI-(\d+)/.exec(number);
+    number = 'PI-' + String(Number(m[1])+1).padStart(5,'0');
   }
+  q.piNumber = number;
 }
 async function convertToOrder(id){
+  try{ await Promise.race([pullFromCloud(), new Promise(r=>setTimeout(r,8000))]); }catch(err){}
   const q = db.quotations.find(x=>x.id===id);
   if(!q || q.converted) return;
   const shortfalls = [];
@@ -2998,7 +2996,7 @@ async function convertToOrder(id){
   q.shortfallProductIds = shortfallProductIds;
   q.poNumber = nextPoNumber();
   q.profitSnapshot = calcQuoteProfit(q);
-  await assignPiNumber(q);
+  assignPiNumberSync(q);
   saveDB(db);
   renderAll();
   toast(`Converted to order ${q.poNumber}, Proforma Invoice ${q.piNumber} generated, stock updated`);
@@ -3035,10 +3033,13 @@ function printQuote(id){ printDocument(id, 'quotation'); }
 function downloadQuotePDF(id){ printDocument(id, 'quotation'); }
 function printProforma(id){ printDocument(id, 'proforma'); }
 async function generateProforma(id, mode){
-  const q = db.quotations.find(x=>x.id===id);
+  let q = db.quotations.find(x=>x.id===id);
   if(!q) return;
   if(!q.piNumber){
-    await assignPiNumber(q);
+    try{ await Promise.race([pullFromCloud(), new Promise(r=>setTimeout(r,8000))]); }catch(err){}
+    q = db.quotations.find(x=>x.id===id);
+    if(!q) return;
+    assignPiNumberSync(q);
     saveDB(db);
     renderProformaList();
   }
