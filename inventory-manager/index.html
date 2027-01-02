@@ -1265,12 +1265,53 @@ const sbClient = (window.supabase && window.supabase.createClient) ? window.supa
 let _cloudSyncTimer = null;
 let _applyingRemoteData = false;
 let _cloudReady = false;
+function markDeleted(kind, id){
+  if(!db._deletedIds) db._deletedIds = {};
+  if(!db._deletedIds[kind]) db._deletedIds[kind] = [];
+  if(!db._deletedIds[kind].includes(id)) db._deletedIds[kind].push(id);
+}
+function mergeArraysById(localArr, cloudArr, deletedIds){
+  localArr = localArr || []; cloudArr = cloudArr || []; deletedIds = deletedIds || [];
+  const localIds = new Set(localArr.map(x=>x.id));
+  const merged = localArr.slice();
+  cloudArr.forEach(item=>{
+    if(!localIds.has(item.id) && !deletedIds.includes(item.id)) merged.push(item);
+  });
+  return merged;
+}
+function mergeMovements(localArr, cloudArr){
+  localArr = localArr || []; cloudArr = cloudArr || [];
+  const seen = new Set(localArr.map(m=>JSON.stringify(m)));
+  const merged = localArr.slice();
+  cloudArr.forEach(m=>{
+    const key = JSON.stringify(m);
+    if(!seen.has(key)){ merged.push(m); seen.add(key); }
+  });
+  return merged;
+}
 function syncToCloud(data){
   if(!sbClient) return;
   clearTimeout(_cloudSyncTimer);
   _cloudSyncTimer = setTimeout(async ()=>{
     try{
-      await sbClient.from('app_state').upsert({ id:'main', data, updated_at: new Date().toISOString() });
+      const { data: row } = await sbClient.from('app_state').select('data').eq('id','main').maybeSingle();
+      const cloud = row && row.data;
+      const current = db;
+      if(cloud){
+        const delQ = (current._deletedIds && current._deletedIds.quotations) || [];
+        const delP = (current._deletedIds && current._deletedIds.products) || [];
+        current.quotations = mergeArraysById(current.quotations, cloud.quotations, delQ);
+        current.products = mergeArraysById(current.products, cloud.products, delP);
+        current.movements = mergeMovements(current.movements, cloud.movements);
+        const localGstins = new Set((current.customers||[]).map(c=>c.gstin||c.name));
+        (cloud.customers||[]).forEach(c=>{
+          const key = c.gstin||c.name;
+          if(!localGstins.has(key)){ current.customers.push(c); localGstins.add(key); }
+        });
+        localStorage.setItem(DB_KEY, JSON.stringify(current));
+        if(typeof renderAll === 'function') renderAll();
+      }
+      await sbClient.from('app_state').upsert({ id:'main', data: current, updated_at: new Date().toISOString() });
     }catch(e){ console.warn('Cloud sync failed:', e); }
   }, 500);
 }
@@ -1280,7 +1321,14 @@ async function pullFromCloud(){
     const { data: row, error } = await sbClient.from('app_state').select('data').eq('id','main').maybeSingle();
     if(!error && row && row.data){
       _applyingRemoteData = true;
-      db = row.data;
+      const cloud = row.data;
+      const delQ = (db._deletedIds && db._deletedIds.quotations) || [];
+      const delP = (db._deletedIds && db._deletedIds.products) || [];
+      const deletedIds = db._deletedIds;
+      db = cloud;
+      db._deletedIds = deletedIds;
+      db.quotations = mergeArraysById((cloud.quotations||[]).filter(q=>!delQ.includes(q.id)), [], []);
+      db.products = mergeArraysById((cloud.products||[]).filter(p=>!delP.includes(p.id)), [], []);
       localStorage.setItem(DB_KEY, JSON.stringify(db));
       if(typeof renderAll === 'function') renderAll();
       _applyingRemoteData = false;
@@ -1299,7 +1347,17 @@ function subscribeCloudRealtime(){
     .on('postgres_changes', {event:'*', schema:'public', table:'app_state', filter:'id=eq.main'}, payload=>{
       if(_applyingRemoteData) return;
       if(payload.new && payload.new.data){
-        db = payload.new.data;
+        const cloud = payload.new.data;
+        const delQ = (db._deletedIds && db._deletedIds.quotations) || [];
+        const delP = (db._deletedIds && db._deletedIds.products) || [];
+        db.quotations = mergeArraysById(db.quotations, cloud.quotations, delQ);
+        db.products = mergeArraysById(db.products, cloud.products, delP);
+        db.movements = mergeMovements(db.movements, cloud.movements);
+        const localKeys = new Set((db.customers||[]).map(c=>c.gstin||c.name));
+        (cloud.customers||[]).forEach(c=>{
+          const key = c.gstin||c.name;
+          if(!localKeys.has(key)){ db.customers.push(c); localKeys.add(key); }
+        });
         localStorage.setItem(DB_KEY, JSON.stringify(db));
         if(typeof renderAll === 'function') renderAll();
       }
@@ -2482,6 +2540,7 @@ function deleteProforma(id){
       }
     });
   }
+  markDeleted('quotations', id);
   db.quotations = db.quotations.filter(q=>q.id!==id);
   saveDB(db);
   renderQuotations();
@@ -3435,6 +3494,7 @@ function deleteQuote(id){
   const q = db.quotations.find(x=>x.id===id);
   if(q && q.converted){ toast('Order me convert ho chuki quotation delete nahi ho sakti'); return; }
   if(!confirm('Delete this quotation?')) return;
+  markDeleted('quotations', id);
   db.quotations = db.quotations.filter(q=>q.id!==id);
   saveDB(db);
   renderQuotations();
@@ -3499,6 +3559,7 @@ document.getElementById('delete-selected-products-btn').addEventListener('click'
   const ids = [...document.querySelectorAll('.product-select-checkbox:checked')].map(cb=>Number(cb.value));
   if(!ids.length) return;
   if(!confirm(`${ids.length} product(s) delete karein? Ye wapas nahi hoga.`)) return;
+  ids.forEach(id=>markDeleted('products', id));
   db.products = db.products.filter(p=>!ids.includes(p.id));
   saveDB(db);
   renderAll();
@@ -4040,6 +4101,7 @@ function qtyEntryFactorFor(which){
 });
 function deleteProduct(id){
   if(!confirm('Delete this product?')) return;
+  markDeleted('products', id);
   db.products = db.products.filter(p=>p.id!==id);
   saveDB(db);
   renderAll();
