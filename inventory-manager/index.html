@@ -2892,13 +2892,21 @@ function nextPiNumber(){
 }
 async function assignPiNumber(q){
   if(q.piNumber) return;
-  try{ await Promise.race([pullFromCloud(), new Promise(r=>setTimeout(r,8000))]); }catch(err){}
-  let number = nextPiNumber();
-  while(db.quotations.some(x=>x.piNumber===number && x.id!==q.id)){
-    const m = /PI-(\d+)/.exec(number);
-    number = 'PI-' + String(Number(m[1])+1).padStart(5,'0');
+  for(let attempt=0; attempt<3; attempt++){
+    try{ await Promise.race([pullFromCloud(), new Promise(r=>setTimeout(r,8000))]); }catch(err){}
+    let number = nextPiNumber();
+    while(db.quotations.some(x=>x.piNumber===number && x.id!==q.id)){
+      const m = /PI-(\d+)/.exec(number);
+      number = 'PI-' + String(Number(m[1])+1).padStart(5,'0');
+    }
+    q.piNumber = number;
+    await saveDB(db);
+    try{ await Promise.race([pullFromCloud(), new Promise(r=>setTimeout(r,8000))]); }catch(err){}
+    const fresh = db.quotations.find(x=>x.id===q.id);
+    const stolenBySomeoneElse = db.quotations.some(x=>x.piNumber===number && x.id!==q.id);
+    if(fresh && fresh.piNumber===number && !stolenBySomeoneElse) return;
+    delete q.piNumber;
   }
-  q.piNumber = number;
 }
 async function convertToOrder(id){
   const q = db.quotations.find(x=>x.id===id);
