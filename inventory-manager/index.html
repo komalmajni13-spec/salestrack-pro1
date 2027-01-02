@@ -2882,7 +2882,25 @@ function downloadNotePDF(id){
     toast('PDF banane me dikkat aayi');
   });
 }
-function convertToOrder(id){
+function nextPiNumber(){
+  let maxN = 0;
+  (db.quotations||[]).forEach(q=>{
+    const m = /PI-(\d+)/.exec(q.piNumber||'');
+    if(m) maxN = Math.max(maxN, Number(m[1]));
+  });
+  return 'PI-' + String(maxN+1).padStart(5,'0');
+}
+async function assignPiNumber(q){
+  if(q.piNumber) return;
+  try{ await Promise.race([pullFromCloud(), new Promise(r=>setTimeout(r,8000))]); }catch(err){}
+  let number = nextPiNumber();
+  while(db.quotations.some(x=>x.piNumber===number && x.id!==q.id)){
+    const m = /PI-(\d+)/.exec(number);
+    number = 'PI-' + String(Number(m[1])+1).padStart(5,'0');
+  }
+  q.piNumber = number;
+}
+async function convertToOrder(id){
   const q = db.quotations.find(x=>x.id===id);
   if(!q || q.converted) return;
   const shortfalls = [];
@@ -2913,10 +2931,7 @@ function convertToOrder(id){
   q.shortfallProductIds = shortfallProductIds;
   q.poNumber = nextPoNumber();
   q.profitSnapshot = calcQuoteProfit(q);
-  if(!q.piNumber){
-    const n = (db.quotations||[]).filter(x=>x.piNumber).length + 1;
-    q.piNumber = 'PI-' + String(n).padStart(5,'0');
-  }
+  await assignPiNumber(q);
   saveDB(db);
   renderAll();
   toast(`Converted to order ${q.poNumber}, Proforma Invoice ${q.piNumber} generated, stock updated`);
@@ -2952,12 +2967,11 @@ function numberToWordsIN(num){
 function printQuote(id){ printDocument(id, 'quotation'); }
 function downloadQuotePDF(id){ printDocument(id, 'quotation'); }
 function printProforma(id){ printDocument(id, 'proforma'); }
-function generateProforma(id, mode){
+async function generateProforma(id, mode){
   const q = db.quotations.find(x=>x.id===id);
   if(!q) return;
   if(!q.piNumber){
-    const n = (db.quotations||[]).filter(x=>x.piNumber).length + 1;
-    q.piNumber = 'PI-' + String(n).padStart(5,'0');
+    await assignPiNumber(q);
     saveDB(db);
     renderProformaList();
   }
